@@ -38,13 +38,13 @@ Make MirthCraft turnkey for healthcare integration engineers outside Python/git 
 - Bundled synthetic demo fixture in wheel + `mirthcraft demo` + wheel `scaffold` support (**MC-093** done)
 - Single-page `docs/QUICKSTART.md`, Cursor install deep-link, `uvx`-first docs (**MC-094** done)
 - Clean-room wheel & foreign-CWD verification (**MC-095** done) → **`v0.3.0`** released (**OPS-009** done)
-- Post-release onboarding polish (**MC-100–MC-102** done) prepared for **`v0.3.1`** (**OPS-011**)
+- Post-release onboarding polish (**MC-100–MC-102** done) → **`v0.3.1`** released (**OPS-011** done)
 
 ## Phase 7: Launch & outreach (in progress)
 
 Sector-facing launch through Gus's personal site, YouTube, and LinkedIn ([outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)):
 
-1. Repo polish: trademark notice (**MC-103** done), em dash removal + **ADR-0011** (**MC-104** done), and **`v0.3.1`** release (**OPS-011**).
+1. Repo polish: trademark notice (**MC-103** done), em dash removal + **ADR-0011** (**MC-104** done), and **`v0.3.1`** release (**OPS-011** done).
 2. YouTube 3 to 4 min demo video + 45 to 60s LinkedIn native clip (**OPS-012**).
 3. README demo GIF / preview (**MC-105**).
 4. Personal website engineering case study (**OPS-013**).
@@ -59,6 +59,6 @@ Sector-facing launch through Gus's personal site, YouTube, and LinkedIn ([outrea
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T19:01:52Z  
-AI: Antigravity  
-Change: Added Phase 7 launch & outreach roadmap and ADR-0011 cross-cutting style rule.
+Updated: 2026-12-05T19:12:00Z  
+AI: Composer (Cursor)  
+Change: Marked OPS-011 / v0.3.1 release complete.

@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.1] - 2026-12-05
+
+### 2026-12-05T19:12:00Z · Composer (Cursor)
+
+- **OPS-011:** Tag + GitHub Release `v0.3.1` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47557984172)).
+- **Verification:** `make check` 175 passed; `pip install mirthcraft==0.3.1` → `mirthcraft 0.3.1`.
+
 ### 2026-12-05T19:01:52Z · Antigravity
 
 - **MC-104 (`ADR-0011`):** Removed all 290 em dashes (U+2014) across 56 tracked files and user-facing CLI strings; locked rule in [ADR-0011](adr/0011-no-em-dash-writing-style.md), `AGENTS.md`, `.cursor/rules/mirthcraft.mdc`, `CONTRIBUTING.md`, `docs/README.md`, `docs/agents/CURSOR.md`, and `tests/test_style_no_em_dash.py`.

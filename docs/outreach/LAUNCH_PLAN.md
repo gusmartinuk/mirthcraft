@@ -32,7 +32,7 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [x] `MC-100`–`MC-102`: onboarding polish (`verify_ssl` preset defaults, `uvx`/binary fallback in `mcp.json`, interactive Cursor merge prompt, Windows PowerShell `uv` install).
 - [x] `MC-103`: trademark non-affiliation section added to `README.md`.
 - [x] `MC-104`: repo-wide em dash removal + `ADR-0011` + `tests/test_style_no_em_dash.py` guard test.
-- [ ] `OPS-011`: commit, tag `v0.3.1`, publish GitHub Release + PyPI Trusted Publish so the live PyPI page reflects the clean `README.md` and `0.3.1` onboarding fixes.
+- [x] `OPS-011`: commit, tag `v0.3.1`, publish GitHub Release + PyPI Trusted Publish so the live PyPI page reflects the clean `README.md` and `0.3.1` onboarding fixes.
 
 ### Step 2: YouTube Demo Video + LinkedIn Native Clip (`OPS-012`)
 
@@ -67,7 +67,7 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 
 ## Asset Checklist
 
-- [ ] Live PyPI `mirthcraft==0.3.1` with clean em-dash-free `README.md` (`OPS-011`)
+- [x] Live PyPI `mirthcraft==0.3.1` with clean em-dash-free `README.md` (`OPS-011`)
 - [ ] GitHub repo description and topics (`mcp`, `mirth-connect`, `open-integration-engine`, `hl7`, `healthcare-it`, `python`)
 - [ ] YouTube 3 to 4 min walkthrough + thumbnail (`OPS-012`)
 - [ ] 45 to 60s LinkedIn native clip + README GIF (`MC-105`)
@@ -75,6 +75,6 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [ ] LinkedIn Post 1 and Post 2 published (`OPS-014`)
 
 ---
-Updated: 2026-12-05T19:01:52Z  
-AI: Antigravity  
-Change: Created ordered Phase 7 launch and outreach plan (OPS-011 through OPS-014).
+Updated: 2026-12-05T19:12:00Z  
+AI: Composer (Cursor)  
+Change: Checked off OPS-011 after v0.3.1 GitHub + PyPI publish.

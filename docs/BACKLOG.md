@@ -168,12 +168,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-008 | P1 | done | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
 | OPS-009 | P1 | done | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish ([releases/v0.3.0.md](releases/v0.3.0.md)); MC-090–MC-099 closed |
 | OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
-| OPS-011 | P1 | todo | Cut `v0.3.1` patch release + PyPI Trusted Publish after `MC-100`–`MC-104` + Gus approval ([releases/v0.3.1.md](releases/v0.3.1.md)) |
+| OPS-011 | P1 | done | Cut `v0.3.1` patch release + PyPI Trusted Publish ([releases/v0.3.1.md](releases/v0.3.1.md)); MC-100–MC-104 closed |
 | OPS-012 | P1 | todo | Produce 3 to 4 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-05T19:01:52Z  
-AI: Antigravity  
-Change: Added Phase 7 launch/outreach items MC-103–MC-105 and OPS-012–OPS-014; closed MC-103–MC-104.
+Updated: 2026-12-05T19:12:00Z  
+AI: Composer (Cursor)  
+Change: OPS-011 done: v0.3.1 GitHub Release + PyPI.
