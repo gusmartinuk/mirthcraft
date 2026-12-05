@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T21:45:00Z · Composer (Cursor)
+
+- **Status:** Human product soak: Gus using MirthCraft on oielab; Mirth Connect next (`mirth_oss` and/or existing server). **OPS-012** video deferred (OBS friction; scripts ready).
+- **Docs:** Updated `STATUS.md`, `LAUNCH_PLAN.md`, `BACKLOG.md`, and Quickstart notes for existing Mirth Connect wiring.
+
 ### 2026-12-05T19:42:00Z · Composer (Cursor)
 
 - **MC-105:** Offline README GIF via `make record-demo` (`scripts/record_demo.sh`, vhs/ttyd under `.tools/`, `docs/assets/mirthcraft-demo.gif`).
@@ -342,6 +347,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T19:42:00Z  
+Updated: 2026-12-05T21:45:00Z  
 AI: Composer (Cursor)  
-Change: MC-105 record-demo GIF + seed-demo; Scene 2 preprocessor.js path.
+Change: Human soak pause; OPS-012 deferred; Mirth Connect usage docs.

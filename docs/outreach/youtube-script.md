@@ -5,6 +5,7 @@
 - **Target length:** 4 to 5 minutes (plus a 45 to 60s native LinkedIn cut marked below)
 - **Style:** English, zero em dashes (ADR-0011), 100% synthetic HL7 data (zero real PHI)
 - **Automation split:** README GIF is fully automatic (`make record-demo`, MC-105). This YouTube take stays live (Cursor + OIE) for credibility.
+- **Status (2026-12-05):** Deferred until after Gus's product soak on oielab + Mirth Connect; OBS take paused.
 
 ---
 
@@ -146,6 +147,6 @@ Trademarks: Mirth(R) and Mirth Connect(R) are registered trademarks of NextGen H
 ```
 
 ---
-Updated: 2026-12-05T19:40:00Z  
+Updated: 2026-12-05T21:45:00Z  
 AI: Composer (Cursor)  
-Change: Option C Scene 2 (preprocessor.js); seed-demo + record-demo automation split for MC-105.
+Change: Marked OPS-012 deferred for product soak.

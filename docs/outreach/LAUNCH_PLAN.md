@@ -1,8 +1,8 @@
 # MirthCraft Public Launch & Outreach Plan
 
 - **Owner:** Gus Martin
-- **Status:** In progress (Step 1 complete)
-- **Last updated:** `2026-12-05T19:01:52Z`
+- **Status:** Step 1 + MC-105/MC-106 complete; **human product soak** before Step 2 video
+- **Last updated:** `2026-12-05T21:45:00Z`
 
 ## Goal & Positioning
 
@@ -37,6 +37,7 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 
 ### Step 2: YouTube Demo Video + LinkedIn Native Clip (`OPS-012`)
 
+- **Status:** Deferred. Gus is soaking the product on oielab + Mirth Connect first; OBS recording friction paused the take. Script/`make seed-demo` remain ready.
 - **Format:** Split-screen live demo (Left: Cursor with MirthCraft MCP, Right: live Open Integration Engine 4.7.0 Web / Administrator Dashboard).
 - **Target length:** 4 to 5 minutes (tight, zero filler).
 - **Working angle:** *"Safe AI for Mirth Connect & Open Integration Engine (OIE): Building an MCP Bridge Without PHI Leaks or Broken XML"*.
@@ -79,6 +80,6 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [ ] LinkedIn Post 1 and Post 2 published (`OPS-014`)
 
 ---
-Updated: 2026-12-05T19:42:00Z  
+Updated: 2026-12-05T21:45:00Z  
 AI: Composer (Cursor)  
-Change: Marked MC-105 README GIF done (record-demo); OPS-012 remains live OBS.
+Change: Deferred OPS-012 for human product soak (OIE + Mirth Connect).

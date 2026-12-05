@@ -170,11 +170,11 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-009 | P1 | done | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish ([releases/v0.3.0.md](releases/v0.3.0.md)); MC-090–MC-099 closed |
 | OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
 | OPS-011 | P1 | done | Cut `v0.3.1` patch release + PyPI Trusted Publish ([releases/v0.3.1.md](releases/v0.3.1.md)); MC-100–MC-104 closed |
-| OPS-012 | P1 | todo | Produce 4 to 5 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md), [youtube-script.md](outreach/youtube-script.md)) |
+| OPS-012 | P1 | todo | Produce 4 to 5 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md), [youtube-script.md](outreach/youtube-script.md)); deferred while Gus soaks product on oielab + Mirth Connect |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-05T19:42:00Z  
+Updated: 2026-12-05T21:45:00Z  
 AI: Composer (Cursor)  
-Change: MC-105 done (record-demo GIF); seed-demo + Scene 2 preprocessor.js path for OPS-012.
+Change: Noted OPS-012 deferred for human soak; Mirth Connect path documented in STATUS/QUICKSTART.

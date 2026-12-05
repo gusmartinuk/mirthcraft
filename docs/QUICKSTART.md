@@ -52,11 +52,49 @@ uvx mirthcraft init --non-interactive --preset standard \
 
 Presets:
 
-| Preset | Default URL |
-| --- | --- |
-| `standard` | `https://localhost:8443` |
-| `oielab` | `https://127.0.0.1:18443` |
-| `mirth_oss` | `https://127.0.0.1:19443` |
+| Preset | Default URL | Typical use |
+| --- | --- | --- |
+| `standard` | `https://localhost:8443` | Your existing Mirth Connect (or any HTTPS admin URL you pass with `--url`) |
+| `oielab` | `https://127.0.0.1:18443` | Sibling Open Integration Engine lab |
+| `mirth_oss` | `https://127.0.0.1:19443` | Repo lab `labs/mirthoss` (Mirth Connect 4.5.2) |
+
+### Existing Mirth Connect (your own server)
+
+1. Put the admin password in a file only you can read (`chmod 600`), never in `mcp.json`.
+2. Point MirthCraft at it:
+
+```bash
+# Interactive
+mirthcraft init   # choose Standard :8443 or Custom URL
+
+# Or non-interactive
+mirthcraft init --non-interactive --preset standard \
+  --url https://YOUR_HOST:8443 --username admin \
+  --password-file /secure/path/mirth_admin.pass \
+  --insecure   # only if the cert is self-signed; omit for real CA certs
+mirthcraft doctor
+```
+
+3. Cursor MCP: either rely on `~/.mirthcraft/` after `init` (preferred), or set env explicitly:
+
+```json
+{
+  "mcpServers": {
+    "mirthcraft-mirth": {
+      "command": "/absolute/path/to/mirthcraft",
+      "args": ["serve"],
+      "env": {
+        "MIRTHCRAFT_TARGET": "dev",
+        "MIRTHCRAFT_VERIFY_SSL": "false",
+        "MIRTHCRAFT_PASSWORD_FILE": "/secure/path/mirth_admin.pass",
+        "MIRTHCRAFT_WORKSPACE": "/absolute/path/to/workspace-mirth"
+      }
+    }
+  }
+}
+```
+
+Use a **separate workspace directory** from oielab. For oielab + Mirth side-by-side, see [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md) and [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md).
 
 `init` writes:
 
@@ -124,6 +162,6 @@ uvx mirthcraft pull
 ```
 
 ---
-Updated: 2026-12-05T18:55:00Z  
+Updated: 2026-12-05T21:45:00Z  
 AI: Composer (Cursor)  
-Change: Windows PowerShell uv install (MC-102).
+Change: Documented existing Mirth Connect wiring + soak note.
