@@ -28,7 +28,12 @@ Do **not** public-push without Gus approval ([PUBLISH_CHECKLIST.md](../PUBLISH_C
 
 ## MCP launch snippet (Cursor mcp.json)
 
-Clone: `git clone https://github.com/gusmartinuk/mirthcraft.git` then `pip install -e ".[dev]"`.
+Prefer **PyPI** for day-to-day MCP; use an editable clone when hacking MirthCraft itself.
+
+```bash
+pip install -U "mirthcraft==0.1.2"
+# which mirthcraft  → use that absolute path in mcp.json
+```
 
 ### oielab (default DEV)
 
@@ -36,11 +41,12 @@ Clone: `git clone https://github.com/gusmartinuk/mirthcraft.git` then `pip insta
 {
   "mcpServers": {
     "mirthcraft": {
-      "command": "/absolute/path/to/mirthcraft/.venv/bin/mirthcraft",
+      "command": "/absolute/path/to/venv/bin/mirthcraft",
       "args": ["serve", "--transport", "stdio"],
       "env": {
         "MIRTHCRAFT_TARGET": "dev",
-        "MIRTHCRAFT_PASSWORD_FILE": "/absolute/path/to/OpenIntegration/secrets/admin_password"
+        "MIRTHCRAFT_PASSWORD_FILE": "/absolute/path/to/OpenIntegration/secrets/admin_password",
+        "MIRTHCRAFT_WORKSPACE": "/absolute/path/to/your/workspace"
       }
     }
   }
@@ -53,20 +59,21 @@ Clone: `git clone https://github.com/gusmartinuk/mirthcraft.git` then `pip insta
 {
   "mcpServers": {
     "mirthcraft-mirthoss": {
-      "command": "/absolute/path/to/mirthcraft/.venv/bin/mirthcraft",
+      "command": "/absolute/path/to/venv/bin/mirthcraft",
       "args": ["serve", "--transport", "stdio"],
       "env": {
         "MIRTHCRAFT_TARGET": "mirth_oss",
-        "MIRTHCRAFT_MIRTH_PASSWORD_FILE": "/absolute/path/to/mirthcraft/labs/mirthoss/secrets/admin_password"
+        "MIRTHCRAFT_MIRTH_PASSWORD_FILE": "/absolute/path/to/mirthcraft/labs/mirthoss/secrets/admin_password",
+        "MIRTHCRAFT_WORKSPACE": "/absolute/path/to/your/workspace-mirthoss"
       }
     }
   }
 }
 ```
 
-Prefer `PASSWORD_FILE` over inline passwords. See [lab/MIRTH_OSS.md](../lab/MIRTH_OSS.md).
+Editable alternate: `git clone` + `pip install -e ".[dev]"` then point `command` at `.venv/bin/mirthcraft`. Prefer `PASSWORD_FILE` over inline passwords. See [lab/MIRTH_OSS.md](../lab/MIRTH_OSS.md). Full PyPI-first polish tracked as **MC-075**.
 
 ---
-Updated: 2026-12-05T16:56:00Z  
+Updated: 2026-12-05T17:27:38Z  
 AI: Composer (Cursor)  
-Change: Public clone URL + oielab/mirthoss MCP snippets.
+Change: PyPI-first MCP snippets; note MC-075.

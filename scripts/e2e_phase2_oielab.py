@@ -94,14 +94,17 @@ async def run(*, strict: bool) -> int:
             tests_dir.mkdir(parents=True, exist_ok=True)
             scenarios_path = tests_dir / "scenarios.yaml"
             if fixture_hl7.is_file():
-                rel = os.path.relpath(fixture_hl7, tests_dir)
+                # Copy beside scenarios.yaml so path stays inside the workspace
+                # (avoid ../../ escapes that fail containment after MC-062).
+                local_hl7 = tests_dir / fixture_hl7.name
+                local_hl7.write_bytes(fixture_hl7.read_bytes())
                 scenarios_path.write_text(
                     "scenarios:\n"
                     "  - name: e2e_adt\n"
                     "    transport: mllp\n"
                     "    host: 127.0.0.1\n"
                     "    port: 16661\n"
-                    f"    message_file: {rel}\n"
+                    f"    message_file: {fixture_hl7.name}\n"
                     "    expect_ack: true\n",
                     encoding="utf-8",
                 )

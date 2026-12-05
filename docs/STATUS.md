@@ -1,36 +1,27 @@
 # Project status snapshot
 
-Captured: 2026-12-05T17:14:38Z · AI: Composer (Cursor)
+Captured: 2026-12-05T17:27:38Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- All `MC-001`–`MC-052` and post-release `MC-060`–`MC-063` marked **done** on `main`.
-- Version: **0.1.2** on GitHub + PyPI.
-- Offline gates: `make check` → **102** pytest, ruff, mypy clean.
+- Phases 1–4 + post-PyPI hardening `MC-060`–`MC-063` **done**; **`v0.1.2`** on GitHub + PyPI.
+- Phase 5 / **v0.2.0** opened: `MC-070` done (live-tour hotfix); `MC-071`–`MC-080` todo.
+- Offline gates: `make check` → **103** pytest passed.
 
 ## Live labs (this host)
 
 | Lab | Status | Notes |
 | --- | --- | --- |
-| oielab | Up | Phase 2 E2E available |
-| mirthoss | Up | MLLP ADT on `:17661` |
+| oielab | Up | Smoke + API pull/validate/backup OK; MLLP E2E hotfix applied |
+| mirthoss | Up | Smoke + `e2e-mirthoss` + `e2e-mirthoss-mllp` ACK AA |
 
-## Ops / release
+Tour notes: [reviews/2026-12-05-live-dual-lab-tour.md](reviews/2026-12-05-live-dual-lab-tour.md)
 
-| ID | Status | Item |
-| --- | --- | --- |
-| OPS-001 | done | Public repo `https://github.com/gusmartinuk/mirthcraft` |
-| REL-001 | done | GitHub/PyPI `v0.1.1` |
-| REL-002 | done | GitHub/PyPI `v0.1.2` ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47546725361)) |
+## Next
 
-## Useful commands
-
-```bash
-make check
-pip install mirthcraft==0.1.2   # after release
-```
+Highest open: **MC-071** (CLI parity for pull/backup/list/topology/deploy).
 
 ---
-Updated: 2026-12-05T17:16:30Z  
+Updated: 2026-12-05T17:27:38Z  
 AI: Composer (Cursor)  
-Change: v0.1.2 published to PyPI.
+Change: Live dual-lab tour + v0.2.0 backlog opened.

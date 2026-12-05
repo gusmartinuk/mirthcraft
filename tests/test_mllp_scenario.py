@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import socket
 import threading
 from pathlib import Path
@@ -115,3 +116,65 @@ async def test_run_test_scenario_ok(tmp_path: Path) -> None:
     assert result.ok
     assert result.ack_accepted is True
     assert result.bytes_sent > 0
+
+
+@pytest.mark.asyncio
+async def test_run_test_scenario_resolves_fixtures_via_relative_escape(
+    tmp_path: Path,
+) -> None:
+    """Relative ../../ paths into tests/fixtures must still load (editable checkout)."""
+    from mirthcraft.core.paths import fixtures_root
+
+    fixtures = fixtures_root()
+    assert fixtures is not None
+    fixture = fixtures / "oielab_adt_a01.hl7"
+    assert fixture.is_file()
+
+    def serve(sock: socket.socket) -> None:
+        conn, _addr = sock.accept()
+        with conn:
+            conn.recv(65536)
+            conn.sendall(_ack_frame("AA"))
+
+    server = socket.socket()
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+    port = server.getsockname()[1]
+    thread = threading.Thread(target=serve, args=(server,), daemon=True)
+    thread.start()
+
+    channel = tmp_path / "channels" / "demo-channel"
+    tests = channel / "tests"
+    tests.mkdir(parents=True)
+    rel = os.path.relpath(fixture, tests)
+    (tests / "scenarios.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "scenarios": [
+                    {
+                        "name": "fixture_escape",
+                        "transport": "mllp",
+                        "host": "127.0.0.1",
+                        "port": port,
+                        "message_file": rel,
+                        "expect_ack": True,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    try:
+        result = await run_test_scenario(
+            None,
+            tmp_path,
+            scenario_name="fixture_escape",
+            channel_dir="demo-channel",
+        )
+    finally:
+        server.close()
+        thread.join(timeout=2)
+
+    assert result.ok
+    assert result.ack_accepted is True

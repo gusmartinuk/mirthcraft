@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:27:38Z — Composer (Cursor)
+
+- **Live dual-lab tour** (oielab + mirthoss): recorded in `docs/reviews/2026-12-05-live-dual-lab-tour.md`.
+- **v0.2.0 backlog:** opened Phase 5 items `MC-070`–`MC-080` (CLI parity, complete backup, template fixtures, PyPI MCP, db-mcp wiring, …).
+- **MC-070:** Fix `run_test_scenario` fixture allowlist for relative escapes; E2E copies HL7 beside scenarios; scoped login password-file error text; PyPI-first Cursor snippets draft.
+- **Verification:** `make check` 103 passed; `make e2e-phase2` MLLP ACK AA; `make e2e-mirthoss-mllp` ACK AA.
+
 ### 2026-12-05T17:14:38Z — Composer (Cursor)
 
 - **MC-060–MC-063 / v0.1.2:** Bundled sidecar YAML fallback; Rhino E4X-aware `js_syntax`; backup template compare skip; atomic Mirth re-login; MLLP deadline/cap; safer `paths.py`; code-template pull/push edges; README + gated `publish.yml`; doc/version align.

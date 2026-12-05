@@ -89,7 +89,7 @@ class MirthClient:
         if not self._password:
             raise MirthApiError(
                 f"Password not set. Export {self.profile.password_env} "
-                f"(or MIRTHCRAFT_PASSWORD_FILE)."
+                f"(or {self.profile.password_file_env})."
             )
         response = await self._client.post(
             ApiPaths.LOGIN,

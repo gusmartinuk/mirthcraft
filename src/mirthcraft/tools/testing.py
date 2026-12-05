@@ -132,19 +132,24 @@ def _load_message(spec: ScenarioSpec, scenarios_file: Path, workspace: Path) -> 
     if not spec.message_file:
         raise ValueError(f"Scenario {spec.name!r} needs message or message_file")
 
-    # Relative message_file may live next to scenarios.yaml (still under workspace)
-    # or under repo tests/fixtures (explicit allowlist).
+    # Relative message_file may live next to scenarios.yaml (under workspace)
+    # or resolve into the repo tests/fixtures allowlist (editable checkout).
     rel = Path(spec.message_file)
-    if not rel.is_absolute():
-        beside = scenarios_file.parent / rel
-        try:
-            beside_ok = ensure_under(beside, workspace, label="message_file")
-            if beside_ok.is_file():
-                return beside_ok.read_bytes()
-        except PermissionError:
-            pass
-    extra_roots: list[Path] = []
     fixtures = fixtures_root()
+    if not rel.is_absolute():
+        beside = (scenarios_file.parent / rel).resolve()
+        if beside.is_file():
+            try:
+                return ensure_under(beside, workspace, label="message_file").read_bytes()
+            except PermissionError:
+                if fixtures is not None:
+                    try:
+                        return ensure_under(
+                            beside, fixtures, label="message_file"
+                        ).read_bytes()
+                    except PermissionError:
+                        pass
+    extra_roots: list[Path] = []
     if fixtures is not None:
         extra_roots.append(fixtures)
     path = resolve_readable_file(

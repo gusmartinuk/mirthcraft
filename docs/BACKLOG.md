@@ -86,6 +86,24 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-062 | P1 | done | Fix `prepare_prod_release` false `dev_only` template drift on `backup` layout, `MirthClient` atomic `_session_generation` re-login, `mllp.py` total deadline + buffer cap, `paths.py` basename/wheel root, `pull/push_code_template` edge cases ([R-03–R-07](reviews/2026-12-05-v0.1.1-release-audit.md)) |
 | MC-063 | P1 | done | Refresh PyPI `README.md` (remove `0.1.0` / optional publish text), gate `publish.yml` on tests + version match, clean `CHANGELOG.md` release headers, align `SPEC.md`/`ROADMAP.md`/`docker-compose.yml`/`pyproject.toml` `[http]` ([R-08–R-10](reviews/2026-12-05-v0.1.1-release-audit.md)) |
 
+## Phase 5 / v0.2.0 — Ergonomics + completeness
+
+Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md) (2026-12-05).
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-070 | P0 | done | Fix `run_test_scenario` fixture allowlist for relative `../` paths + copy HL7 beside E2E scenarios; scoped login password-file error text ([live tour](reviews/2026-12-05-live-dual-lab-tour.md)) |
+| MC-071 | P0 | todo | CLI parity for agent/shell workflows: `pull`, `backup`, `list-channels`, `topology`, `deploy`/`control` (mirror MCP tools; keep PROD registration rules) |
+| MC-072 | P1 | todo | `export_backup` include code template libraries (+ global scripts when API exposes them) per SPEC §9 |
+| MC-073 | P1 | todo | Seed synthetic code-template library on oielab + mirthoss; E2E pull → edit → dry-run push |
+| MC-074 | P1 | todo | `validate_workspace` / CLI `validate`: warn or non-ok when zero script files scanned (avoid empty-workspace false confidence) |
+| MC-075 | P1 | todo | PyPI-first Cursor/Antigravity MCP snippets (`pip install mirthcraft` + PATH/`python -m mirthcraft` + PASSWORD_FILE); keep clone/editable as alternate |
+| MC-076 | P2 | todo | Global scripts workspace layout + pull/push (patch-based; preserve `.mirth_base.xml`) |
+| MC-077 | P2 | todo | Channel scaffold from pulled base / fixture (still no invented XStream graphs) |
+| MC-078 | P2 | todo | Optional live `db-mcp` lab wiring notes + smoke against oielab Postgres read-only role |
+| MC-079 | P2 | todo | Dual-lab MCP ergonomics: document dual-server recipe polish and/or multi-profile serve mode |
+| MC-080 | P2 | todo | `prepare-prod-release` UX: `--prod-tree` alias, clearer messaging when templates skipped / trees empty |
+
 ## Human / ops follow-ups (not blocking agents)
 
 | ID | Priority | Status | Item |
@@ -95,10 +113,10 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | OPS-003 | P2 | done | Seed synthetic `mirthoss-sample-adt` via `scripts/seed_mirthoss.py` / `make seed-mirthoss` |
 | OPS-004 | P2 | done | mirthoss realistic MLLP ADT channel + `make e2e-mirthoss-mllp` |
 | OPS-005 | P2 | done | GitHub Release `v0.1.0` (+ patch `v0.1.1` bundled config) |
-| OPS-006 | P2 | done | PyPI `mirthcraft==0.1.1` via Trusted Publishing ([PYPI.md](PYPI.md)) |
+| OPS-006 | P2 | done | PyPI `mirthcraft==0.1.1` / `0.1.2` via Trusted Publishing ([PYPI.md](PYPI.md)) |
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 
 ---
-Updated: 2026-12-05T17:14:38Z  
+Updated: 2026-12-05T17:27:38Z  
 AI: Composer (Cursor)  
-Change: Closed MC-060–MC-063 for v0.1.2 hardening.
+Change: Opened Phase 5 / v0.2.0 backlog MC-070–MC-080 from live dual-lab tour; MC-070 done.

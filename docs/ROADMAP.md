@@ -25,6 +25,10 @@ Phase 2 authoring + validation + lifecycle + synthetic MLLP tests (**MC-020–02
 
 Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids` helper shipped (**MC-040–041**). Live SQL stays outside MirthCraft.
 
+## Phase 5 / v0.2.0 — Ergonomics + completeness (open)
+
+CLI/MCP parity, complete backups, template lab fixtures, PyPI-first agent onboarding, optional live `db-mcp` wiring — see **MC-070–MC-080** in [BACKLOG.md](BACKLOG.md). Triggered by post-`v0.1.2` [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md).
+
 ## Cross-cutting (all phases)
 
 - Multi-AI orchestration docs stay authoritative
@@ -33,6 +37,6 @@ Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids`
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T17:20:00Z  
+Updated: 2026-12-05T17:27:38Z  
 AI: Composer (Cursor)  
-Change: Align Phase 2 note with MC-025 done + v0.1.2 E4X hardening.
+Change: Add Phase 5 / v0.2.0 ergonomics track.
