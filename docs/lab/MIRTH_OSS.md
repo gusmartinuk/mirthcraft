@@ -59,8 +59,14 @@ TLS is self-signed; profile uses `verify_ssl: false` for the lab only.
 | --- | --- | --- |
 | oielab | `scripts/smoke_oielab.py` | Exit 0 `SKIP` if unreachable |
 | mirthoss | `scripts/smoke_mirth_oss.py` | Exit 0 `SKIP` if unreachable / profile disabled |
+| mirthoss seed | `scripts/seed_mirthoss.py` | Idempotent synthetic channel (`mirthoss-sample-adt`) |
 
-CI stays offline-friendly: both smokes skip when labs are down. Operators run them locally when both Compose stacks are up.
+```bash
+make seed-mirthoss
+make smoke-labs
+```
+
+CI stays offline-friendly: smokes skip when labs are down. Operators run them locally when both Compose stacks are up.
 
 ## Constraints
 
@@ -70,6 +76,6 @@ CI stays offline-friendly: both smokes skip when labs are down. Operators run th
 - Keep passwords out of git (`labs/mirthoss/secrets/` is ignored).
 
 ---
-Updated: 2026-12-05T16:44:45Z  
+Updated: 2026-12-05T16:49:26Z  
 AI: Composer (Cursor)  
-Change: Lab brought up; profile enabled; dual-lab smoke wiring.
+Change: Documented seed_mirthoss synthetic channel.

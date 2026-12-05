@@ -83,9 +83,9 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | --- | --- | --- | --- |
 | OPS-001 | P1 | todo | Explicit human approval for first public `git push` ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
 | OPS-002 | P2 | todo | Rotate mirthoss admin password away from first-boot `admin` |
-| OPS-003 | P2 | todo | Optional: seed a synthetic channel on mirthoss for dual-lab authoring E2E |
+| OPS-003 | P2 | done | Seed synthetic `mirthoss-sample-adt` via `scripts/seed_mirthoss.py` / `make seed-mirthoss` |
 
 ---
-Updated: 2026-12-05T16:49:06Z  
+Updated: 2026-12-05T16:49:26Z  
 AI: Composer (Cursor)  
-Change: Ops follow-ups listed; polish Makefile/README/CI while Gus rests.
+Change: OPS-003 mirthoss sample channel seeded; OPS-001/002 still human.

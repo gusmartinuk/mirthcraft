@@ -5,10 +5,15 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:49:26Z — Composer (Cursor)
+
+- **OPS-003:** `scripts/seed_mirthoss.py` / `make seed-mirthoss` idempotently creates synthetic `mirthoss-sample-adt`.
+- Polish: Makefile `check`/`smoke-labs`/`e2e-phase2`; README/ARCHITECTURE/.env.example/CI; absolute `pull_channels` paths; OPS-001–002 remain human-gated.
+- **Verification:** `pytest` 92 passed; mirthoss smoke channels=1; oielab smoke OK.
+
 ### 2026-12-05T16:49:06Z — Composer (Cursor)
 
-- Polish pass while operator away: Makefile `check`/`smoke-labs`/`e2e-phase2`; README/ARCHITECTURE/.env.example/CI aligned; `pull_channels` absolute paths; OPS-001–003 human follow-ups.
-- **Verification:** `pytest` 92 passed; dual-lab smokes OK.
+- (superseded stamp detail rolled into 16:49:26Z)
 
 ### 2026-12-05T16:44:45Z — Composer (Cursor)
 
