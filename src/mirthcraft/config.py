@@ -24,6 +24,8 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "get_message_trace",
         "pull_channels",
         "validate_workspace",
+        "push_channel",
+        "push_code_template",
         "export_backup",
     }
 )

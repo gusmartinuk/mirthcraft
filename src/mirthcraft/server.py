@@ -19,7 +19,7 @@ from mirthcraft.config import (
 )
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.redactor import Redactor
-from mirthcraft.tools import diagnostics, discovery, workspace
+from mirthcraft.tools import authoring, diagnostics, discovery, workspace
 
 T = TypeVar("T")
 
@@ -231,6 +231,76 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 )
 
             return await _run("validate_workspace", {}, _validate())
+
+    if "push_channel" in registered:
+
+        @mcp.tool()
+        async def push_channel(
+            channel_dir: str | None = None,
+            channel_id: str | None = None,
+            dry_run: bool = True,
+            override: bool = False,
+        ) -> dict[str, Any]:
+            """Compile + lint-gate a channel and PUT to Mirth (default dry_run=true)."""
+            client = await _get_client()
+
+            async def _push() -> dict[str, Any]:
+                result = await authoring.push_channel(
+                    client,
+                    settings.workspace,
+                    standards_path=settings.coding_standards_path(),
+                    channel_dir=channel_dir,
+                    channel_id=channel_id,
+                    dry_run=dry_run,
+                    override=override,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "push_channel",
+                {
+                    "channel_dir": channel_dir,
+                    "channel_id": channel_id,
+                    "dry_run": dry_run,
+                    "override": override,
+                },
+                _push(),
+            )
+
+    if "push_code_template" in registered:
+
+        @mcp.tool()
+        async def push_code_template(
+            library_slug: str,
+            template_slug: str | None = None,
+            dry_run: bool = True,
+            override: bool = False,
+        ) -> dict[str, Any]:
+            """Lint + push a code template library entry (default dry_run=true)."""
+            client = await _get_client()
+
+            async def _push() -> dict[str, Any]:
+                result = await authoring.push_code_template(
+                    client,
+                    settings.workspace,
+                    standards_path=settings.coding_standards_path(),
+                    library_slug=library_slug,
+                    template_slug=template_slug,
+                    dry_run=dry_run,
+                    override=override,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "push_code_template",
+                {
+                    "library_slug": library_slug,
+                    "template_slug": template_slug,
+                    "dry_run": dry_run,
+                    "override": override,
+                },
+                _push(),
+            )
 
     if "export_backup" in registered:
 

@@ -24,7 +24,9 @@ def test_prod_server_omits_write_tools(tmp_path: Path, monkeypatch: pytest.Monke
     names = {tool.name for tool in tools}
     assert "list_channels" in names
     assert "pull_channels" in names
+    assert "validate_workspace" in names
     assert "push_channel" not in names
+    assert "push_code_template" not in names
     assert "deploy_channels" not in names
     assert "control_channel" not in names
     assert "run_test_scenario" not in names
@@ -44,7 +46,9 @@ def test_dev_server_registers_discovery(tmp_path: Path, monkeypatch: pytest.Monk
     names = {tool.name for tool in tools}
     assert "get_server_info" in names
     assert "export_backup" in names
-    assert "push_channel" not in names  # not implemented/registered yet
+    assert "validate_workspace" in names
+    assert "push_channel" in names
+    assert "push_code_template" in names
 
 
 def test_test_profile_omits_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -59,5 +63,7 @@ def test_test_profile_omits_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     server = create_mcp_server(settings)
     names = {tool.name for tool in asyncio.run(server.list_tools())}
     assert "pull_channels" in names
+    assert "validate_workspace" in names
     assert "push_channel" not in names
-    assert "run_test_scenario" not in names  # not registered until Phase 2
+    assert "push_code_template" not in names
+    assert "run_test_scenario" not in names  # not registered until implemented

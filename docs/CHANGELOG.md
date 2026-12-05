@@ -5,6 +5,12 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:21:50Z — Composer (Cursor)
+
+- **MC-022:** `push_channel` / `push_code_template` with lint gate, default `dry_run=true`, Mirth PUT/create client methods, `mirthcraft push` CLI.
+- DEV registers authoring tools; PROD/TEST still omit them.
+- **Verification:** `pytest` 51 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:20:10Z — Composer (Cursor)
 
 - **MC-021:** `core/linter.py` enforces `coding_standards.yaml` (forbidden patterns, channelMap keys, naming, brace balance; URL namespace allowlist + comment strip).
@@ -61,6 +67,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:20:10Z  
+Updated: 2026-12-05T16:21:50Z  
 AI: Composer (Cursor)  
-Change: MC-021 validation gate (linter + MCP/CLI).
+Change: MC-022 push_channel / push_code_template dry-run.

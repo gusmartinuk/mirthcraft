@@ -65,7 +65,8 @@ Redaction is mandatory and non-disableable on `PROD`.
 
 ### Phase 1 (MVP — in progress)
 
-Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `export_backup`.
+Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `validate_workspace`, `export_backup`.
+Phase 2 (DEV): `push_channel`, `push_code_template` (default `dry_run=true`).
 
 Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profile`, `mirthcraft://workspace/manifest`.
 
@@ -148,6 +149,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T16:10:00Z  
+Updated: 2026-12-05T16:21:50Z  
 AI: Composer (Cursor)  
-Change: Captured ADR-0007 workspace/API/schema contracts; fixed FastMCP-era wording.
+Change: Phase 2 registered tools include validate/push; dry-run default.

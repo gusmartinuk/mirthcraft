@@ -49,6 +49,26 @@ def main(argv: list[str] | None = None) -> int:
         help="Output XML path (default: <channel_dir>/channel.compiled.xml)",
     )
 
+    push_cmd = sub.add_parser(
+        "push",
+        help="Compile + lint-gate and push a channel (default: dry-run)",
+    )
+    push_cmd.add_argument(
+        "channel_dir",
+        help="Channel directory path or slug under workspace/channels/",
+    )
+    push_cmd.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually PUT to the server (omit for dry-run)",
+    )
+    push_cmd.add_argument(
+        "--override",
+        action="store_true",
+        help="Override server revision conflict",
+    )
+    push_cmd.add_argument("--json", action="store_true", help="Print PushResult JSON")
+
     validate_cmd = sub.add_parser(
         "validate",
         help="Lint workspace channel scripts against coding_standards.yaml",
@@ -107,6 +127,51 @@ def main(argv: list[str] | None = None) -> int:
                     f"{finding.get('message')} ({loc})"
                 )
         return 0 if report.get("ok") else 1
+
+    if args.command == "push":
+        import asyncio
+
+        from mirthcraft.client.mirth_api import MirthClient
+        from mirthcraft.tools.authoring import prepare_channel_push, push_channel
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if not args.apply:
+            result, _compiled = prepare_channel_push(
+                settings.workspace,
+                standards_path=settings.coding_standards_path(),
+                channel_dir=args.channel_dir,
+                dry_run=True,
+                override=args.override,
+                target=profile.key,
+            )
+            payload = result.as_dict()
+        else:
+            password = settings.password or profile.resolve_password()
+
+            async def _push() -> dict[str, object]:
+                async with MirthClient(profile, defaults, password=password) as client:
+                    pushed = await push_channel(
+                        client,
+                        settings.workspace,
+                        standards_path=settings.coding_standards_path(),
+                        channel_dir=args.channel_dir,
+                        dry_run=False,
+                        override=args.override,
+                    )
+                    return pushed.as_dict()
+
+            payload = asyncio.run(_push())
+
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"push action={payload.get('action')} ok={payload.get('ok')} "
+                f"channel_id={payload.get('channel_id')} bytes={payload.get('compiled_bytes')}"
+            )
+            if payload.get("detail"):
+                print(payload["detail"])
+        return 0 if payload.get("ok") else 1
 
     if args.command == "info":
         settings, profile, _defaults = resolve_active_profile(Settings())

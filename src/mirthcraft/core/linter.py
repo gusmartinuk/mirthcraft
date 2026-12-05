@@ -94,11 +94,30 @@ class WorkspaceLinter:
             return LintReport(ok=True, findings=[], files_scanned=0)
 
         for channel_dir in sorted(p for p in channels_root.iterdir() if p.is_dir()):
-            findings.extend(self._lint_channel_dir(channel_dir, workspace))
-            for js_file in sorted(channel_dir.rglob("*.js")):
-                files_scanned += 1
-                findings.extend(self._lint_js_file(js_file, workspace))
+            channel_report = self.lint_channel_dir(channel_dir, workspace=workspace)
+            findings.extend(channel_report.findings)
+            files_scanned += channel_report.files_scanned
 
+        # Also lint code template library scripts
+        templates_root = workspace / "code_templates"
+        if templates_root.is_dir():
+            for lib_dir in sorted(p for p in templates_root.iterdir() if p.is_dir()):
+                for js_file in sorted(lib_dir.rglob("*.js")):
+                    files_scanned += 1
+                    findings.extend(self._lint_js_file(js_file, workspace))
+
+        errors = [f for f in findings if f.severity == "error"]
+        return LintReport(ok=len(errors) == 0, findings=findings, files_scanned=files_scanned)
+
+    def lint_channel_dir(
+        self, channel_dir: Path, *, workspace: Path | None = None
+    ) -> LintReport:
+        root = workspace or channel_dir.parent.parent
+        findings = self._lint_channel_dir(channel_dir, root)
+        files_scanned = 0
+        for js_file in sorted(channel_dir.rglob("*.js")):
+            files_scanned += 1
+            findings.extend(self._lint_js_file(js_file, root))
         errors = [f for f in findings if f.severity == "error"]
         return LintReport(ok=len(errors) == 0, findings=findings, files_scanned=files_scanned)
 

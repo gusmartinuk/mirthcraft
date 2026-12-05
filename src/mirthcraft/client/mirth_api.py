@@ -12,6 +12,7 @@ from mirthcraft.client.endpoints import (
     ApiPaths,
     channel_path,
     channel_statistics_path,
+    code_template_path,
     message_path,
     messages_path,
 )
@@ -277,6 +278,78 @@ class MirthClient:
     async def export_channel_xml(self, channel_id: str) -> bytes:
         xml = await self.get_channel_xml(channel_id)
         return xml.encode("utf-8")
+
+    async def update_channel(
+        self,
+        channel_id: str,
+        xml: bytes | str,
+        *,
+        override: bool = False,
+    ) -> bool:
+        payload = xml.encode("utf-8") if isinstance(xml, str) else xml
+        response = await self.request(
+            "PUT",
+            channel_path(channel_id),
+            content=payload,
+            headers={"Content-Type": "application/xml"},
+            params={"override": "true" if override else "false"},
+            accept="application/json, text/plain, application/xml, */*",
+        )
+        return _as_bool(response)
+
+    async def create_channel(self, xml: bytes | str) -> bool:
+        payload = xml.encode("utf-8") if isinstance(xml, str) else xml
+        response = await self.request(
+            "POST",
+            ApiPaths.CHANNELS,
+            content=payload,
+            headers={"Content-Type": "application/xml"},
+            accept="application/json, text/plain, application/xml, */*",
+        )
+        return _as_bool(response)
+
+    async def get_code_template_xml(self, template_id: str) -> str:
+        response = await self.request(
+            "GET",
+            code_template_path(template_id),
+            accept="application/xml",
+        )
+        return response.text
+
+    async def update_code_template(
+        self,
+        template_id: str,
+        xml: bytes | str,
+        *,
+        override: bool = False,
+    ) -> bool:
+        payload = xml.encode("utf-8") if isinstance(xml, str) else xml
+        response = await self.request(
+            "PUT",
+            code_template_path(template_id),
+            content=payload,
+            headers={"Content-Type": "application/xml"},
+            params={"override": "true" if override else "false"},
+            accept="application/json, text/plain, application/xml, */*",
+        )
+        return _as_bool(response)
+
+
+def _as_bool(response: httpx.Response) -> bool:
+    text = (response.text or "").strip().lower()
+    if text in {"true", "1", "yes"}:
+        return True
+    if text in {"false", "0", "no"}:
+        return False
+    data = _as_json(response)
+    if isinstance(data, bool):
+        return data
+    if isinstance(data, dict) and "boolean" in data:
+        return str(data["boolean"]).lower() in {"true", "1"}
+    # Mirth often returns 204/empty on success for some endpoints; treat 2xx empty as True.
+    if response.status_code < 300 and not text:
+        return True
+    return bool(data)
 
 
 def _as_json(response: httpx.Response) -> Any:

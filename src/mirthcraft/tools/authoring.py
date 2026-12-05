@@ -1,0 +1,457 @@
+"""Phase 2 authoring helpers: compile + lint gate + push (with dry-run)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Literal
+
+from lxml import etree
+from pydantic import BaseModel
+
+from mirthcraft.client.mirth_api import MirthApiError, MirthClient
+from mirthcraft.core.linter import LintReport, WorkspaceLinter
+from mirthcraft.core.xml_engine import XmlEngine, slugify
+from mirthcraft.core.xml_safe import fromstring_safe, local_name
+
+
+class PushResult(BaseModel):
+    ok: bool
+    action: Literal["dry_run", "updated", "created", "blocked", "error"]
+    dry_run: bool = True
+    target: str | None = None
+    channel_id: str | None = None
+    channel_name: str | None = None
+    template_id: str | None = None
+    path: str | None = None
+    compiled_bytes: int = 0
+    override: bool = False
+    lint: LintReport | None = None
+    detail: str | None = None
+    server_accepted: bool | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+class PushChannelRequest(BaseModel):
+    channel_dir: str | None = None
+    channel_id: str | None = None
+    dry_run: bool = True
+    override: bool = False
+
+
+class PushCodeTemplateRequest(BaseModel):
+    library_slug: str
+    template_slug: str | None = None
+    dry_run: bool = True
+    override: bool = False
+
+
+def resolve_channel_dir(
+    workspace: Path,
+    *,
+    channel_dir: str | None = None,
+    channel_id: str | None = None,
+) -> Path:
+    if channel_dir:
+        path = Path(channel_dir)
+        if not path.is_absolute():
+            candidate = workspace / channel_dir
+            if candidate.is_dir():
+                path = candidate
+            else:
+                under = workspace / "channels" / channel_dir
+                path = under if under.is_dir() else path
+        if not path.is_dir():
+            raise FileNotFoundError(f"Channel directory not found: {channel_dir}")
+        return path.resolve()
+
+    if not channel_id:
+        raise ValueError("Provide channel_dir or channel_id")
+
+    channels_root = workspace / "channels"
+    if not channels_root.is_dir():
+        raise FileNotFoundError(f"No channels under {channels_root}")
+
+    needle = channel_id.lower()
+    matches: list[Path] = []
+    for entry in channels_root.iterdir():
+        if not entry.is_dir():
+            continue
+        meta_path = entry / "channel.meta.json"
+        if meta_path.is_file():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if str(meta.get("id", "")).lower() == needle:
+                matches.append(entry)
+                continue
+        if entry.name.lower().endswith(f"-{slugify(channel_id)[:8]}"):
+            matches.append(entry)
+    if not matches:
+        raise FileNotFoundError(f"No local channel directory for id={channel_id!r}")
+    if len(matches) > 1:
+        names = ", ".join(p.name for p in matches)
+        raise ValueError(f"Ambiguous channel_id={channel_id!r}: {names}")
+    return matches[0].resolve()
+
+
+def channel_identity(channel_dir: Path, compiled: bytes) -> tuple[str, str]:
+    meta_path = channel_dir / "channel.meta.json"
+    if meta_path.is_file():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        cid = str(meta.get("id") or "")
+        name = str(meta.get("name") or "")
+        if cid:
+            return cid, name
+    root = fromstring_safe(compiled)
+    channel = root if local_name(root.tag) == "channel" else root.find(".//channel")
+    if channel is None:
+        raise ValueError("Compiled XML missing <channel>")
+    cid = ""
+    name = ""
+    for child in channel:
+        tag = local_name(child.tag)
+        if tag == "id" and child.text:
+            cid = child.text.strip()
+        elif tag == "name" and child.text:
+            name = child.text.strip()
+    if not cid:
+        raise ValueError("Channel id missing from meta and compiled XML")
+    return cid, name
+
+
+def prepare_channel_push(
+    workspace: Path,
+    *,
+    standards_path: Path,
+    channel_dir: str | None = None,
+    channel_id: str | None = None,
+    dry_run: bool = True,
+    override: bool = False,
+    target: str | None = None,
+) -> tuple[PushResult, bytes | None]:
+    """Lint + compile a channel. Returns (result, compiled_xml_or_none)."""
+    path = resolve_channel_dir(workspace, channel_dir=channel_dir, channel_id=channel_id)
+    linter = WorkspaceLinter.from_yaml(standards_path)
+    lint = linter.lint_channel_dir(path, workspace=workspace)
+    if not lint.ok:
+        return (
+            PushResult(
+                ok=False,
+                action="blocked",
+                dry_run=dry_run,
+                path=str(path),
+                lint=lint,
+                detail="Lint errors must be fixed before push",
+                override=override,
+                target=target,
+            ),
+            None,
+        )
+
+    compiled = XmlEngine().compile_channel(path)
+    cid, name = channel_identity(path, compiled)
+    if dry_run:
+        return (
+            PushResult(
+                ok=True,
+                action="dry_run",
+                dry_run=True,
+                target=target,
+                channel_id=cid,
+                channel_name=name,
+                path=str(path),
+                compiled_bytes=len(compiled),
+                override=override,
+                lint=lint,
+                detail="Dry-run only; server not modified",
+            ),
+            compiled,
+        )
+    return (
+        PushResult(
+            ok=True,
+            action="dry_run",
+            dry_run=False,
+            target=target,
+            channel_id=cid,
+            channel_name=name,
+            path=str(path),
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=lint,
+        ),
+        compiled,
+    )
+
+
+async def push_channel(
+    client: MirthClient,
+    workspace: Path,
+    *,
+    standards_path: Path,
+    channel_dir: str | None = None,
+    channel_id: str | None = None,
+    dry_run: bool = True,
+    override: bool = False,
+) -> PushResult:
+    prepared, compiled = prepare_channel_push(
+        workspace,
+        standards_path=standards_path,
+        channel_dir=channel_dir,
+        channel_id=channel_id,
+        dry_run=dry_run,
+        override=override,
+        target=client.profile.key,
+    )
+    if dry_run or not prepared.ok or compiled is None:
+        return prepared
+
+    cid = prepared.channel_id or ""
+    name = prepared.channel_name
+    path = prepared.path
+
+    exists = False
+    try:
+        await client.get_channel_xml(cid)
+        exists = True
+    except MirthApiError as exc:
+        if exc.status_code != 404:
+            return PushResult(
+                ok=False,
+                action="error",
+                dry_run=False,
+                target=client.profile.key,
+                channel_id=cid,
+                channel_name=name,
+                path=path,
+                compiled_bytes=len(compiled),
+                override=override,
+                lint=prepared.lint,
+                detail=str(exc),
+            )
+
+    if exists:
+        accepted = await client.update_channel(cid, compiled, override=override)
+        action: Literal["updated", "created"] = "updated"
+    else:
+        accepted = await client.create_channel(compiled)
+        action = "created"
+
+    return PushResult(
+        ok=bool(accepted),
+        action=action,
+        dry_run=False,
+        target=client.profile.key,
+        channel_id=cid,
+        channel_name=name,
+        path=path,
+        compiled_bytes=len(compiled),
+        override=override,
+        lint=prepared.lint,
+        server_accepted=accepted,
+    )
+
+
+def _patch_template_code(xml_bytes: bytes, js_text: str) -> bytes:
+    root = fromstring_safe(xml_bytes)
+    template = root if local_name(root.tag) == "codeTemplate" else root.find(".//codeTemplate")
+    if template is None:
+        raise ValueError("codeTemplate root not found in .mirth_base.xml")
+    code_node = None
+    for elem in template.iter():
+        if local_name(elem.tag) in {"code", "script"}:
+            code_node = elem
+            break
+    if code_node is None:
+        # Nested properties/.../code (BasicCodeTemplateProperties)
+        for elem in template.iter():
+            if local_name(elem.tag) != "properties":
+                continue
+            for child in elem.iter():
+                if local_name(child.tag) == "code":
+                    code_node = child
+                    break
+            if code_node is not None:
+                break
+    if code_node is None:
+        raise ValueError("No <code> node found to patch in code template XML")
+    code_node.text = js_text
+    return etree.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def resolve_library_dir(workspace: Path, library_slug: str) -> Path:
+    path = Path(library_slug)
+    if not path.is_absolute():
+        under = workspace / "code_templates" / library_slug
+        path = under if under.is_dir() else workspace / library_slug
+    if not path.is_dir():
+        raise FileNotFoundError(f"Code template library not found: {library_slug}")
+    return path.resolve()
+
+
+async def push_code_template(
+    client: MirthClient,
+    workspace: Path,
+    *,
+    standards_path: Path,
+    library_slug: str,
+    template_slug: str | None = None,
+    dry_run: bool = True,
+    override: bool = False,
+) -> PushResult:
+    lib_dir = resolve_library_dir(workspace, library_slug)
+    linter = WorkspaceLinter.from_yaml(standards_path)
+    findings = []
+    files_scanned = 0
+    for js_file in sorted(lib_dir.rglob("*.js")):
+        files_scanned += 1
+        try:
+            rel = str(js_file.resolve().relative_to(workspace.resolve()))
+        except ValueError:
+            rel = str(js_file)
+        findings.extend(linter.lint_text(js_file.read_text(encoding="utf-8"), path=rel))
+    lint = LintReport(
+        ok=not any(f.severity == "error" for f in findings),
+        findings=findings,
+        files_scanned=files_scanned,
+    )
+    if not lint.ok:
+        return PushResult(
+            ok=False,
+            action="blocked",
+            dry_run=dry_run,
+            path=str(lib_dir),
+            lint=lint,
+            detail="Lint errors must be fixed before push",
+            override=override,
+            target=client.profile.key,
+        )
+
+    base_path = lib_dir / ".mirth_base.xml"
+    if not base_path.is_file():
+        raise FileNotFoundError(f"Missing {base_path}")
+
+    meta: dict[str, Any] = {}
+    meta_path = lib_dir / "library.meta.json"
+    if meta_path.is_file():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+
+    templates_meta = list(meta.get("templates") or [])
+    if template_slug:
+        js_path = lib_dir / f"{template_slug}.js"
+        if not js_path.is_file():
+            raise FileNotFoundError(f"Missing template script: {js_path}")
+        template_id = None
+        for item in templates_meta:
+            if str(item.get("slug") or "") == template_slug or slugify(
+                str(item.get("name") or "")
+            ) == template_slug:
+                template_id = str(item.get("id") or "") or None
+                break
+        if not template_id:
+            # Fall back: base XML is a single template
+            root = fromstring_safe(base_path.read_bytes())
+            node = (
+                root
+                if local_name(root.tag) == "codeTemplate"
+                else root.find(".//codeTemplate")
+            )
+            if node is not None:
+                for child in node:
+                    if local_name(child.tag) == "id" and child.text:
+                        template_id = child.text.strip()
+                        break
+        if not template_id:
+            raise ValueError(
+                f"Cannot resolve template id for slug={template_slug!r}; "
+                "set library.meta.json templates[].id"
+            )
+        compiled = _patch_template_code(base_path.read_bytes(), js_path.read_text(encoding="utf-8"))
+        return await _finish_template_push(
+            client,
+            template_id=template_id,
+            compiled=compiled,
+            path=lib_dir,
+            dry_run=dry_run,
+            override=override,
+            lint=lint,
+        )
+
+    # Whole-library: push base XML as a single codeTemplate if that is the root.
+    root = fromstring_safe(base_path.read_bytes())
+    if local_name(root.tag) == "codeTemplate" or root.find(".//codeTemplate") is not None:
+        node = root if local_name(root.tag) == "codeTemplate" else root.find(".//codeTemplate")
+        assert node is not None
+        template_id = ""
+        for child in node:
+            if local_name(child.tag) == "id" and child.text:
+                template_id = child.text.strip()
+                break
+        if not template_id and templates_meta:
+            template_id = str(templates_meta[0].get("id") or "")
+        if not template_id:
+            raise ValueError("code template id missing from .mirth_base.xml / library.meta.json")
+        # If a matching js exists for first/only template, patch it
+        compiled = base_path.read_bytes()
+        if template_slug is None and templates_meta:
+            first = templates_meta[0]
+            slug = str(first.get("slug") or slugify(str(first.get("name") or "")))
+            js_path = lib_dir / f"{slug}.js"
+            if js_path.is_file():
+                compiled = _patch_template_code(compiled, js_path.read_text(encoding="utf-8"))
+        elif (lib_dir / "template.js").is_file():
+            compiled = _patch_template_code(
+                compiled, (lib_dir / "template.js").read_text(encoding="utf-8")
+            )
+        return await _finish_template_push(
+            client,
+            template_id=template_id,
+            compiled=compiled,
+            path=lib_dir,
+            dry_run=dry_run,
+            override=override,
+            lint=lint,
+        )
+
+    raise ValueError(
+        "Unsupported code template library layout; expected .mirth_base.xml with <codeTemplate>"
+    )
+
+
+async def _finish_template_push(
+    client: MirthClient,
+    *,
+    template_id: str,
+    compiled: bytes,
+    path: Path,
+    dry_run: bool,
+    override: bool,
+    lint: LintReport,
+) -> PushResult:
+    if dry_run:
+        return PushResult(
+            ok=True,
+            action="dry_run",
+            dry_run=True,
+            target=client.profile.key,
+            template_id=template_id,
+            path=str(path),
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=lint,
+            detail="Dry-run only; server not modified",
+        )
+    accepted = await client.update_code_template(template_id, compiled, override=override)
+    return PushResult(
+        ok=bool(accepted),
+        action="updated",
+        dry_run=False,
+        target=client.profile.key,
+        template_id=template_id,
+        path=str(path),
+        compiled_bytes=len(compiled),
+        override=override,
+        lint=lint,
+        server_accepted=accepted,
+    )
