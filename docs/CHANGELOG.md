@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:42:47Z — Composer (Cursor)
+
+- **MC-079:** Dual-lab MCP recipe (`docs/lab/DUAL_LAB_MCP.md`); CLI `--target` override; multi-profile single `serve` deferred by design.
+- **Verification:** `make check` 127 passed.
+
 ### 2026-12-05T17:42:22Z — Composer (Cursor)
 
 - **MC-078:** Live oielab `db-mcp` wiring (`docs/lab/DB_MCP.md`) + skip-friendly `make smoke-oielab-db` (`d_channels` → map-channel-ids).

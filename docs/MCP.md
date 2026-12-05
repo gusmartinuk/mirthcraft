@@ -71,7 +71,13 @@ Use an **absolute** path to the console script (or interpreter). Relative `comma
 }
 ```
 
-Run both server entries together for dual-lab sessions ([lab/MIRTH_OSS.md](lab/MIRTH_OSS.md)).
+Run both server entries together for dual-lab sessions. Combined recipe + CLI `--target`: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
+
+### Combined dual-lab (copy both into one `mcp.json`)
+
+Use **separate workspaces** and scoped password env vars. Full example: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md).
+
+Single-process multi-profile `serve` is intentionally unsupported — two MCP entries keep policy and credentials isolated.
 
 ## Antigravity / OpenHands
 
@@ -97,6 +103,6 @@ mirthcraft info --json
 Expect `registered_tools` and the active `target` / `base_url`. If login fails, check the password **file** path for that target (oielab vs `MIRTHCRAFT_MIRTH_PASSWORD_FILE`).
 
 ---
-Updated: 2026-12-05T17:39:30Z  
+Updated: 2026-12-05T17:44:00Z  
 AI: Composer (Cursor)  
-Change: PyPI-first MCP snippets (MC-075).
+Change: Dual-lab recipe link (MC-079).

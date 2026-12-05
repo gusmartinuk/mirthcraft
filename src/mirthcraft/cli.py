@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -53,6 +54,11 @@ def _run_with_client[T](
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mirthcraft", description="MirthCraft MCP bridge")
     parser.add_argument("--version", action="version", version=f"mirthcraft {__version__}")
+    parser.add_argument(
+        "--target",
+        default=None,
+        help="Override MIRTHCRAFT_TARGET for this invocation (dual-lab CLI ergonomics)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     serve = sub.add_parser("serve", help="Start the MCP server")
@@ -361,6 +367,8 @@ def main(argv: list[str] | None = None) -> int:
     control_cmd.add_argument("--json", action="store_true")
 
     args = parser.parse_args(argv)
+    if args.target:
+        os.environ["MIRTHCRAFT_TARGET"] = args.target
 
     if args.command == "list-channels":
         from mirthcraft.tools.discovery import list_channels

@@ -39,6 +39,17 @@ def test_cli_info_json(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.M
     assert "run_test_scenario" in registered_block
 
 
+def test_cli_target_flag_overrides_env(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
+    code = main(["--target", "mirth_oss", "info", "--json"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["target"] == "mirth_oss"
+
+
 def test_cli_help_lists_parity_commands(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--help"])
