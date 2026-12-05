@@ -106,6 +106,12 @@ class WorkspaceLinter:
                     files_scanned += 1
                     findings.extend(self._lint_js_file(js_file, workspace))
 
+        global_root = workspace / "global_scripts"
+        if global_root.is_dir():
+            for js_file in sorted(global_root.glob("*.js")):
+                files_scanned += 1
+                findings.extend(self._lint_js_file(js_file, workspace))
+
         if files_scanned == 0:
             findings.append(
                 LintFinding(
@@ -113,7 +119,7 @@ class WorkspaceLinter:
                     rule="no_scripts_scanned",
                     severity="warning",
                     message=(
-                        "No channel or code-template scripts found to lint. "
+                        "No channel, code-template, or global-script files found to lint. "
                         "Pull a workspace first (mirthcraft pull) before treating "
                         "validate as a clean pass."
                     ),

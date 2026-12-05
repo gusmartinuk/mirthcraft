@@ -254,6 +254,18 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 ),
             )
 
+    if "pull_global_scripts" in registered:
+
+        @mcp.tool()
+        async def pull_global_scripts() -> dict[str, Any]:
+            """Pull server global scripts into workspace/global_scripts/."""
+            client = await _get_client()
+            return await _run(
+                "pull_global_scripts",
+                {},
+                workspace.pull_global_scripts(client, settings.workspace),
+            )
+
     if "validate_workspace" in registered:
 
         @mcp.tool()
@@ -366,6 +378,28 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "dry_run": dry_run,
                     "override": override,
                 },
+                _push(),
+            )
+
+    if "push_global_scripts" in registered:
+
+        @mcp.tool()
+        async def push_global_scripts(dry_run: bool = True) -> dict[str, Any]:
+            """Lint + push workspace/global_scripts to the server (default dry_run=true)."""
+            client = await _get_client()
+
+            async def _push() -> dict[str, Any]:
+                result = await authoring.push_global_scripts(
+                    client,
+                    settings.workspace,
+                    standards_path=settings.coding_standards_path(),
+                    dry_run=dry_run,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "push_global_scripts",
+                {"dry_run": dry_run},
                 _push(),
             )
 

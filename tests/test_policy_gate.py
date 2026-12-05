@@ -8,6 +8,7 @@ def test_prod_hides_write_tools() -> None:
     for tool in (
         "push_channel",
         "push_code_template",
+        "push_global_scripts",
         "deploy_channels",
         "control_channel",
         "run_test_scenario",

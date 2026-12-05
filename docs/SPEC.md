@@ -65,14 +65,14 @@ Redaction is mandatory and non-disableable on **all** profiles (`DEV` / `TEST` /
 
 ### Phase 1 (MVP — complete)
 
-Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `pull_code_templates`, `validate_workspace`, `export_backup`.
+Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `export_backup`.
 
 Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profile`, `mirthcraft://workspace/manifest`.
 
 ### Phase 2 (authoring — peer-review hardening)
 
 - All profiles: `diff_channel` (local scripts vs server or `.mirth_base.xml`).
-- DEV: `push_channel`, `push_code_template`, `deploy_channels`, `control_channel` (default `dry_run=true`).
+- DEV: `push_channel`, `push_code_template`, `push_global_scripts`, `deploy_channels`, `control_channel` (default `dry_run=true`).
 - DEV/TEST: `run_test_scenario` (MLLP HL7 injection from `tests/scenarios.yaml`).
 
 ### Phase 3
@@ -115,6 +115,12 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 ├── .mirth_base.xml
 ├── library.meta.json
 └── <template_slug>.js
+
+workspace/global_scripts/                  # Server Global Scripts (not per-channel)
+├── .mirth_base.xml                        # GET /api/server/globalScripts map XML
+├── global_scripts.meta.json
+├── deploy.js / undeploy.js / preprocessor.js / postprocessor.js
+└── manifest.json
 ```
 
 ## 8. Mirth / OIE API notes
@@ -125,6 +131,7 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 - Channel statuses use XStream alias `dashboardStatus` (not `channelStatus`).
 - Code template libraries require `includeCodeTemplates=true`.
 - Configuration map arrives as XStream `map.entry` — normalize before masking.
+- Server global scripts: `GET`/`PUT` `/api/server/globalScripts` (XStream `<map>` of Deploy/Undeploy/Preprocessor/Postprocessor).
 - Channel / code template import-export uses **raw XML** (XStream fidelity).
 - Support env-specific TLS (`verify_ssl`, `ca_bundle_path`). `PROD` forbids `verify_ssl=false`.
 - Prefer `MIRTHCRAFT_PASSWORD_FILE` over embedding passwords in `.env` (no shell substitution).
@@ -134,7 +141,7 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 - Phase 1 tools may return plain `dict`/`list` JSON.
 - From Phase 2 onward, all MCP tool inputs/outputs and structured errors **must** use strict Pydantic v2 models.
 - Redaction is mandatory on all profiles (`DEV`/`TEST`/`PROD`); no disable flag.
-- `export_backup`: channels XML + code template libraries (pull-shaped under `code_templates/`). Global scripts reserved until a stable REST surface exists (`global_scripts: null` in meta).
+- `export_backup`: channels XML + code template libraries + global scripts (pull-shaped under `code_templates/` / `global_scripts/`).
 - `prepare_prod_release` compares offline PROD pull/backup trees to DEV workspace (no dual live sessions).
 
 ## 10. Non-goals (current)
@@ -149,6 +156,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T17:34:41Z  
+Updated: 2026-12-05T17:42:00Z  
 AI: Composer (Cursor)  
-Change: export_backup includes code templates; global scripts still reserved.
+Change: Global scripts workspace + `/api/server/globalScripts` (MC-076).

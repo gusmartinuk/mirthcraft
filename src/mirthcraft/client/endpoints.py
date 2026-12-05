@@ -23,6 +23,7 @@ class ApiPaths:
     CODE_TEMPLATE_LIBRARIES = "/api/codeTemplateLibraries"
     CODE_TEMPLATE_LIBRARY = "/api/codeTemplateLibraries/{library_id}"
     CONFIG_MAP = "/api/server/configurationMap"
+    GLOBAL_SCRIPTS = "/api/server/globalScripts"
     SYSTEM_INFO = "/api/system/info"
     SYSTEM_STATS = "/api/system/stats"
 

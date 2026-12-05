@@ -144,7 +144,7 @@ def _materialize_backup_channels(prod_tree: Path, staging: Path) -> Path:
 
 
 def _materialize_backup_tree(prod_tree: Path, staging: Path) -> Path:
-    """Materialize backup channels + copy pull-shaped code_templates/ if present."""
+    """Materialize backup channels + copy pull-shaped code_templates/ / global_scripts/."""
     _materialize_backup_channels(prod_tree, staging)
     src_templates = prod_tree / "code_templates"
     if src_templates.is_dir():
@@ -156,6 +156,12 @@ def _materialize_backup_tree(prod_tree: Path, staging: Path) -> Path:
                 if target.exists():
                     shutil.rmtree(target)
                 shutil.copytree(child, target)
+    src_global = prod_tree / "global_scripts"
+    if src_global.is_dir():
+        dest_global = staging / "global_scripts"
+        if dest_global.exists():
+            shutil.rmtree(dest_global)
+        shutil.copytree(src_global, dest_global)
     return staging
 
 

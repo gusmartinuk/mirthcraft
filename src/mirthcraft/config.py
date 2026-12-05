@@ -26,10 +26,12 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "get_message_trace",
         "pull_channels",
         "pull_code_templates",
+        "pull_global_scripts",
         "validate_workspace",
         "diff_channel",
         "push_channel",
         "push_code_template",
+        "push_global_scripts",
         "deploy_channels",
         "control_channel",
         "run_test_scenario",
@@ -62,10 +64,14 @@ TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
     "pull_code_templates": frozenset(
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
     ),
+    "pull_global_scripts": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
     "validate_workspace": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "diff_channel": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "push_channel": frozenset({PolicyProfile.DEV}),
     "push_code_template": frozenset({PolicyProfile.DEV}),
+    "push_global_scripts": frozenset({PolicyProfile.DEV}),
     "deploy_channels": frozenset({PolicyProfile.DEV}),
     "control_channel": frozenset({PolicyProfile.DEV}),
     "run_test_scenario": frozenset({PolicyProfile.DEV, PolicyProfile.TEST}),

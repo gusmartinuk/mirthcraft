@@ -117,6 +117,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     push_cmd.add_argument("--json", action="store_true", help="Print PushResult JSON")
 
+    push_gs_cmd = sub.add_parser(
+        "push-global-scripts",
+        help="Lint + push workspace/global_scripts (DEV only; default dry-run)",
+    )
+    push_gs_cmd.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually PUT to the server (omit for dry-run)",
+    )
+    push_gs_cmd.add_argument("--json", action="store_true", help="Print PushResult JSON")
+
     diff_cmd = sub.add_parser(
         "diff",
         help="Diff local channel scripts vs server or .mirth_base.xml",
@@ -203,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pull_cmd = sub.add_parser(
         "pull",
-        help="Pull channels and/or code templates into the local workspace",
+        help="Pull channels, code templates, and/or global scripts into the workspace",
     )
     pull_cmd.add_argument(
         "--channel-id",
@@ -222,12 +233,22 @@ def main(argv: list[str] | None = None) -> int:
     pull_cmd.add_argument(
         "--channels-only",
         action="store_true",
-        help="Skip code template libraries",
+        help="Skip code templates and global scripts",
     )
     pull_cmd.add_argument(
         "--templates-only",
         action="store_true",
-        help="Skip channels (pull code templates only)",
+        help="Skip channels and global scripts (code templates only)",
+    )
+    pull_cmd.add_argument(
+        "--global-scripts-only",
+        action="store_true",
+        help="Skip channels and code templates (global scripts only)",
+    )
+    pull_cmd.add_argument(
+        "--skip-global-scripts",
+        action="store_true",
+        help="Do not pull server global scripts",
     )
     pull_cmd.add_argument("--json", action="store_true")
 
@@ -345,15 +366,38 @@ def main(argv: list[str] | None = None) -> int:
         from mirthcraft.tools import workspace as workspace_tools
 
         settings, profile, defaults = resolve_active_profile(Settings())
-        if args.templates_only and args.channels_only:
-            print("Choose at most one of --channels-only / --templates-only", file=sys.stderr)
+        exclusives = sum(
+            1
+            for flag in (
+                args.templates_only,
+                args.channels_only,
+                args.global_scripts_only,
+            )
+            if flag
+        )
+        if exclusives > 1:
+            print(
+                "Choose at most one of --channels-only / --templates-only / "
+                "--global-scripts-only",
+                file=sys.stderr,
+            )
             return 2
-        pull_channels = not args.templates_only
-        pull_templates = not args.channels_only
+        pull_channels = not args.templates_only and not args.global_scripts_only
+        pull_templates = not args.channels_only and not args.global_scripts_only
+        pull_globals = (
+            args.global_scripts_only
+            or (
+                not args.channels_only
+                and not args.templates_only
+                and not args.skip_global_scripts
+            )
+        )
         if pull_channels and not is_tool_allowed("pull_channels", profile.policy):
             return _refuse_policy("pull", profile, hint="pull_channels not allowed.")
         if pull_templates and not is_tool_allowed("pull_code_templates", profile.policy):
             return _refuse_policy("pull", profile, hint="pull_code_templates not allowed.")
+        if pull_globals and not is_tool_allowed("pull_global_scripts", profile.policy):
+            return _refuse_policy("pull", profile, hint="pull_global_scripts not allowed.")
 
         async def _pull(client: MirthClient) -> dict[str, Any]:
             payload: dict[str, Any] = {"workspace": str(settings.workspace)}
@@ -369,6 +413,11 @@ def main(argv: list[str] | None = None) -> int:
                     settings.workspace,
                     library_ids=args.library_ids,
                 )
+            if pull_globals:
+                payload["global_scripts"] = await workspace_tools.pull_global_scripts(
+                    client,
+                    settings.workspace,
+                )
             return payload
 
         pulled = _run_with_client(settings, profile, defaults, _pull)
@@ -377,10 +426,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             ch = pulled.get("channels") or {}
             tm = pulled.get("code_templates") or {}
+            gs = pulled.get("global_scripts") or {}
             print(
                 f"pull workspace={pulled.get('workspace')} "
                 f"channels={len(ch.get('channels') or [])} "
-                f"libraries={len(tm.get('libraries') or [])}"
+                f"libraries={len(tm.get('libraries') or [])} "
+                f"global_scripts={len(gs.get('scripts') or [])}"
             )
             for item in ch.get("channels") or []:
                 if isinstance(item, dict):
@@ -388,6 +439,8 @@ def main(argv: list[str] | None = None) -> int:
             for item in tm.get("libraries") or []:
                 if isinstance(item, dict):
                     print(f"  library {item.get('id')} -> {item.get('path')}")
+            if gs:
+                print(f"  global_scripts -> {gs.get('path')}")
         return 0
 
     if args.command == "backup":
@@ -405,6 +458,7 @@ def main(argv: list[str] | None = None) -> int:
                 channel_ids=args.channel_ids,
                 library_ids=args.library_ids,
                 include_code_templates=not args.channels_only,
+                include_global_scripts=not args.channels_only,
             )
 
         meta = _run_with_client(settings, profile, defaults, _backup)
@@ -412,10 +466,12 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(meta, indent=2))
         else:
             libs = meta.get("code_template_libraries") or []
+            gs = meta.get("global_scripts") or {}
             print(
                 f"backup target={meta.get('target')} "
                 f"files={len(meta.get('files') or [])} "
                 f"libraries={len(libs)} "
+                f"global_scripts={len(gs.get('scripts') or [])} "
                 f"created_at={meta.get('created_at')}"
             )
             for path in meta.get("files") or []:
@@ -423,6 +479,8 @@ def main(argv: list[str] | None = None) -> int:
             for lib in libs:
                 if isinstance(lib, dict):
                     print(f"  library {lib.get('id')} -> {lib.get('path')}")
+            if gs:
+                print(f"  global_scripts -> {gs.get('path')}")
         return 0
 
     if args.command == "topology":
@@ -738,6 +796,38 @@ def main(argv: list[str] | None = None) -> int:
                 f"local_channel_id={payload_map['local_channel_id']}"
             )
         return 0
+
+    if args.command == "push-global-scripts":
+        from mirthcraft.tools.authoring import push_global_scripts
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if not is_tool_allowed("push_global_scripts", profile.policy):
+            return _refuse_policy(
+                "push-global-scripts",
+                profile,
+                hint="push_global_scripts is DEV-only.",
+            )
+
+        async def _push_gs(client: MirthClient) -> dict[str, Any]:
+            result = await push_global_scripts(
+                client,
+                settings.workspace,
+                standards_path=settings.coding_standards_path(),
+                dry_run=not args.apply,
+            )
+            return result.as_dict()
+
+        payload = _run_with_client(settings, profile, defaults, _push_gs)
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"push-global-scripts action={payload.get('action')} "
+                f"ok={payload.get('ok')} bytes={payload.get('compiled_bytes')}"
+            )
+            if payload.get("detail"):
+                print(payload["detail"])
+        return 0 if payload.get("ok") else 1
 
     if args.command == "push":
         from mirthcraft.core.audit import AuditLogger

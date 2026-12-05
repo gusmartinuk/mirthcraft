@@ -60,6 +60,11 @@ class _FakeClient:
         assert library_id == "lib-1"
         return _LIB_XML
 
+    async def get_global_scripts_xml(self) -> str:
+        return (
+            Path(__file__).resolve().parent / "fixtures" / "sample_global_scripts.xml"
+        ).read_text(encoding="utf-8")
+
 
 class _PullClient(_FakeClient):
     async def list_channels(self) -> list[dict[str, Any]]:
@@ -87,7 +92,9 @@ async def test_export_backup_sanitizes_names(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_export_backup_includes_code_templates(tmp_path: Path) -> None:
-    meta = await export_backup(_FakeClient(), tmp_path)  # type: ignore[arg-type]
+    meta = await export_backup(
+        _FakeClient(), tmp_path, include_global_scripts=False  # type: ignore[arg-type]
+    )
     assert meta.get("global_scripts") is None
     libs = meta.get("code_template_libraries") or []
     assert len(libs) == 1
@@ -103,12 +110,17 @@ async def test_export_backup_includes_code_templates(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_export_backup_channels_only(tmp_path: Path) -> None:
     meta = await export_backup(
-        _FakeClient(), tmp_path, include_code_templates=False  # type: ignore[arg-type]
+        _FakeClient(),  # type: ignore[arg-type]
+        tmp_path,
+        include_code_templates=False,
+        include_global_scripts=False,
     )
     assert meta.get("code_template_libraries") == []
+    assert meta.get("global_scripts") is None
     backup_dirs = sorted(tmp_path.glob("backup-*"))
     assert backup_dirs
     assert not (backup_dirs[0] / "code_templates").exists()
+    assert not (backup_dirs[0] / "global_scripts").exists()
 
 
 @pytest.mark.asyncio

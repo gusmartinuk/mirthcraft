@@ -25,6 +25,7 @@ def test_prod_server_omits_write_tools(
     assert "prepare_prod_release" in names
     assert "push_channel" not in names
     assert "push_code_template" not in names
+    assert "push_global_scripts" not in names
     assert "deploy_channels" not in names
     assert "control_channel" not in names
     assert "run_test_scenario" not in names
@@ -45,10 +46,12 @@ def test_dev_server_registers_discovery(
     assert "diff_channel" in names
     assert "push_channel" in names
     assert "push_code_template" in names
+    assert "push_global_scripts" in names
     assert "deploy_channels" in names
     assert "control_channel" in names
     assert "run_test_scenario" in names
     assert "pull_code_templates" in names
+    assert "pull_global_scripts" in names
     assert "prepare_prod_release" in names
 
 

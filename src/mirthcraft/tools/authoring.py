@@ -11,6 +11,7 @@ from lxml import etree
 from pydantic import BaseModel, Field
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
+from mirthcraft.core.global_scripts import SLUG_TO_SCRIPT_KEY, patch_global_scripts_map
 from mirthcraft.core.linter import LintReport, WorkspaceLinter
 from mirthcraft.core.paths import ensure_under
 from mirthcraft.core.xml_engine import XmlEngine, collect_editable_scripts, slugify
@@ -70,6 +71,10 @@ class PushCodeTemplateRequest(BaseModel):
     template_slug: str | None = None
     dry_run: bool = True
     override: bool = False
+
+
+class PushGlobalScriptsRequest(BaseModel):
+    dry_run: bool = True
 
 
 def resolve_channel_dir(
@@ -618,6 +623,109 @@ async def push_code_template(
         dry_run=dry_run,
         override=override,
         lint=lint,
+    )
+
+
+async def push_global_scripts(
+    client: MirthClient,
+    workspace: Path,
+    *,
+    standards_path: Path,
+    dry_run: bool = True,
+) -> PushResult:
+    """Lint + patch ``workspace/global_scripts/`` and PUT ``/api/server/globalScripts``."""
+    root = ensure_under(workspace / "global_scripts", workspace, label="global_scripts")
+    if not root.is_dir():
+        raise FileNotFoundError(f"Missing global_scripts workspace dir: {root}")
+
+    linter = WorkspaceLinter.from_yaml(standards_path)
+    findings = []
+    files_scanned = 0
+    scripts_by_slug: dict[str, str] = {}
+    for js_file in sorted(root.glob("*.js")):
+        files_scanned += 1
+        try:
+            rel = str(js_file.resolve().relative_to(workspace.resolve()))
+        except ValueError:
+            rel = str(js_file)
+        body = js_file.read_text(encoding="utf-8")
+        findings.extend(linter.lint_text(body, path=rel))
+        scripts_by_slug[js_file.stem] = body
+
+    lint = LintReport(
+        ok=not any(f.severity == "error" for f in findings) and files_scanned > 0,
+        findings=findings,
+        files_scanned=files_scanned,
+    )
+    if files_scanned == 0:
+        return PushResult(
+            ok=False,
+            action="blocked",
+            dry_run=dry_run,
+            path=str(root),
+            lint=lint,
+            detail="No *.js scripts under global_scripts/; pull first",
+            target=client.profile.key,
+        )
+    if not lint.ok:
+        return PushResult(
+            ok=False,
+            action="blocked",
+            dry_run=dry_run,
+            path=str(root),
+            lint=lint,
+            detail="Lint errors must be fixed before push",
+            target=client.profile.key,
+        )
+
+    base_path = root / ".mirth_base.xml"
+    if not base_path.is_file():
+        raise FileNotFoundError(f"Missing {base_path}")
+
+    # Only patch keys that exist in the base map (ignore unknown slugs).
+    known = {slug: body for slug, body in scripts_by_slug.items() if slug in SLUG_TO_SCRIPT_KEY}
+    compiled = patch_global_scripts_map(base_path.read_bytes(), known)
+
+    if dry_run:
+        return PushResult(
+            ok=True,
+            action="dry_run",
+            dry_run=True,
+            target=client.profile.key,
+            path=str(root),
+            compiled_bytes=len(compiled),
+            lint=lint,
+            detail="Dry-run only; server not modified",
+        )
+
+    try:
+        accepted = await client.update_global_scripts(compiled)
+    except (MirthApiError, PermissionError) as exc:
+        detail = (
+            f"MirthApiError status={exc.status_code}: {exc}"
+            if isinstance(exc, MirthApiError)
+            else str(exc)
+        )
+        return PushResult(
+            ok=False,
+            action="error",
+            dry_run=False,
+            target=client.profile.key,
+            path=str(root),
+            compiled_bytes=len(compiled),
+            lint=lint,
+            detail=detail,
+        )
+    return PushResult(
+        ok=bool(accepted),
+        action="updated",
+        dry_run=False,
+        target=client.profile.key,
+        path=str(root),
+        compiled_bytes=len(compiled),
+        lint=lint,
+        server_accepted=accepted,
+        detail=None if accepted else "Server rejected globalScripts update",
     )
 
 

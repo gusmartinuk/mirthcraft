@@ -11,6 +11,7 @@ from typing import Any
 from lxml import etree
 
 from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.core.global_scripts import parse_global_scripts_map, scripts_meta, slug_for_key
 from mirthcraft.core.linter import WorkspaceLinter
 from mirthcraft.core.xml_engine import XmlEngine, slugify
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
@@ -163,6 +164,51 @@ async def pull_code_templates(
     return manifest
 
 
+async def pull_global_scripts(
+    client: MirthClient,
+    workspace: Path,
+) -> dict[str, Any]:
+    """Pull server global scripts into ``workspace/global_scripts/`` (patch-based)."""
+    root = workspace / "global_scripts"
+    root.mkdir(parents=True, exist_ok=True)
+    xml = await client.get_global_scripts_xml()
+    (root / ".mirth_base.xml").write_text(xml, encoding="utf-8")
+
+    by_key = parse_global_scripts_map(xml)
+    meta_scripts = scripts_meta(by_key)
+    keep_js = {row["file"] for row in meta_scripts}
+    for key, body in by_key.items():
+        slug = slug_for_key(key)
+        (root / f"{slug}.js").write_text(body, encoding="utf-8")
+    for stale in root.glob("*.js"):
+        if stale.name not in keep_js:
+            stale.unlink()
+
+    meta = {
+        "pulled_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "target": client.profile.key,
+        "base_url": client.profile.base_url,
+        "scripts": meta_scripts,
+        "path": str(root.resolve()),
+    }
+    (root / "global_scripts.meta.json").write_text(
+        json.dumps(meta, indent=2) + "\n", encoding="utf-8"
+    )
+    (root / "manifest.json").write_text(
+        json.dumps(
+            {
+                "pulled_at": meta["pulled_at"],
+                "target": meta["target"],
+                "scripts": meta_scripts,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return meta
+
+
 async def export_backup(
     client: MirthClient,
     backup_root: Path,
@@ -170,15 +216,15 @@ async def export_backup(
     channel_ids: list[str] | None = None,
     library_ids: list[str] | None = None,
     include_code_templates: bool = True,
+    include_global_scripts: bool = True,
 ) -> dict[str, Any]:
-    """Export timestamped channel XMLs (+ code template libraries when enabled).
+    """Export timestamped channel XMLs (+ code templates / global scripts when enabled).
 
     Layout under ``backup-<stamp>/``:
     - ``channels/*.xml`` — flat channel XML (legacy backup shape)
     - ``code_templates/<slug>/`` — pull-shaped libraries (``.mirth_base.xml`` + ``*.js``)
+    - ``global_scripts/`` — pull-shaped server scripts (``.mirth_base.xml`` + ``*.js``)
     - ``backup.meta.json``
-
-    Global scripts are not exported yet (no stable REST surface); recorded as null.
     """
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out = backup_root / f"backup-{stamp}"
@@ -208,12 +254,16 @@ async def export_backup(
         )
         libraries = list(template_manifest.get("libraries") or [])
 
+    global_meta: dict[str, Any] | None = None
+    if include_global_scripts:
+        global_meta = await pull_global_scripts(client, out)
+
     meta = {
         "created_at": stamp,
         "target": client.profile.key,
         "files": written,
         "code_template_libraries": libraries,
-        "global_scripts": None,
+        "global_scripts": global_meta,
     }
     (out / "backup.meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta

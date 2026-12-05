@@ -301,6 +301,31 @@ class MirthClient:
         data = _as_json(response)
         return data if isinstance(data, dict) else {"raw": data}
 
+    async def get_global_scripts_xml(self) -> str:
+        """GET ``/api/server/globalScripts`` as XStream ``<map>`` XML."""
+        response = await self.request(
+            "GET",
+            ApiPaths.GLOBAL_SCRIPTS,
+            accept="application/xml",
+        )
+        return response.text
+
+    async def update_global_scripts(self, xml: bytes | str) -> bool:
+        """PUT the full globalScripts map (DEV only)."""
+        self._require_dev_mutation("update_global_scripts")
+        payload = xml.encode("utf-8") if isinstance(xml, str) else xml
+        response = await self.request(
+            "PUT",
+            ApiPaths.GLOBAL_SCRIPTS,
+            content=payload,
+            headers={"Content-Type": "application/xml"},
+            accept="application/json, text/plain, application/xml, */*",
+        )
+        # Mirth/OIE often returns 204 No Content on success.
+        if response.status_code in {200, 204}:
+            return True
+        return _as_bool(response)
+
     async def export_channel_xml(self, channel_id: str) -> bytes:
         xml = await self.get_channel_xml(channel_id)
         return xml.encode("utf-8")

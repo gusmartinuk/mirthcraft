@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:41:17Z — Composer (Cursor)
+
+- **MC-076:** Server global scripts via `GET`/`PUT /api/server/globalScripts`; workspace `global_scripts/` layout; MCP/CLI pull + push (dry-run default); export_backup + lint coverage.
+- **Verification:** `make check` 122 passed; mirthoss pull + dry-run push OK.
+
 ### 2026-12-05T17:39:16Z — Composer (Cursor)
 
 - **MC-075:** `docs/MCP.md` PyPI-first Cursor/Antigravity snippets; `python -m mirthcraft` via `__main__.py`; agent/README/PYPI links.

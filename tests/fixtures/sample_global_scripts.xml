@@ -1,0 +1,22 @@
+<map>
+  <entry>
+    <string>Undeploy</string>
+    <string>// Undeploy global
+return;</string>
+  </entry>
+  <entry>
+    <string>Postprocessor</string>
+    <string>// Postprocessor global
+return;</string>
+  </entry>
+  <entry>
+    <string>Deploy</string>
+    <string>// Deploy global
+return;</string>
+  </entry>
+  <entry>
+    <string>Preprocessor</string>
+    <string>// Preprocessor global
+return message;</string>
+  </entry>
+</map>
