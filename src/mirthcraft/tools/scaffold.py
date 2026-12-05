@@ -12,7 +12,12 @@ from typing import Any
 
 from lxml import etree
 
-from mirthcraft.core.paths import ensure_under, fixtures_root, resolve_readable_file
+from mirthcraft.core.paths import (
+    bundled_demo_dir,
+    ensure_under,
+    fixtures_root,
+    resolve_readable_file,
+)
 from mirthcraft.core.xml_engine import XmlEngine
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 from mirthcraft.tools.authoring import resolve_channel_dir
@@ -77,6 +82,9 @@ def resolve_scaffold_source(
     fixtures = fixtures_root()
     if fixtures is not None:
         extra.append(fixtures)
+    demo = bundled_demo_dir()
+    if demo.is_dir():
+        extra.append(demo)
     return resolve_readable_file(
         workspace,
         from_xml,

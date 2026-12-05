@@ -5,13 +5,15 @@ from __future__ import annotations
 import os
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_TEST_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+DEFAULT_CONFIG_RELATIVE = Path("config/environments.yaml")
+ConfigSource = Literal["explicit", "cwd", "user_home", "bundled", "editable"]
 
 # Tools registered by the MCP server for the active policy intersection.
 REGISTERED_TOOLS: frozenset[str] = frozenset(
@@ -89,6 +91,8 @@ class EnvironmentProfile(BaseModel):
     username: str = "admin"
     password_env: str = "MIRTHCRAFT_PASSWORD"
     password_file_env: str = "MIRTHCRAFT_PASSWORD_FILE"
+    password_file: str | None = None
+    workspace: str | None = None
     verify_ssl: bool = True
     ca_bundle_path: str | None = None
     policy: PolicyProfile
@@ -98,14 +102,21 @@ class EnvironmentProfile(BaseModel):
         default_factory=lambda: sorted(DEFAULT_TEST_HOSTS)
     )
 
-    def resolve_password(self) -> str | None:
+    def resolve_password(self, *, relative_to: Path | None = None) -> str | None:
         # No cross-profile fallback: PROD must not read DEV password/file env vars.
         file_env = os.environ.get(self.password_file_env)
         if file_env:
-            path = Path(file_env)
+            path = Path(file_env).expanduser()
             if path.is_file():
                 return path.read_text(encoding="utf-8").strip()
-        return os.environ.get(self.password_env)
+        env_pw = os.environ.get(self.password_env)
+        if env_pw:
+            return env_pw
+        if self.password_file:
+            path = _expand_config_path(self.password_file, relative_to=relative_to)
+            if path.is_file():
+                return path.read_text(encoding="utf-8").strip()
+        return None
 
     def test_hosts(self) -> frozenset[str]:
         hosts = {h.strip().lower() for h in self.allowed_test_hosts if h and h.strip()}
@@ -117,6 +128,8 @@ class AppDefaults(BaseModel):
     csrf_header_name: str = "X-Requested-With"
     csrf_header_value: str = "OpenAPI"
     audit_enabled: bool = True
+    workspace: str | None = None
+    audit_dir: str | None = None
 
 
 class EnvironmentsFile(BaseModel):
@@ -136,7 +149,10 @@ class Settings(BaseSettings):
     target: str = "dev"
     # Set True only via Settings(target=...) / CLI --target (not from .env).
     target_kwarg: bool = Field(default=False, exclude=True, repr=False)
-    config: Path = Path("config/environments.yaml")
+    config_kwarg: bool = Field(default=False, exclude=True, repr=False)
+    workspace_kwarg: bool = Field(default=False, exclude=True, repr=False)
+    audit_dir_kwarg: bool = Field(default=False, exclude=True, repr=False)
+    config: Path = DEFAULT_CONFIG_RELATIVE
     workspace: Path = Path("./workspace")
     audit_dir: Path = Path("./audit")
     base_url: str | None = None
@@ -153,10 +169,17 @@ class Settings(BaseSettings):
 
     def __init__(self, **data: Any) -> None:
         # Pydantic BaseSettings puts .env keys into model_fields_set, so track
-        # explicit Python kwargs via an injected flag (not loaded from MIRTHCRAFT_*).
+        # explicit Python kwargs via injected flags (not loaded from MIRTHCRAFT_*).
+        injected = dict(data)
         if "target" in data:
-            data = {**data, "target_kwarg": True}
-        super().__init__(**data)
+            injected["target_kwarg"] = True
+        if "config" in data:
+            injected["config_kwarg"] = True
+        if "workspace" in data:
+            injected["workspace_kwarg"] = True
+        if "audit_dir" in data:
+            injected["audit_dir_kwarg"] = True
+        super().__init__(**injected)
 
     @model_validator(mode="after")
     def _env_matches_target(self) -> Settings:
@@ -184,6 +207,28 @@ class Settings(BaseSettings):
             )
         return self
 
+    def config_explicit(self) -> bool:
+        """True when config came from kwargs, process env, or non-default .env value."""
+        if self.config_kwarg or "MIRTHCRAFT_CONFIG" in os.environ:
+            return True
+        if "config" in self.model_fields_set:
+            return Path(self.config) != DEFAULT_CONFIG_RELATIVE
+        return False
+
+    def workspace_explicit(self) -> bool:
+        return (
+            self.workspace_kwarg
+            or "MIRTHCRAFT_WORKSPACE" in os.environ
+            or "workspace" in self.model_fields_set
+        )
+
+    def audit_dir_explicit(self) -> bool:
+        return (
+            self.audit_dir_kwarg
+            or "MIRTHCRAFT_AUDIT_DIR" in os.environ
+            or "audit_dir" in self.model_fields_set
+        )
+
     def config_dir(self) -> Path:
         return self.config.expanduser().resolve().parent
 
@@ -204,6 +249,18 @@ class Settings(BaseSettings):
         return self._sidecar_path("coding_standards.yaml")
 
 
+def user_home_dir() -> Path:
+    """Operator home (~/.mirthcraft or MIRTHCRAFT_HOME)."""
+    override = os.environ.get("MIRTHCRAFT_HOME", "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return (Path.home() / ".mirthcraft").resolve()
+
+
+def user_environments_path() -> Path:
+    return user_home_dir() / "environments.yaml"
+
+
 def bundled_config_dir() -> Path:
     """Directory of YAML defaults shipped inside the installed package."""
     return Path(__file__).resolve().parent / "data"
@@ -213,12 +270,90 @@ def bundled_environments_path() -> Path:
     return bundled_config_dir() / "environments.yaml"
 
 
+def editable_environments_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "config" / "environments.yaml"
+
+
+def expand_config_path(value: str | Path, *, relative_to: Path | None = None) -> Path:
+    """Expand ``~`` and resolve relative paths against ``relative_to`` or CWD."""
+    path = Path(value).expanduser()
+    if path.is_absolute():
+        return path.resolve()
+    if relative_to is not None:
+        return (relative_to / path).resolve()
+    return (Path.cwd() / path).resolve()
+
+
+# Back-compat alias used by older call sites / tests.
+_expand_config_path = expand_config_path
+
+
+def _is_default_relative_config(settings: Settings) -> bool:
+    """Default relative config path keeps silent discovery / bundled fallback."""
+    if "MIRTHCRAFT_CONFIG" in os.environ:
+        return False
+    raw = Path(settings.config)
+    return not raw.is_absolute() and raw == DEFAULT_CONFIG_RELATIVE
+
+
+def discover_environments_path(
+    settings: Settings | None = None,
+) -> tuple[Path, ConfigSource]:
+    """Locate environments.yaml with ADR-0010 discovery order.
+
+    Explicit ``MIRTHCRAFT_CONFIG`` / non-default ``Settings(config=...)`` that
+    point at a missing file raise ``FileNotFoundError`` (no silent fallback).
+    The default relative ``config/environments.yaml`` still discovers user home
+    and bundled defaults when the CWD copy is absent.
+    """
+    settings = settings or Settings()
+    requested = Path(settings.config).expanduser()
+    if not requested.is_absolute():
+        requested = Path.cwd() / requested
+
+    if requested.is_file():
+        if settings.config_explicit() and not _is_default_relative_config(settings):
+            return requested.resolve(), "explicit"
+        if (Path.cwd() / "config" / "environments.yaml").resolve() == requested.resolve():
+            return requested.resolve(), "cwd"
+        if settings.config_explicit():
+            return requested.resolve(), "explicit"
+        return requested.resolve(), "cwd"
+
+    # Missing path: strict for explicit non-default / MIRTHCRAFT_CONFIG.
+    if settings.config_explicit() and not _is_default_relative_config(settings):
+        raise FileNotFoundError(f"Config not found: {settings.config}")
+
+    cwd_candidate = Path.cwd() / "config" / "environments.yaml"
+    if cwd_candidate.is_file():
+        return cwd_candidate.resolve(), "cwd"
+
+    user_candidate = user_environments_path()
+    if user_candidate.is_file():
+        return user_candidate.resolve(), "user_home"
+
+    bundled = bundled_environments_path()
+    if bundled.is_file():
+        return bundled.resolve(), "bundled"
+
+    editable = editable_environments_path()
+    if editable.is_file():
+        return editable.resolve(), "editable"
+
+    raise FileNotFoundError(f"Config not found: {settings.config}")
+
+
 def load_environments(path: Path) -> EnvironmentsFile:
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     defaults = AppDefaults.model_validate(raw.get("defaults") or {})
     profiles: dict[str, EnvironmentProfile] = {}
     for key, data in (raw.get("profiles") or {}).items():
         payload = dict(data or {})
+        if "password" in payload:
+            raise ValueError(
+                f"Plaintext 'password' keys are not allowed in environments.yaml "
+                f"(profile {key!r}). Use password_file / password_env / password_file_env."
+            )
         payload["key"] = key
         profiles[key] = EnvironmentProfile.model_validate(payload)
     return EnvironmentsFile(defaults=defaults, profiles=profiles)
@@ -248,7 +383,8 @@ def resolve_runtime_password(
     only read those vars. Default DEV profiles may also use Settings.password(_file).
     PROD never reads Settings.password / password_file.
     """
-    scoped = profile.resolve_password()
+    config_dir = settings.config.expanduser().resolve().parent
+    scoped = profile.resolve_password(relative_to=config_dir)
     if profile.policy == PolicyProfile.PROD:
         return scoped
     uses_default_names = (
@@ -258,7 +394,7 @@ def resolve_runtime_password(
     if not uses_default_names:
         return scoped
     if settings.password_file:
-        path = Path(settings.password_file)
+        path = Path(settings.password_file).expanduser()
         if path.is_file():
             return path.read_text(encoding="utf-8").strip()
     return settings.password or scoped
@@ -268,22 +404,8 @@ def resolve_active_profile(
     settings: Settings | None = None,
 ) -> tuple[Settings, EnvironmentProfile, AppDefaults]:
     settings = settings or Settings()
-    config_path = settings.config.expanduser()
-    if not config_path.is_absolute():
-        config_path = Path.cwd() / config_path
-    if not config_path.exists():
-        # Installed wheel: packaged defaults. Editable checkout: repo ./config.
-        candidates = [
-            bundled_environments_path(),
-            Path(__file__).resolve().parents[2] / "config" / "environments.yaml",
-        ]
-        for alt in candidates:
-            if alt.exists():
-                config_path = alt
-                settings = settings.model_copy(update={"config": alt})
-                break
-        else:
-            raise FileNotFoundError(f"Config not found: {settings.config}")
+    config_path, _source = discover_environments_path(settings)
+    settings = settings.model_copy(update={"config": config_path})
 
     env_file = load_environments(config_path)
     if settings.target not in env_file.profiles:
@@ -292,6 +414,19 @@ def resolve_active_profile(
     profile = env_file.profiles[settings.target]
     if not profile.enabled:
         raise RuntimeError(f"Profile {settings.target!r} is disabled in {config_path}")
+
+    path_updates: dict[str, Path] = {}
+    config_dir = config_path.parent
+    if not settings.workspace_explicit():
+        ws = profile.workspace or env_file.defaults.workspace
+        if ws:
+            path_updates["workspace"] = _expand_config_path(ws, relative_to=config_dir)
+    if not settings.audit_dir_explicit():
+        ad = env_file.defaults.audit_dir
+        if ad:
+            path_updates["audit_dir"] = _expand_config_path(ad, relative_to=config_dir)
+    if path_updates:
+        settings = settings.model_copy(update=path_updates)
 
     if settings.base_url:
         profile = profile.model_copy(update={"base_url": settings.base_url})

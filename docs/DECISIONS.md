@@ -11,10 +11,11 @@
 | [ADR-0007](adr/0007-phase1-gate-and-formats.md) | Phase 1 gate, formats, dual-lab, privacy | Accepted | 2026-12-05 |
 | [ADR-0008](adr/0008-phase2-audit-decisions.md) | Phase 2 audit open questions locked | Accepted | 2026-12-05 |
 | [ADR-0009](adr/0009-mirth-oss-lab.md) | Mirth OSS lab image/port pin | Accepted | 2026-12-05 |
+| [ADR-0010](adr/0010-zero-friction-onboarding.md) | Zero-friction onboarding (`uvx`, `~/.mirthcraft/`, `init`/`doctor`/`demo`, Docker scope) | Accepted | 2026-12-05 |
 
 New decisions: copy [`templates/adr.md`](templates/adr.md), add a row here, stamp CHANGELOG.
 
 ---
-Updated: 2026-12-05T16:42:16Z  
-AI: Composer (Cursor)  
-Change: Added ADR-0009 (Mirth OSS lab).
+Updated: 2026-12-05T18:11:37Z  
+AI: Antigravity  
+Change: Added ADR-0010 (Zero-friction onboarding and Docker scope).

@@ -114,6 +114,28 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | MC-084 | P2 | done | Harden Rhino E4X normalizer in `js_syntax.py` (skip strings/comments, don't swallow unclosed `.(...)`, support `.@[...]`, preserve newlines) ([V2-04](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
 | MC-085 | P2 | done | Release/CI hygiene: restore `## [0.1.2]` header in `CHANGELOG.md`, run `pyproject == __version__` unconditionally in `publish.yml`, route `bulk_update_code_templates` through re-login retry ([V2-05](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
 
+## Phase 6 / v0.3.0 — Zero-Friction Onboarding
+
+Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation details in [onboarding handoff](reviews/2026-12-05-v0.3.0-onboarding-handoff.md).
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-090 | P0 | done | User home `~/.mirthcraft/` (`MIRTHCRAFT_HOME`), config discovery precedence (`./config` → `~/.mirthcraft` → bundled), strict explicit `MIRTHCRAFT_CONFIG`, and YAML `password_file`/`workspace` support for CWD-safe `uvx` MCP launches ([ADR-0010](adr/0010-zero-friction-onboarding.md)) |
+| MC-091 | P0 | done | Add `mirthcraft doctor [--offline] [--json]` read-only diagnostics (config source, CWD/workspace safety, `0600` secret permission check, TLS + live Mirth login/version/channels probe with port/cert remediation hints) |
+| MC-092 | P0 | done | Add `mirthcraft init` wizard (+ `--non-interactive` flags, `--preset standard|oielab|mirth_oss`, `--password-stdin`/`--password-file`, `--write-cursor` with `.bak` merge; zero secrets in `mcp.json` or YAML) |
+| MC-093 | P1 | done | Bundle tiny synthetic demo XML + HL7 under `src/mirthcraft/data/demo/`, allowlist in `scaffold_channel`, and implement 30-second offline `mirthcraft demo` walkthrough |
+| MC-094 | P1 | done | Create single-page `docs/QUICKSTART.md`, add Cursor MCP one-click deep-link to `README.md` (`uvx mirthcraft serve`), update `docs/MCP.md`, `SPEC.md`, and `docs/README.md` |
+| MC-095 | P1 | done | Add clean-room wheel & foreign-CWD onboarding verification test/script (`build` wheel → tmp venv → `/tmp` + isolated `MIRTHCRAFT_HOME` → `demo`/`init`/`doctor`/`scaffold`/`info`) |
+
+### Phase 6 — Pre-tag Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-v0.3.0-pretag-audit.md))
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-096 | P0 | done | Validate/lowercase `init --profile` (`^[a-z0-9][a-z0-9_-]*$` + `ensure_under`), `chmod 0o700` on `secrets/`, and atomic `0o600` secret file creation in `init_wizard.py` ([V3-01](reviews/2026-12-05-v0.3.0-pretag-audit.md)) |
+| MC-097 | P1 | done | Fix `init_wizard.py`: pass `config=config_path` to post-init `doctor`, wrap `format_init_text()` JSON in `{"mcpServers": ...}` with profile-aware args, skip/respect interactive TLS prompt, and `setdefault` `defaults.workspace` ([V3-02, V3-05](reviews/2026-12-05-v0.3.0-pretag-audit.md)) |
+| MC-098 | P1 | done | Fix `doctor.py` TLS cert-error detection inside `httpx.ConnectError`, truly read-only missing-dir check, and password-source permission check; decouple `demo.py` from `resolve_active_profile()` + sort `*.js` ([V3-03, V3-04](reviews/2026-12-05-v0.3.0-pretag-audit.md)) |
+| MC-099 | P2 | done | Bump `docker-compose.yml` image to `0.3.0`, update `docs/PYPI.md`, draft `docs/releases/v0.3.0.md`, and replace `pass` stub with real assertions in `scripts/verify_wheel_onboarding.py` ([V3-06](reviews/2026-12-05-v0.3.0-pretag-audit.md)) |
+
 ## Human / ops follow-ups (not blocking agents)
 
 | ID | Priority | Status | Item |
@@ -126,8 +148,10 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | OPS-006 | P2 | done | PyPI `mirthcraft==0.1.1` / `0.1.2` via Trusted Publishing ([PYPI.md](PYPI.md)) |
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 | OPS-008 | P1 | done | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
+| OPS-009 | P1 | todo | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish after MC-096–MC-099 closed + Gus approval (Antigravity re-check optional) |
+| OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
 
 ---
-Updated: 2026-12-05T17:58:00Z  
+Updated: 2026-12-05T18:40:00Z  
 AI: Composer (Cursor)  
-Change: OPS-008 v0.2.0 GitHub Release + PyPI published.
+Change: Closed MC-096–MC-099 pre-tag audit fixes; OPS-009 awaits Gus approval.

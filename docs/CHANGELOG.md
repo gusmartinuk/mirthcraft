@@ -5,7 +5,28 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
-_(empty)_
+### 2026-12-05T18:40:00Z — Composer (Cursor)
+
+- **MC-096–MC-099:** Pre-tag audit fixes — `init` profile sanitize/`ensure_under`/atomic `0600` + `0700` secrets dir; post-init `doctor` uses written config; `format_init_text` wraps `mcpServers` + profile args; interactive TLS skip for PROD; `doctor` unwraps TLS in `ConnectError`, no CWD mkdir, file-mode only for resolved secret; `demo` uses bundled coding standards; docker/PYPI/`releases/v0.3.0.md` + verify assertions.
+- **Verification:** `make check` **168** passed; `make verify-onboarding` OK.
+
+### 2026-12-05T18:28:52Z — Antigravity
+
+- **v0.3.0 pre-tag audit:** Reviewed Phase 6 (`MC-090`–`MC-095`, [audit report](reviews/2026-12-05-v0.3.0-pretag-audit.md)); filed `MC-096` (`P0` `init --profile` path traversal + case mismatch + secret mode), `MC-097`–`MC-098` (`P1` `init`/`doctor`/`demo` fixes), and `MC-099` (`P2` release/verify hygiene); hold `OPS-009` until resolved + committed.
+- **Verification:** `make check` **157** passed (`ruff` + `mypy` 69 files clean); `make verify-onboarding` OK; foreign-CWD `PROD` isolation verified.
+
+### 2026-12-05T18:20:00Z — Composer (Cursor)
+
+- **MC-090–MC-095 (Phase 6):** Zero-friction onboarding — `~/.mirthcraft/` discovery + YAML `password_file`/`workspace`; `mirthcraft doctor` / `init` / `demo`; bundled wheel demo fixtures; `docs/QUICKSTART.md` + Cursor `uvx` deep-link; `scripts/verify_wheel_onboarding.py` / `make verify-onboarding`.
+- **Version:** Bump package to `0.3.0` (tag/PyPI held for Antigravity audit → **OPS-009**).
+- **Invariants:** `PROD` TLS/tool omission + no plaintext passwords in YAML/`mcp.json` unchanged.
+- **Verification:** `make check` **157** passed; `make verify-onboarding` OK (`mirthcraft-0.3.0` wheel clean-room).
+- **Handoff:** [reviews/2026-12-05-v0.3.0-implementation-complete.md](reviews/2026-12-05-v0.3.0-implementation-complete.md).
+
+### 2026-12-05T18:11:37Z — Antigravity
+
+- **Phase 6 / v0.3.0 plan:** Accepted [ADR-0010](adr/0010-zero-friction-onboarding.md) locking `uvx`, `~/.mirthcraft/` (`MIRTHCRAFT_HOME`), CWD-safe YAML path/secret precedence, `init`/`doctor`/`demo`, and Docker scope (HTTP server/CI + optional sandbox only; not desktop stdio).
+- **Backlog & handoff:** Opened `MC-090`–`MC-095` and `OPS-009`–`OPS-010` in [BACKLOG.md](BACKLOG.md) + [ROADMAP.md](ROADMAP.md) with Cursor implementation brief ([2026-12-05-v0.3.0-onboarding-handoff.md](reviews/2026-12-05-v0.3.0-onboarding-handoff.md)).
 
 ## [0.2.0] — 2026-12-05
 
@@ -264,6 +285,6 @@ _(empty)_
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T17:51:50Z  
+Updated: 2026-12-05T18:28:52Z  
 AI: Antigravity  
-Change: Recorded v0.2.0 pre-tag audit findings MC-081–MC-085.
+Change: Recorded v0.3.0 pre-tag audit findings MC-096–MC-099; hold OPS-009.

@@ -94,6 +94,77 @@ def main(argv: list[str] | None = None) -> int:
     info = sub.add_parser("info", help="Show active profile and registered tools")
     info.add_argument("--json", action="store_true")
 
+    doctor_cmd = sub.add_parser(
+        "doctor",
+        help="Read-only diagnostics for config, paths, secrets, and Mirth connectivity",
+    )
+    doctor_cmd.add_argument(
+        "--offline",
+        action="store_true",
+        help="Skip live Mirth/OIE connectivity probe",
+    )
+    doctor_cmd.add_argument("--json", action="store_true")
+
+    init_cmd = sub.add_parser(
+        "init",
+        help="Create ~/.mirthcraft config + secret and print a zero-secret MCP snippet",
+    )
+    init_cmd.add_argument("--non-interactive", action="store_true")
+    init_cmd.add_argument("--profile", default="dev")
+    init_cmd.add_argument(
+        "--policy",
+        default="DEV",
+        choices=("DEV", "TEST", "PROD", "dev", "test", "prod"),
+    )
+    init_cmd.add_argument(
+        "--preset",
+        default="standard",
+        choices=("standard", "oielab", "mirth_oss", "custom"),
+    )
+    init_cmd.add_argument("--url", default=None, help="Override base URL")
+    init_cmd.add_argument("--username", default="admin")
+    init_cmd.add_argument(
+        "--password-file",
+        default=None,
+        help="Read password from file (never pass --password on argv)",
+    )
+    init_cmd.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help="Read password from stdin",
+    )
+    init_cmd.add_argument(
+        "--insecure",
+        action="store_true",
+        help="Disable TLS verify (refused for PROD)",
+    )
+    init_cmd.add_argument("--ca-bundle", default=None)
+    init_cmd.add_argument("--workspace", default=None)
+    init_cmd.add_argument(
+        "--no-test",
+        action="store_true",
+        help="Skip post-write doctor connectivity check",
+    )
+    init_cmd.add_argument(
+        "--write-cursor",
+        action="store_true",
+        help="Merge mcpServers entry into ~/.cursor/mcp.json (with .bak)",
+    )
+    init_cmd.add_argument("--cursor-config", default=None)
+    init_cmd.add_argument("--json", action="store_true")
+
+    demo_cmd = sub.add_parser(
+        "demo",
+        help="Offline synthetic channel walkthrough (no Mirth server required)",
+    )
+    demo_cmd.add_argument(
+        "--out",
+        default="./mirthcraft-demo",
+        help="Output directory for demo workspace (default ./mirthcraft-demo)",
+    )
+    demo_cmd.add_argument("--force", action="store_true", help="Overwrite existing --out")
+    demo_cmd.add_argument("--json", action="store_true")
+
     scaffold_cmd = sub.add_parser(
         "scaffold",
         help="Clone a channel workspace from a pulled base or fixture (no invented XML)",
@@ -108,9 +179,8 @@ def main(argv: list[str] | None = None) -> int:
         "--from-xml",
         default=None,
         help=(
-            "Channel XML path under workspace (or absolute). "
-            "Editable checkouts may also use tests/fixtures/*.xml; PyPI wheels should use "
-            "--from-channel-dir or a local XML copy"
+            "Channel XML under workspace, absolute path, bundled demo "
+            "(sample_channel.xml), or tests/fixtures in editable checkouts"
         ),
     )
     scaffold_cmd.add_argument(
@@ -391,6 +461,59 @@ def main(argv: list[str] | None = None) -> int:
     control_cmd.add_argument("--json", action="store_true")
 
     args = parser.parse_args(argv)
+
+    if args.command == "doctor":
+        from mirthcraft.tools.doctor import format_doctor_text, run_doctor
+
+        doctor_report = run_doctor(_cli_settings(args), offline=args.offline)
+        if args.json:
+            print(json.dumps(doctor_report.model_dump(), indent=2))
+        else:
+            print(format_doctor_text(doctor_report))
+        return 0 if doctor_report.ok else 1
+
+    if args.command == "init":
+        from mirthcraft.tools.init_wizard import format_init_text, run_init
+
+        try:
+            init_result = run_init(
+                non_interactive=args.non_interactive,
+                profile=args.profile,
+                policy=str(args.policy).upper(),
+                preset=args.preset,
+                url=args.url,
+                username=args.username,
+                password_file=Path(args.password_file) if args.password_file else None,
+                password_stdin=args.password_stdin,
+                insecure=args.insecure,
+                ca_bundle=args.ca_bundle,
+                workspace=Path(args.workspace) if args.workspace else None,
+                no_test=args.no_test,
+                write_cursor=args.write_cursor,
+                cursor_config=Path(args.cursor_config) if args.cursor_config else None,
+            )
+        except Exception as exc:  # noqa: BLE001 — surface wizard errors cleanly
+            print(f"init failed: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(init_result.as_dict(), indent=2))
+        else:
+            print(format_init_text(init_result))
+        return 0 if init_result.ok else 1
+
+    if args.command == "demo":
+        from mirthcraft.tools.demo import format_demo_text, run_demo
+
+        try:
+            demo_payload = run_demo(out=Path(args.out), force=args.force)
+        except Exception as exc:  # noqa: BLE001
+            print(f"demo failed: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(demo_payload, indent=2))
+        else:
+            print(format_demo_text(demo_payload))
+        return 0 if demo_payload.get("ok") else 1
 
     if args.command == "list-channels":
         from mirthcraft.tools.discovery import list_channels

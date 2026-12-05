@@ -17,6 +17,11 @@ def fixtures_root() -> Path | None:
     return root if root.is_dir() else None
 
 
+def bundled_demo_dir() -> Path:
+    """Synthetic demo fixtures shipped inside the installed wheel."""
+    return Path(__file__).resolve().parents[1] / "data" / "demo"
+
+
 def ensure_under(path: Path, root: Path, *, label: str = "path") -> Path:
     """Resolve path and require it to stay under root (no escape via .. or abs)."""
     resolved = path.expanduser().resolve()

@@ -6,6 +6,7 @@ All committed project records are **English**. Local operator commands may be Tu
 
 | Path | Description |
 | --- | --- |
+| [QUICKSTART.md](QUICKSTART.md) | 30s demo + 2min `init` / Cursor MCP (start here) |
 | [SPEC.md](SPEC.md) | Normative specification (source of truth for behavior) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Component map and data flow |
 | [ROADMAP.md](ROADMAP.md) | Phased delivery plan |
@@ -18,8 +19,8 @@ All committed project records are **English**. Local operator commands may be Tu
 | [STATUS.md](STATUS.md) | Current project/lab status snapshot |
 | [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md) | Pre-public GitHub publish gate |
 | [PYPI.md](PYPI.md) | PyPI Trusted Publishing setup |
-| [MCP.md](MCP.md) | PyPI-first Cursor/Antigravity MCP snippets |
-| [releases/](releases/) | GitHub Release note drafts (`v0.2.0` prepared) |
+| [MCP.md](MCP.md) | `uvx`-first Cursor/Antigravity MCP snippets |
+| [releases/](releases/) | GitHub Release note drafts |
 | [db-mcp.md](db-mcp.md) | Out-of-process DB companion contract |
 | [CHANGELOG.md](CHANGELOG.md) | Chronological changes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and documentation standards |
@@ -51,6 +52,6 @@ Change: Initial docs index and governance rules.
 - [`../README.md`](../README.md) — project overview
 
 ---
-Updated: 2026-12-05T17:45:00Z  
+Updated: 2026-12-05T18:20:00Z  
 AI: Composer (Cursor)  
-Change: Note v0.2.0 release draft.
+Change: Index QUICKSTART + uvx-first MCP (MC-094).

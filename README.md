@@ -3,8 +3,38 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring — with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha — Phases 1–5 complete; **`mirthcraft==0.2.0`** on PyPI  
+**Status:** Alpha — Phases 1–6 complete; **`mirthcraft==0.3.0`** (tag/PyPI via OPS-009 after Antigravity review)  
 **Python:** 3.12+
+
+## Quick start
+
+Full guide: **[docs/QUICKSTART.md](docs/QUICKSTART.md)** ([ADR-0010](docs/adr/0010-zero-friction-onboarding.md)).
+
+```bash
+# 30s offline demo (no Mirth server)
+uvx mirthcraft demo
+
+# 2 min live setup → ~/.mirthcraft/ (no secrets in mcp.json)
+uvx mirthcraft init
+uvx mirthcraft doctor
+```
+
+Cursor MCP (after `init`) — zero secrets, CWD-safe:
+
+```json
+{
+  "mcpServers": {
+    "mirthcraft": {
+      "command": "uvx",
+      "args": ["mirthcraft", "serve"]
+    }
+  }
+}
+```
+
+[Add MirthCraft MCP to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=mirthcraft&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtaXJ0aGNyYWZ0Iiwic2VydmUiXX0=)
+
+Fallbacks: `pipx install mirthcraft` or `pip install mirthcraft` — see [docs/MCP.md](docs/MCP.md).
 
 ## Why MirthCraft
 
@@ -18,22 +48,18 @@ This is not a 1:1 REST wrapper. Design principles:
 ## Install
 
 ```bash
+# Preferred desktop path
+uvx mirthcraft --version
+
+# Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.2.0
+# pin: pip install mirthcraft==0.3.0
 
-mirthcraft --version
 mirthcraft info
+mirthcraft doctor --offline
 ```
 
-Point at a lab or server with env vars (or a custom `environments.yaml`):
-
-```bash
-export MIRTHCRAFT_TARGET=dev
-export MIRTHCRAFT_BASE_URL=https://127.0.0.1:18443
-export MIRTHCRAFT_PASSWORD_FILE=/path/to/password
-# Optional: MIRTHCRAFT_CONFIG=/path/to/environments.yaml
-# (redaction_rules.yaml / coding_standards.yaml fall back to packaged defaults)
-```
+Operator config lives under `~/.mirthcraft/` after `mirthcraft init` (override with `MIRTHCRAFT_HOME`). Advanced env wiring: [docs/lab/PASSWORD_WIRING.md](docs/lab/PASSWORD_WIRING.md).
 
 ## Develop from source
 
@@ -49,24 +75,26 @@ cp .env.example .env
 # Prefer MIRTHCRAFT_PASSWORD_FILE for oielab (see docs/lab/PASSWORD_WIRING.md)
 
 make check          # ruff + mypy + pytest
+make verify-onboarding  # clean-room wheel + foreign CWD (MC-095)
 mirthcraft info
 ```
 
 ### MCP (stdio) for IDEs
 
 ```bash
-mirthcraft serve --transport stdio
+uvx mirthcraft serve
+# or: mirthcraft serve --transport stdio
 # or: python -m mirthcraft serve --transport stdio
 ```
 
-Streamable HTTP (loopback):
+Streamable HTTP (loopback / team server — not the primary desktop install):
 
 ```bash
 mirthcraft serve --transport http --host 127.0.0.1 --port 8080
 # or: docker compose --profile http up mirthcraft-http
 ```
 
-Point Cursor / Antigravity / OpenHands at the PyPI `mirthcraft` binary (absolute path) or `python -m mirthcraft`, with `MIRTHCRAFT_*_PASSWORD_FILE`. Copy-paste snippets: [docs/MCP.md](docs/MCP.md). Agent loop: [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md).
+Snippets: [docs/MCP.md](docs/MCP.md). Agent loop: [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md).
 
 ### Docker
 
@@ -102,6 +130,7 @@ All project records live under [`docs/`](docs/README.md) and are written in **En
 
 | Doc | Purpose |
 | --- | --- |
+| [docs/QUICKSTART.md](docs/QUICKSTART.md) | 30s demo + 2min init (start here) |
 | [docs/SPEC.md](docs/SPEC.md) | Normative product/technical specification |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Prioritized work items |
 | [docs/PYPI.md](docs/PYPI.md) | Trusted Publishing / install |
@@ -119,6 +148,7 @@ All project records live under [`docs/`](docs/README.md) and are written in **En
 | CLI | `mirthcraft` |
 | Resource URI scheme | `mirthcraft://…` |
 | Env prefix | `MIRTHCRAFT_` |
+| User home | `~/.mirthcraft` (`MIRTHCRAFT_HOME`) |
 
 ## Safety
 

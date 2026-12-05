@@ -1,35 +1,61 @@
 # MCP client setup (Cursor / Antigravity / OpenHands)
 
-Day-to-day IDE wiring uses the **PyPI** package. Clone + editable install is only needed when hacking MirthCraft itself.
+Day-to-day IDE wiring uses **`uvx mirthcraft serve`** after `mirthcraft init` ([QUICKSTART.md](QUICKSTART.md), [ADR-0010](adr/0010-zero-friction-onboarding.md)). Clone + editable install is only needed when hacking MirthCraft itself.
 
-## Install (PyPI)
+## Recommended — `uvx` (zero secrets in JSON)
 
 ```bash
-python3 -m venv ~/.venvs/mirthcraft
-source ~/.venvs/mirthcraft/bin/activate
-pip install -U "mirthcraft==0.2.0"
-
-which mirthcraft          # console script on PATH
-python -m mirthcraft --version   # same entry via module
+# once
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uvx mirthcraft init
+uvx mirthcraft doctor
 ```
-
-Prefer `MIRTHCRAFT_*_PASSWORD_FILE` over inline passwords. See [lab/PASSWORD_WIRING.md](lab/PASSWORD_WIRING.md).
-
-## Cursor `mcp.json` — oielab (default DEV)
-
-Use an **absolute** path to the console script (or interpreter). Relative `command` values break when the IDE cwd differs.
 
 ```json
 {
   "mcpServers": {
     "mirthcraft": {
-      "command": "/home/YOU/.venvs/mirthcraft/bin/mirthcraft",
-      "args": ["serve", "--transport", "stdio"],
-      "env": {
-        "MIRTHCRAFT_TARGET": "dev",
-        "MIRTHCRAFT_PASSWORD_FILE": "/absolute/path/to/OpenIntegration/secrets/admin_password",
-        "MIRTHCRAFT_WORKSPACE": "/absolute/path/to/your/workspace"
-      }
+      "command": "uvx",
+      "args": ["mirthcraft", "serve"]
+    }
+  }
+}
+```
+
+Non-`dev` profile:
+
+```json
+{
+  "command": "uvx",
+  "args": ["mirthcraft", "--target", "mirth_oss", "serve"]
+}
+```
+
+Cursor one-click (still run `init` first):
+
+[Add MirthCraft to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=mirthcraft&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtaXJ0aGNyYWZ0Iiwic2VydmUiXX0=)
+
+`~/.mirthcraft/environments.yaml` + `secrets/<profile>.pass` supply URL and credentials. IDE CWD no longer matters for workspace paths after `init`.
+
+## Fallback — PyPI venv / pipx
+
+```bash
+python3 -m venv ~/.venvs/mirthcraft
+source ~/.venvs/mirthcraft/bin/activate
+pip install -U "mirthcraft==0.3.0"
+
+which mirthcraft
+python -m mirthcraft --version
+```
+
+Prefer `MIRTHCRAFT_*_PASSWORD_FILE` over inline passwords when not using `~/.mirthcraft`. See [lab/PASSWORD_WIRING.md](lab/PASSWORD_WIRING.md).
+
+```json
+{
+  "mcpServers": {
+    "mirthcraft": {
+      "command": "/absolute/path/to/venv/bin/mirthcraft",
+      "args": ["serve", "--transport", "stdio"]
     }
   }
 }
@@ -41,47 +67,22 @@ Use an **absolute** path to the console script (or interpreter). Relative `comma
 {
   "mcpServers": {
     "mirthcraft": {
-      "command": "/home/YOU/.venvs/mirthcraft/bin/python",
-      "args": ["-m", "mirthcraft", "serve", "--transport", "stdio"],
-      "env": {
-        "MIRTHCRAFT_TARGET": "dev",
-        "MIRTHCRAFT_PASSWORD_FILE": "/absolute/path/to/OpenIntegration/secrets/admin_password",
-        "MIRTHCRAFT_WORKSPACE": "/absolute/path/to/your/workspace"
-      }
+      "command": "/absolute/path/to/venv/bin/python",
+      "args": ["-m", "mirthcraft", "serve", "--transport", "stdio"]
     }
   }
 }
 ```
 
-## Cursor `mcp.json` — mirthoss (second lab)
+## Dual-lab (oielab + mirthoss)
 
-```json
-{
-  "mcpServers": {
-    "mirthcraft-mirthoss": {
-      "command": "/home/YOU/.venvs/mirthcraft/bin/mirthcraft",
-      "args": ["serve", "--transport", "stdio"],
-      "env": {
-        "MIRTHCRAFT_TARGET": "mirth_oss",
-        "MIRTHCRAFT_MIRTH_PASSWORD_FILE": "/absolute/path/to/mirthcraft/labs/mirthoss/secrets/admin_password",
-        "MIRTHCRAFT_WORKSPACE": "/absolute/path/to/your/workspace-mirthoss"
-      }
-    }
-  }
-}
-```
-
-Run both server entries together for dual-lab sessions. Combined recipe + CLI `--target`: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
-
-### Combined dual-lab (copy both into one `mcp.json`)
-
-Use **separate workspaces** and scoped password env vars. Full example: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md).
+Use **two MCP entries** (separate `MIRTHCRAFT_HOME` workspaces or `--target`). Combined recipe: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
 
 Single-process multi-profile `serve` is intentionally unsupported — two MCP entries keep policy and credentials isolated.
 
 ## Antigravity / OpenHands
 
-Same `command` / `args` / `env` shape as Cursor. Point the MCP host at the PyPI venv binary (or `python -m mirthcraft`). Do not embed passwords in the snippet.
+Same `command` / `args` shape as Cursor. Prefer `uvx`. Do not embed passwords in the snippet.
 
 ## Editable clone (contributors only)
 
@@ -90,19 +91,19 @@ git clone https://github.com/gusmartinuk/mirthcraft.git
 cd mirthcraft
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-# mcp.json command → /absolute/path/to/mirthcraft/.venv/bin/mirthcraft
+# mcp.json command → absolute path to .venv/bin/mirthcraft  OR use uvx against a published build
 ```
 
 ## Smoke after wiring
 
 ```bash
-mirthcraft info --json
-# or: python -m mirthcraft info --json
+uvx mirthcraft info --json
+uvx mirthcraft doctor --json
 ```
 
-Expect `registered_tools` and the active `target` / `base_url`. If login fails, check the password **file** path for that target (oielab vs `MIRTHCRAFT_MIRTH_PASSWORD_FILE`).
+Expect `registered_tools` and the active `target` / `base_url`. If login fails, run `mirthcraft doctor` for TLS/port/credential hints.
 
 ---
-Updated: 2026-12-05T17:45:00Z  
+Updated: 2026-12-05T18:20:00Z  
 AI: Composer (Cursor)  
-Change: Pin install snippet to 0.2.0.
+Change: uvx-first MCP setup (MC-094); retain venv fallbacks.

@@ -1,4 +1,4 @@
-.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates check
+.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates check verify-onboarding
 
 install:
 	python3 -m venv .venv
@@ -52,3 +52,6 @@ e2e-code-templates:
 	.venv/bin/python scripts/e2e_code_templates.py --strict
 
 check: lint test
+
+verify-onboarding:
+	.venv/bin/python scripts/verify_wheel_onboarding.py

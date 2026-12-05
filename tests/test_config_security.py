@@ -158,6 +158,109 @@ def test_resolve_falls_back_to_bundled_config(
     assert profile.key == "dev"
 
 
+def test_explicit_missing_config_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    missing = tmp_path / "missing-environments.yaml"
+    monkeypatch.delenv("MIRTHCRAFT_CONFIG", raising=False)
+    with pytest.raises(FileNotFoundError, match="Config not found"):
+        resolve_active_profile(TestSettings(config=missing))
+
+
+def test_env_missing_config_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    missing = tmp_path / "nope.yaml"
+    monkeypatch.setenv("MIRTHCRAFT_CONFIG", str(missing))
+    with pytest.raises(FileNotFoundError, match="Config not found"):
+        resolve_active_profile(TestSettings())
+
+
+def test_user_home_config_discovered(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from mirthcraft.config import user_home_dir
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("MIRTHCRAFT_CONFIG", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
+    monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
+    home = user_home_dir()
+    home.mkdir(parents=True, exist_ok=True)
+    user_cfg = home / "environments.yaml"
+    user_cfg.write_text(
+        (REPO_ROOT / "config" / "environments.yaml").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    # Anchor workspace via defaults so foreign CWD is safe.
+    text = user_cfg.read_text(encoding="utf-8")
+    user_cfg.write_text(
+        text.replace(
+            "audit_enabled: true",
+            "audit_enabled: true\n  workspace: workspace\n  audit_dir: audit",
+        ),
+        encoding="utf-8",
+    )
+    settings, profile, defaults = resolve_active_profile(TestSettings())
+    assert settings.config == user_cfg.resolve()
+    assert profile.key == "dev"
+    assert defaults.workspace == "workspace"
+    assert settings.workspace == (home / "workspace").resolve()
+
+
+def test_profile_password_file_relative_to_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MIRTHCRAFT_PASSWORD", raising=False)
+    monkeypatch.delenv("MIRTHCRAFT_PASSWORD_FILE", raising=False)
+    secret = tmp_path / "secrets" / "dev.pass"
+    secret.parent.mkdir(parents=True)
+    secret.write_text("yaml-file-secret\n", encoding="utf-8")
+    cfg = tmp_path / "environments.yaml"
+    cfg.write_text(
+        """
+defaults:
+  request_timeout_seconds: 30
+  csrf_header_name: X-Requested-With
+  csrf_header_value: OpenAPI
+  audit_enabled: true
+profiles:
+  dev:
+    display_name: Dev
+    base_url: https://127.0.0.1:8443
+    username: admin
+    password_file: secrets/dev.pass
+    verify_ssl: false
+    policy: DEV
+""",
+        encoding="utf-8",
+    )
+    settings, profile, _ = resolve_active_profile(
+        TestSettings(config=cfg, target="dev")
+    )
+    assert resolve_runtime_password(settings, profile) == "yaml-file-secret"
+
+
+def test_plaintext_password_in_yaml_rejected(tmp_path: Path) -> None:
+    from mirthcraft.config import load_environments
+
+    cfg = tmp_path / "environments.yaml"
+    cfg.write_text(
+        """
+defaults: {}
+profiles:
+  dev:
+    display_name: Dev
+    base_url: https://127.0.0.1:8443
+    password: cleartext-leak
+    policy: DEV
+""",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Plaintext"):
+        load_environments(cfg)
+
+
 def test_bundled_yaml_matches_repo_config() -> None:
     for name in CONFIG_NAMES:
         repo = REPO_ROOT / "config" / name

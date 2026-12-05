@@ -29,6 +29,16 @@ Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids`
 
 **MC-070–MC-080** + pre-tag **MC-081–MC-085** closed. Triggered by post-`v0.1.2` [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md). Package **`v0.2.0`** published to GitHub + PyPI (**OPS-008**).
 
+## Phase 6 / v0.3.0 — Zero-Friction Onboarding (complete — release pending)
+
+Make MirthCraft turnkey for healthcare integration engineers outside Python/git workflows ([ADR-0010](adr/0010-zero-friction-onboarding.md), [handoff brief](reviews/2026-12-05-v0.3.0-onboarding-handoff.md)):
+
+- `~/.mirthcraft/` user config home (`MIRTHCRAFT_HOME`), strict explicit `MIRTHCRAFT_CONFIG`, and YAML `password_file`/`workspace` support for CWD-safe `uvx` IDE launches (**MC-090** done)
+- Interactive `mirthcraft init` + read-only `mirthcraft doctor` diagnostics (**MC-091–MC-092** done)
+- Bundled synthetic demo fixture in wheel + `mirthcraft demo` + wheel `scaffold` support (**MC-093** done)
+- Single-page `docs/QUICKSTART.md`, Cursor install deep-link, `uvx`-first docs (**MC-094** done)
+- Clean-room wheel & foreign-CWD verification (**MC-095** done) → **`v0.3.0`** release after Antigravity audit (**OPS-009**)
+
 ## Cross-cutting (all phases)
 
 - Multi-AI orchestration docs stay authoritative
@@ -37,6 +47,6 @@ Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids`
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T17:58:00Z  
+Updated: 2026-12-05T18:20:00Z  
 AI: Composer (Cursor)  
-Change: Phase 5 + v0.2.0 PyPI release complete.
+Change: Phase 6 implementation complete; OPS-009 pending Antigravity audit.
