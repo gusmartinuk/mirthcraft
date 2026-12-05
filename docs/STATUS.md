@@ -5,8 +5,8 @@ Captured: 2026-12-05T17:27:38Z · AI: Composer (Cursor)
 ## Code / backlog
 
 - Phases 1–4 + post-PyPI hardening `MC-060`–`MC-063` **done**; **`v0.1.2`** on GitHub + PyPI.
-- Phase 5 / **v0.2.0**: `MC-070`–`MC-072` done; next **MC-073** (seed code-template labs).
-- Offline gates: `make check` → see latest CHANGELOG stamp.
+- Phase 5 / **v0.2.0**: `MC-070`–`MC-073` done; next **MC-074** (empty validate warning).
+- Offline gates: `make check` → **114** pytest passed.
 
 ## Live labs (this host)
 
@@ -19,9 +19,9 @@ Tour notes: [reviews/2026-12-05-live-dual-lab-tour.md](reviews/2026-12-05-live-d
 
 ## Next
 
-Highest open: **MC-073** (seed synthetic code-template libraries + E2E).
+Highest open: **MC-074** (validate empty-workspace warning).
 
 ---
-Updated: 2026-12-05T17:34:41Z  
+Updated: 2026-12-05T17:37:10Z  
 AI: Composer (Cursor)  
-Change: MC-072 export_backup templates shipped.
+Change: MC-073 code-template seed + E2E shipped.

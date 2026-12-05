@@ -61,10 +61,13 @@ TLS is self-signed; profile uses `verify_ssl: false` for the lab only.
 | mirthoss | `scripts/smoke_mirth_oss.py` | Exit 0 `SKIP` if unreachable / profile disabled |
 | mirthoss seed | `scripts/seed_mirthoss.py` | Idempotent synthetic channel (`mirthoss-sample-adt`) |
 | mirthoss MLLP | `scripts/seed_mirthoss_mllp.py` + `e2e_mirthoss_mllp.py` | ADT listener on host `17661` (container `6661`) |
+| code templates | `scripts/seed_code_templates.py` + `e2e_code_templates.py` | Synthetic `mirthcraft-sample-helpers` / `mcSampleHelper` |
 
 ```bash
 make seed-mirthoss
+make seed-code-templates
 make e2e-mirthoss-mllp   # deploy MLLP channel + send synthetic ADT, expect AA
+make e2e-code-templates  # pull → edit → dry-run push on both labs
 make smoke-labs
 ```
 
@@ -78,6 +81,6 @@ CI stays offline-friendly: smokes skip when labs are down. Operators run them lo
 - Keep passwords out of git (`labs/mirthoss/secrets/` is ignored).
 
 ---
-Updated: 2026-12-05T16:49:26Z  
+Updated: 2026-12-05T17:37:10Z  
 AI: Composer (Cursor)  
-Change: Documented seed_mirthoss synthetic channel.
+Change: Documented synthetic code-template seed + E2E.

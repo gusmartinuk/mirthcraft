@@ -1,4 +1,4 @@
-.PHONY: install test lint info docker-build smoke-oielab smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp seed-mirthoss seed-mirthoss-mllp check
+.PHONY: install test lint info docker-build smoke-oielab smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates check
 
 install:
 	python3 -m venv .venv
@@ -41,5 +41,11 @@ seed-mirthoss:
 
 seed-mirthoss-mllp:
 	.venv/bin/python scripts/seed_mirthoss_mllp.py
+
+seed-code-templates:
+	.venv/bin/python scripts/seed_code_templates.py
+
+e2e-code-templates:
+	.venv/bin/python scripts/e2e_code_templates.py --strict
 
 check: lint test

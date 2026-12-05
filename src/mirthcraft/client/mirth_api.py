@@ -384,6 +384,79 @@ class MirthClient:
         )
         return _as_bool(response)
 
+    async def create_or_update_code_template(
+        self,
+        template_id: str,
+        xml: bytes | str,
+        *,
+        override: bool = True,
+    ) -> bool:
+        """PUT a single code template (creates when the id is new)."""
+        return await self.update_code_template(template_id, xml, override=override)
+
+    async def replace_code_template_libraries(
+        self,
+        libraries_xml: bytes | str,
+        *,
+        override: bool = True,
+    ) -> bool:
+        """Replace the full set of code template libraries (PUT /codeTemplateLibraries).
+
+        ``libraries_xml`` should be a single ``<codeTemplateLibrary>`` or a ``<list>``
+        of libraries. Prefer :meth:`bulk_update_code_templates` when also creating
+        template bodies.
+        """
+        self._require_dev_mutation("replace_code_template_libraries")
+        payload = libraries_xml.encode("utf-8") if isinstance(libraries_xml, str) else libraries_xml
+        response = await self.request(
+            "PUT",
+            ApiPaths.CODE_TEMPLATE_LIBRARIES,
+            content=payload,
+            headers={"Content-Type": "application/xml"},
+            params={"override": "true" if override else "false"},
+            accept="application/json, text/plain, application/xml, */*",
+        )
+        return _as_bool(response)
+
+    async def bulk_update_code_templates(
+        self,
+        *,
+        libraries_xml: str,
+        updated_code_templates_xml: str,
+        removed_library_ids_xml: str = "<set/>",
+        removed_code_template_ids_xml: str = "<set/>",
+        override: bool = True,
+    ) -> dict[str, Any]:
+        """POST multipart ``/codeTemplateLibraries/_bulkUpdate`` (create/update templates)."""
+        self._require_dev_mutation("bulk_update_code_templates")
+        await self._ensure_session()
+        files = {
+            "libraries": (None, libraries_xml, "application/xml"),
+            "updatedCodeTemplates": (None, updated_code_templates_xml, "application/xml"),
+            "removedLibraryIds": (None, removed_library_ids_xml, "application/xml"),
+            "removedCodeTemplateIds": (None, removed_code_template_ids_xml, "application/xml"),
+        }
+        response = await self._client.post(
+            f"{ApiPaths.CODE_TEMPLATE_LIBRARIES}/_bulkUpdate",
+            files=files,
+            params={"override": "true" if override else "false"},
+            headers={
+                self.defaults.csrf_header_name: self.defaults.csrf_header_value,
+                "Accept": "application/json, application/xml, */*",
+            },
+        )
+        if response.status_code >= 400:
+            raise MirthApiError(
+                f"bulk_update_code_templates failed: {response.text[:300]}",
+                status_code=response.status_code,
+                body=response.text[:1000],
+            )
+        try:
+            data = response.json()
+            return data if isinstance(data, dict) else {"raw": data}
+        except Exception:  # noqa: BLE001
+            return {"raw": response.text}
+
     async def deploy_channel(self, channel_id: str, *, return_errors: bool = True) -> None:
         self._require_dev_mutation("deploy_channel")
         await self.request(

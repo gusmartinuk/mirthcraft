@@ -126,6 +126,43 @@ async def test_list_code_templates_unwraps_xstream(monkeypatch: pytest.MonkeyPat
 
 @pytest.mark.asyncio
 @respx.mock
+async def test_create_or_update_code_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    route = respx.put("https://mirth.test/api/codeTemplates/tmpl-1").mock(
+        return_value=httpx.Response(200, text="<boolean>true</boolean>")
+    )
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        ok = await client.create_or_update_code_template(
+            "tmpl-1",
+            "<codeTemplate><id>tmpl-1</id></codeTemplate>",
+            override=True,
+        )
+    assert ok is True
+    assert route.called
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_bulk_update_code_templates(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    route = respx.post("https://mirth.test/api/codeTemplateLibraries/_bulkUpdate").mock(
+        return_value=httpx.Response(200, json={"ok": True})
+    )
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await client.bulk_update_code_templates(
+            libraries_xml="<list/>",
+            updated_code_templates_xml="<list/>",
+        )
+    assert result == {"ok": True}
+    assert route.called
+
+
+@pytest.mark.asyncio
+@respx.mock
 async def test_csrf_header_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
     route = respx.post("https://mirth.test/api/users/_login").mock(

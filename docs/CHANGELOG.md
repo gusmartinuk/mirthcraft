@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:37:10Z — Composer (Cursor)
+
+- **MC-073:** Seed synthetic `mirthcraft-sample-helpers` / `mcSampleHelper` on oielab + mirthoss; `MirthClient` create/bulk template APIs; `make seed-code-templates` / `make e2e-code-templates`.
+- **Verification:** `make check` 114 passed; dual-lab E2E pull→edit→dry-run push OK.
+
 ### 2026-12-05T17:34:41Z — Composer (Cursor)
 
 - **MC-072:** `export_backup` writes pull-shaped `code_templates/` (+ meta); `prepare_prod_release` materializes them from backup trees; CLI `--channels-only` / `--library-id`.

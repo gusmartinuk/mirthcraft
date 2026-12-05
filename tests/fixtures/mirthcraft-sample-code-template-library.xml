@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<codeTemplateLibrary version="4.5.2">
+  <id>00000000-0000-4000-8000-000000000010</id>
+  <name>mirthcraft-sample-helpers</name>
+  <revision>0</revision>
+  <lastModified>
+    <time>1700000000000</time>
+    <timezone>UTC</timezone>
+  </lastModified>
+  <description>Synthetic MirthCraft seed library (no PHI)</description>
+  <includeNewChannels>true</includeNewChannels>
+  <enabledChannelIds/>
+  <disabledChannelIds/>
+  <codeTemplates>
+    <codeTemplate version="4.5.2">
+      <id>00000000-0000-4000-8000-000000000001</id>
+    </codeTemplate>
+  </codeTemplates>
+</codeTemplateLibrary>

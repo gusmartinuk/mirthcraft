@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<codeTemplate version="4.5.2">
+  <id>00000000-0000-4000-8000-000000000001</id>
+  <name>mcSampleHelper</name>
+  <revision>0</revision>
+  <lastModified>
+    <time>1700000000000</time>
+    <timezone>UTC</timezone>
+  </lastModified>
+  <contextSet>
+    <delegate>
+      <contextType>DESTINATION_DISPATCHER</contextType>
+      <contextType>SOURCE_FILTER_TRANSFORMER</contextType>
+      <contextType>DESTINATION_RESPONSE_TRANSFORMER</contextType>
+      <contextType>DESTINATION_FILTER_TRANSFORMER</contextType>
+      <contextType>SOURCE_RECEIVER</contextType>
+    </delegate>
+  </contextSet>
+  <properties class="com.mirth.connect.model.codetemplates.BasicCodeTemplateProperties">
+    <type>FUNCTION</type>
+    <code>/**
+ * Synthetic MirthCraft helper (no PHI).
+ * @param {String} value
+ * @return {String}
+ */
+function mcSampleHelper(value) {
+  if (value == null) {
+    return '';
+  }
+  return String(value);
+}
+</code>
+  </properties>
+</codeTemplate>
