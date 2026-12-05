@@ -51,10 +51,25 @@ def send_hl7_mllp(
     with socket.create_connection((host, port), timeout=timeout_seconds) as sock:
         sock.sendall(frame)
         sock.settimeout(ack_timeout_seconds)
+        chunks: list[bytes] = []
         try:
-            ack = sock.recv(8192)
+            while True:
+                chunk = sock.recv(8192)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                joined = b"".join(chunks)
+                if FS in joined and joined.rstrip().endswith(CR):
+                    # Complete MLLP frame once FS then CR observed
+                    if FS + CR in joined or joined.endswith(FS + CR):
+                        break
+                    # FS present and trailing CR after FS
+                    fs_at = joined.find(FS)
+                    if fs_at >= 0 and CR in joined[fs_at:]:
+                        break
         except TimeoutError:
-            ack = b""
+            pass
+        ack = b"".join(chunks)
     body = strip_mllp(ack).decode("utf-8", errors="replace")
     return MllpSendResult(bytes_sent=len(normalized), ack_raw=ack, ack_body=body)
 

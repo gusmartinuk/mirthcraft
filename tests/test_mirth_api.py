@@ -93,6 +93,39 @@ async def test_login_failure() -> None:
 
 @pytest.mark.asyncio
 @respx.mock
+async def test_list_code_templates_unwraps_xstream(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    respx.get("https://mirth.test/api/codeTemplateLibraries").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "list": {
+                    "codeTemplateLibrary": [
+                        {
+                            "id": "lib1",
+                            "name": "Shared",
+                            "codeTemplates": {
+                                "codeTemplate": [
+                                    {"id": "t1", "name": "Helper"},
+                                    {"id": "t2", "name": "Logger"},
+                                ]
+                            },
+                        }
+                    ]
+                }
+            },
+        )
+    )
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        libs = await client.list_code_templates()
+    assert libs[0]["codeTemplates"][0]["name"] == "Helper"
+    assert len(libs[0]["codeTemplates"]) == 2
+
+
+@pytest.mark.asyncio
+@respx.mock
 async def test_csrf_header_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
     route = respx.post("https://mirth.test/api/users/_login").mock(

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import asyncio
 import logging
 from typing import Any
 
@@ -16,6 +16,7 @@ from mirthcraft.client.endpoints import (
     channel_path,
     channel_statistics_path,
     channel_undeploy_path,
+    code_template_library_path,
     code_template_path,
     message_path,
     messages_path,
@@ -64,6 +65,7 @@ class MirthClient:
             },
         )
         self._logged_in = False
+        self._login_lock = asyncio.Lock()
 
     async def aclose(self) -> None:
         if self._logged_in:
@@ -80,29 +82,34 @@ class MirthClient:
         await self.aclose()
 
     async def login(self) -> None:
-        if not self._password:
-            raise MirthApiError(
-                f"Password not set. Export {self.profile.password_env} "
-                f"(or MIRTHCRAFT_PASSWORD_FILE)."
+        async with self._login_lock:
+            if self._logged_in:
+                return
+            if not self._password:
+                raise MirthApiError(
+                    f"Password not set. Export {self.profile.password_env} "
+                    f"(or MIRTHCRAFT_PASSWORD_FILE)."
+                )
+            response = await self._client.post(
+                ApiPaths.LOGIN,
+                data={"username": self.profile.username, "password": self._password},
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
-        response = await self._client.post(
-            ApiPaths.LOGIN,
-            data={"username": self.profile.username, "password": self._password},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-        )
-        if response.status_code >= 400:
-            raise MirthApiError(
-                "Login failed",
-                status_code=response.status_code,
-                body=response.text[:500],
-            )
-        self._logged_in = True
+            if response.status_code >= 400:
+                raise MirthApiError(
+                    "Login failed",
+                    status_code=response.status_code,
+                    body=response.text[:500],
+                )
+            self._logged_in = True
 
     async def logout(self) -> None:
-        try:
-            await self._client.post(ApiPaths.LOGOUT)
-        finally:
-            self._logged_in = False
+        async with self._login_lock:
+            try:
+                if self._logged_in:
+                    await self._client.post(ApiPaths.LOGOUT)
+            finally:
+                self._logged_in = False
 
     async def _ensure_session(self) -> None:
         if not self._logged_in:
@@ -145,7 +152,8 @@ class MirthClient:
         )
         if retry_on_auth and self._should_relogin(response):
             logger.info("Session expired; re-login and retry once")
-            self._logged_in = False
+            async with self._login_lock:
+                self._logged_in = False
             await self.login()
             response = await self._client.request(
                 method,
@@ -265,12 +273,17 @@ class MirthClient:
         )
         data = _as_json(response)
         libraries = _normalize_list(data, "codeTemplateLibrary")
-        # Normalize nested codeTemplate list on each library
+        # Normalize nested codeTemplate list on each library (XStream map/list shapes).
         for library in libraries:
-            templates = _normalize_list(library, "codeTemplate")
-            if not templates and "codeTemplates" in library:
-                wrapped = {"codeTemplate": library.get("codeTemplates")}
-                templates = _normalize_list(wrapped, "codeTemplate")
+            nested = library.get("codeTemplates")
+            if nested is None and "codeTemplate" in library:
+                templates = _normalize_list(library, "codeTemplate")
+            elif isinstance(nested, dict):
+                templates = _normalize_list(nested, "codeTemplate")
+            elif isinstance(nested, list):
+                templates = [item for item in nested if isinstance(item, dict)]
+            else:
+                templates = _normalize_list(library, "codeTemplate")
             library["codeTemplates"] = templates
         return libraries
 
@@ -283,6 +296,14 @@ class MirthClient:
         xml = await self.get_channel_xml(channel_id)
         return xml.encode("utf-8")
 
+    def _require_dev_mutation(self, operation: str) -> None:
+        """Defense-in-depth: mutating REST calls only under DEV policy."""
+        if self.profile.policy != PolicyProfile.DEV:
+            raise PermissionError(
+                f"Refusing {operation}: MirthClient mutations require DEV policy "
+                f"(active={self.profile.policy.value}, target={self.profile.key})"
+            )
+
     async def update_channel(
         self,
         channel_id: str,
@@ -290,6 +311,7 @@ class MirthClient:
         *,
         override: bool = False,
     ) -> bool:
+        self._require_dev_mutation("update_channel")
         payload = xml.encode("utf-8") if isinstance(xml, str) else xml
         response = await self.request(
             "PUT",
@@ -302,6 +324,7 @@ class MirthClient:
         return _as_bool(response)
 
     async def create_channel(self, xml: bytes | str) -> bool:
+        self._require_dev_mutation("create_channel")
         payload = xml.encode("utf-8") if isinstance(xml, str) else xml
         response = await self.request(
             "POST",
@@ -320,6 +343,19 @@ class MirthClient:
         )
         return response.text
 
+    async def get_code_template_library_xml(
+        self, library_id: str, *, include_code_templates: bool = True
+    ) -> str:
+        response = await self.request(
+            "GET",
+            code_template_library_path(library_id),
+            accept="application/xml",
+            params={
+                "includeCodeTemplates": "true" if include_code_templates else "false"
+            },
+        )
+        return response.text
+
     async def update_code_template(
         self,
         template_id: str,
@@ -327,6 +363,7 @@ class MirthClient:
         *,
         override: bool = False,
     ) -> bool:
+        self._require_dev_mutation("update_code_template")
         payload = xml.encode("utf-8") if isinstance(xml, str) else xml
         response = await self.request(
             "PUT",
@@ -339,6 +376,7 @@ class MirthClient:
         return _as_bool(response)
 
     async def deploy_channel(self, channel_id: str, *, return_errors: bool = True) -> None:
+        self._require_dev_mutation("deploy_channel")
         await self.request(
             "POST",
             channel_deploy_path(channel_id),
@@ -347,6 +385,7 @@ class MirthClient:
         )
 
     async def undeploy_channel(self, channel_id: str, *, return_errors: bool = True) -> None:
+        self._require_dev_mutation("undeploy_channel")
         await self.request(
             "POST",
             channel_undeploy_path(channel_id),
@@ -357,14 +396,15 @@ class MirthClient:
     async def deploy_channels(
         self, channel_ids: list[str], *, return_errors: bool = True
     ) -> None:
+        self._require_dev_mutation("deploy_channels")
         if len(channel_ids) == 1:
             await self.deploy_channel(channel_ids[0], return_errors=return_errors)
             return
         await self.request(
             "POST",
             f"{ApiPaths.CHANNELS}/_deploy",
-            content=json.dumps(channel_ids),
-            headers={"Content-Type": "application/json"},
+            content=_guid_set_xml(channel_ids),
+            headers={"Content-Type": "application/xml"},
             params={"returnErrors": "true" if return_errors else "false"},
             accept="application/json, application/xml, */*",
         )
@@ -372,14 +412,15 @@ class MirthClient:
     async def undeploy_channels(
         self, channel_ids: list[str], *, return_errors: bool = True
     ) -> None:
+        self._require_dev_mutation("undeploy_channels")
         if len(channel_ids) == 1:
             await self.undeploy_channel(channel_ids[0], return_errors=return_errors)
             return
         await self.request(
             "POST",
             f"{ApiPaths.CHANNELS}/_undeploy",
-            content=json.dumps(channel_ids),
-            headers={"Content-Type": "application/json"},
+            content=_guid_set_xml(channel_ids),
+            headers={"Content-Type": "application/xml"},
             params={"returnErrors": "true" if return_errors else "false"},
             accept="application/json, application/xml, */*",
         )
@@ -391,6 +432,7 @@ class MirthClient:
         *,
         return_errors: bool = True,
     ) -> None:
+        self._require_dev_mutation("control_channel")
         allowed = {"start", "stop", "pause", "resume", "halt"}
         if action not in allowed:
             raise MirthApiError(f"Unsupported control action: {action}")
@@ -400,6 +442,15 @@ class MirthClient:
             params={"returnErrors": "true" if return_errors else "false"},
             accept="application/json, application/xml, */*",
         )
+
+
+def _guid_set_xml(ids: list[str]) -> bytes:
+    """XStream Set<String> body expected by OIE/Mirth bulk deploy/undeploy."""
+    root = etree.Element("set")
+    for channel_id in ids:
+        node = etree.SubElement(root, "string")
+        node.text = channel_id
+    return etree.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
 def _as_bool(response: httpx.Response) -> bool:

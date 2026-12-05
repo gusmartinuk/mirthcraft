@@ -52,6 +52,7 @@ def test_dev_server_registers_discovery(tmp_path: Path, monkeypatch: pytest.Monk
     assert "deploy_channels" in names
     assert "control_channel" in names
     assert "run_test_scenario" in names
+    assert "pull_code_templates" in names
 
 
 def test_test_profile_omits_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

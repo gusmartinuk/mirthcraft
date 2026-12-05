@@ -17,6 +17,10 @@ profiles:
     password_env: MIRTHCRAFT_PASSWORD
     verify_ssl: false
     policy: DEV
+    allowed_test_hosts:
+      - 127.0.0.1
+      - localhost
+      - "::1"
     notes: >
       Sibling project at ../OpenIntegration. Start with `make up` there.
       Admin HTTPS on 127.0.0.1:18443. Password from OpenIntegration/secrets/admin_password.
@@ -28,6 +32,10 @@ profiles:
     password_env: MIRTHCRAFT_PASSWORD
     verify_ssl: false
     policy: TEST
+    allowed_test_hosts:
+      - 127.0.0.1
+      - localhost
+      - "::1"
     notes: Use a non-production OIE/Mirth instance. Write tools limited; dry-run preferred.
 
   prod:
@@ -47,7 +55,12 @@ profiles:
     base_url: https://127.0.0.1:8443
     username: admin
     password_env: MIRTHCRAFT_MIRTH_PASSWORD
+    password_file_env: MIRTHCRAFT_MIRTH_PASSWORD_FILE
     verify_ssl: false
     policy: DEV
     enabled: false
+    allowed_test_hosts:
+      - 127.0.0.1
+      - localhost
+      - "::1"
     notes: Not provisioned yet. See docs/lab/MIRTH_OSS.md.

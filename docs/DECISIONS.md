@@ -9,10 +9,11 @@
 | [ADR-0005](adr/0005-patch-xml-engine.md) | Patch-based XML engine | Accepted | 2026-12-05 |
 | [ADR-0006](adr/0006-mcp-sdk-v2.md) | MCP Python SDK v2 (`MCPServer`) | Accepted | 2026-12-05 |
 | [ADR-0007](adr/0007-phase1-gate-and-formats.md) | Phase 1 gate, formats, dual-lab, privacy | Accepted | 2026-12-05 |
+| [ADR-0008](adr/0008-phase2-audit-decisions.md) | Phase 2 audit open questions locked | Accepted | 2026-12-05 |
 
 New decisions: copy [`templates/adr.md`](templates/adr.md), add a row here, stamp CHANGELOG.
 
 ---
-Updated: 2026-12-05T16:03:16Z  
+Updated: 2026-12-05T16:30:00Z  
 AI: Composer (Cursor)  
-Change: Added ADR-0007 from Gus decisions after Antigravity audit.
+Change: Added ADR-0008 (Phase 2 audit decisions).

@@ -45,6 +45,15 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-024 | P1 | done | `run_test_scenario` against oielab HL7 listener (MLLP) |
 | MC-025 | P2 | todo | tree-sitter JS syntax checks |
 
+### Phase 2 — Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-phase2-audit.md))
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-026 | P0 | done | Enforce policy gate + audit + PROD isolation on `mirthcraft push --apply` CLI & `MirthClient` mutations; enforce workspace path containment & MLLP host allowlist in `testing.py`/`authoring.py` ([P2-01, P2-02, P2-09](reviews/2026-12-05-phase2-audit.md)) |
+| MC-027 | P0 | done | Fix multi-channel `_deploy`/`_undeploy` XStream XML `<set>`, `list_code_templates` unwrapping, code-template pull + single-`<codeTemplate>` push, MLLP full-frame `recv` loop, MCP lifespan `aclose()` + login lock ([P2-03, P2-04, P2-06](reviews/2026-12-05-phase2-audit.md)) |
+| MC-028 | P0 | todo | Fix `linter.py` stale convenience `.js` trap, comment/string-aware brace check, `is_transformer` path match, `code_templates/` scan, plus `xml_engine.py` empty `<script/>` & stale-dir cleanup ([P2-05, P2-08](reviews/2026-12-05-phase2-audit.md)) |
+| MC-029 | P1 | todo | Implement Phase 2 `diff_channel`, return structured error results on `MirthApiError`, fix `config.py`/`server.py:105`/`smoke_oielab.py`, fix 7 `mypy src tests` errors, add Phase 2/XStream tests, align `SPEC.md` ([P2-07, P2-09, P2-10](reviews/2026-12-05-phase2-audit.md)) |
+
 ## Phase 3 — Release + HTTP
 
 | ID | Priority | Status | Item |
@@ -69,6 +78,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:23:13Z  
+Updated: 2026-12-05T16:32:30Z  
 AI: Composer (Cursor)  
-Change: MC-024 run_test_scenario (MLLP) done.
+Change: ADR-0008 + MC-026/MC-027 Phase 2 P0 fixes.

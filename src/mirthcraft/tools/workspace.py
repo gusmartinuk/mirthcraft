@@ -8,9 +8,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from lxml import etree
+
 from mirthcraft.client.mirth_api import MirthClient
 from mirthcraft.core.linter import WorkspaceLinter
 from mirthcraft.core.xml_engine import XmlEngine, slugify
+from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
 _SAFE_ID = re.compile(r"[^a-zA-Z0-9._-]+")
 
@@ -67,6 +70,85 @@ def validate_workspace(
     linter = WorkspaceLinter.from_yaml(standards_path)
     report = linter.lint_workspace(workspace)
     return report.as_dict()
+
+
+def _template_code_text(template_elem: etree._Element) -> str:
+    for child in template_elem:
+        if local_name(child.tag) in {"code", "script"} and child.text:
+            return child.text
+    for elem in template_elem.iter():
+        if local_name(elem.tag) == "code" and elem.text:
+            return elem.text
+    return ""
+
+
+async def pull_code_templates(
+    client: MirthClient,
+    workspace: Path,
+    *,
+    library_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Pull code template libraries into workspace/code_templates/<slug>/."""
+    root = workspace / "code_templates"
+    root.mkdir(parents=True, exist_ok=True)
+    libraries = await client.list_code_templates()
+    if library_ids:
+        wanted = set(library_ids)
+        libraries = [lib for lib in libraries if str(lib.get("id")) in wanted]
+
+    pulled: list[dict[str, Any]] = []
+    for library in libraries:
+        library_id = str(library.get("id") or "")
+        name = str(library.get("name") or library_id or "library")
+        if not library_id:
+            continue
+        xml = await client.get_code_template_library_xml(library_id)
+        slug = f"{slugify(name)}-{safe_filename(library_id)[:8]}"
+        lib_dir = root / slug
+        lib_dir.mkdir(parents=True, exist_ok=True)
+        (lib_dir / ".mirth_base.xml").write_text(xml, encoding="utf-8")
+
+        templates_meta: list[dict[str, str]] = []
+        xml_root = fromstring_safe(xml.encode("utf-8"))
+        for elem in xml_root.iter():
+            if local_name(elem.tag) != "codeTemplate":
+                continue
+            tid = ""
+            tname = ""
+            for child in elem:
+                tag = local_name(child.tag)
+                if tag == "id" and child.text:
+                    tid = child.text.strip()
+                elif tag == "name" and child.text:
+                    tname = child.text.strip()
+            if not tid:
+                continue
+            tslug = slugify(tname or tid)
+            code = _template_code_text(elem)
+            (lib_dir / f"{tslug}.js").write_text(code, encoding="utf-8")
+            templates_meta.append({"id": tid, "name": tname, "slug": tslug})
+
+        meta = {
+            "id": library_id,
+            "name": name,
+            "slug": slug,
+            "templates": templates_meta,
+            "pulled_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        }
+        (lib_dir / "library.meta.json").write_text(
+            json.dumps(meta, indent=2) + "\n", encoding="utf-8"
+        )
+        pulled.append({"id": library_id, "name": name, "path": str(lib_dir)})
+
+    manifest = {
+        "pulled_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "target": client.profile.key,
+        "libraries": pulled,
+    }
+    (root / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    return manifest
 
 
 async def export_backup(

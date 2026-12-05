@@ -5,6 +5,20 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:32:30Z — Composer (Cursor)
+
+- Locked Phase 2 audit questions in **ADR-0008** (`diff_channel` in MC-029; drop convenience `.js`; all mutations `dry_run=True`; separate `pull_code_templates`; defer `MC-025`).
+- **MC-026:** CLI `push --apply` policy gate + audit + `resolve_runtime_password`; `MirthClient` DEV-only mutation guard; workspace path containment; MLLP host allowlist; deploy/control default `dry_run=True`.
+- **MC-027:** XStream `<set><string>` multi-deploy; `list_code_templates` unwrap; `pull_code_templates`; single-`<codeTemplate>` push patch; MLLP recv loop; MCP lifespan `aclose` + login lock.
+- **Verification:** `pytest` 65 passed; `ruff`/`mypy` clean.
+
+### 2026-12-05T16:27:39Z — Antigravity
+
+- Audited Phase 1 fixes (`f87b2bb`, `7138de7`) and Phase 2 core (`4a05390` `MC-021`, `c228c58` `MC-022`, `5d7a452` `MC-023`, `9232d43` `MC-024`) against OIE 4.7.0 Java servlets.
+- Recorded full findings and open design questions for Cursor and Gus in `docs/reviews/2026-12-05-phase2-audit.md`.
+- Filed peer-review backlog items `MC-026`–`MC-029` (`P0` CLI PROD push bypass & MLLP/path containment, OIE multi-deploy XML & code template pull/push/list, MLLP recv loop & lifespan, linter stale-file trap & brace false positives; `P1` missing `diff_channel`, `xml_engine` empty `<script/>`, structured errors, `mypy src tests` 7 errors, `SPEC.md` alignment).
+- **Verification:** `pytest` 57 passed; `ruff check src tests` clean; `mypy src/mirthcraft` clean; `mypy src tests` failed with 7 errors in 3 test files (`_env_file=None`).
+
 ### 2026-12-05T16:23:13Z — Composer (Cursor)
 
 - **MC-024:** MLLP client + `run_test_scenario` (DEV/TEST) reading `tests/scenarios.yaml`; optional channel stats before/after; ACK AA/CA check.
@@ -77,6 +91,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:23:13Z  
+Updated: 2026-12-05T16:32:30Z  
 AI: Composer (Cursor)  
-Change: MC-024 synthetic MLLP test scenario runner.
+Change: ADR-0008 + MC-026/MC-027 P0 fixes.

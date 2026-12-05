@@ -10,8 +10,10 @@ from mirthcraft import __version__
 from mirthcraft.config import (
     Settings,
     allowed_tools,
+    is_tool_allowed,
     registered_tools_for_policy,
     resolve_active_profile,
+    resolve_runtime_password,
 )
 from mirthcraft.server import create_mcp_server
 
@@ -132,9 +134,11 @@ def main(argv: list[str] | None = None) -> int:
         import asyncio
 
         from mirthcraft.client.mirth_api import MirthClient
+        from mirthcraft.core.audit import AuditLogger
         from mirthcraft.tools.authoring import prepare_channel_push, push_channel
 
         settings, profile, defaults = resolve_active_profile(Settings())
+        audit = AuditLogger(settings.audit_dir, enabled=defaults.audit_enabled)
         if not args.apply:
             result, _compiled = prepare_channel_push(
                 settings.workspace,
@@ -145,8 +149,42 @@ def main(argv: list[str] | None = None) -> int:
                 target=profile.key,
             )
             payload = result.as_dict()
+            audit.log(
+                tool="push_channel",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="ok" if payload.get("ok") else "blocked",
+                params_summary={
+                    "channel_dir": args.channel_dir,
+                    "dry_run": True,
+                    "override": args.override,
+                },
+                detail=str(payload.get("detail") or payload.get("action")),
+                actor="cli",
+            )
         else:
-            password = settings.password or profile.resolve_password()
+            if not is_tool_allowed("push_channel", profile.policy):
+                audit.log(
+                    tool="push_channel",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="denied",
+                    params_summary={
+                        "channel_dir": args.channel_dir,
+                        "dry_run": False,
+                        "override": args.override,
+                    },
+                    detail="CLI push --apply denied by policy",
+                    actor="cli",
+                )
+                print(
+                    f"Refusing push --apply under policy={profile.policy.value} "
+                    f"(target={profile.key}). DEV only.",
+                    file=sys.stderr,
+                )
+                return 2
+
+            password = resolve_runtime_password(settings, profile)
 
             async def _push() -> dict[str, object]:
                 async with MirthClient(profile, defaults, password=password) as client:
@@ -160,7 +198,37 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     return pushed.as_dict()
 
-            payload = asyncio.run(_push())
+            try:
+                payload = asyncio.run(_push())
+                audit.log(
+                    tool="push_channel",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="ok" if payload.get("ok") else "error",
+                    params_summary={
+                        "channel_dir": args.channel_dir,
+                        "dry_run": False,
+                        "override": args.override,
+                        "channel_id": payload.get("channel_id"),
+                    },
+                    detail=str(payload.get("detail") or payload.get("action")),
+                    actor="cli",
+                )
+            except Exception as exc:
+                audit.log(
+                    tool="push_channel",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="error",
+                    params_summary={
+                        "channel_dir": args.channel_dir,
+                        "dry_run": False,
+                        "override": args.override,
+                    },
+                    detail=str(exc),
+                    actor="cli",
+                )
+                raise
 
         if args.json:
             print(json.dumps(payload, indent=2))

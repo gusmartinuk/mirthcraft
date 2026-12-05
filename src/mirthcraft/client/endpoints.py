@@ -21,6 +21,7 @@ class ApiPaths:
     CODE_TEMPLATES = "/api/codeTemplates"
     CODE_TEMPLATE = "/api/codeTemplates/{template_id}"
     CODE_TEMPLATE_LIBRARIES = "/api/codeTemplateLibraries"
+    CODE_TEMPLATE_LIBRARY = "/api/codeTemplateLibraries/{library_id}"
     CONFIG_MAP = "/api/server/configurationMap"
     SYSTEM_INFO = "/api/system/info"
     SYSTEM_STATS = "/api/system/stats"
@@ -48,6 +49,10 @@ def message_path(channel_id: str, message_id: str) -> str:
 
 def code_template_path(template_id: str) -> str:
     return ApiPaths.CODE_TEMPLATE.format(template_id=_q(template_id))
+
+
+def code_template_library_path(library_id: str) -> str:
+    return ApiPaths.CODE_TEMPLATE_LIBRARY.format(library_id=_q(library_id))
 
 
 def channel_deploy_path(channel_id: str) -> str:

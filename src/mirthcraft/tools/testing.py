@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,9 @@ import yaml
 from pydantic import BaseModel, Field
 
 from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.config import DEFAULT_TEST_HOSTS
 from mirthcraft.core.mllp import ack_is_accept, send_hl7_mllp
+from mirthcraft.core.paths import ensure_under, fixtures_root, resolve_readable_file
 from mirthcraft.core.redactor import Redactor
 
 
@@ -53,57 +56,100 @@ def load_scenarios(path: Path) -> list[ScenarioSpec]:
     return ScenarioFile.model_validate(raw).scenarios
 
 
+def assert_allowed_test_host(
+    host: str, allowed: Collection[str] | None = None
+) -> str:
+    normalized = host.strip().lower()
+    allow = {h.strip().lower() for h in (allowed or DEFAULT_TEST_HOSTS) if h}
+    if normalized not in allow:
+        raise PermissionError(
+            f"MLLP host {host!r} not in allowlist {sorted(allow)}. "
+            "Set profile allowed_test_hosts for lab hosts only."
+        )
+    return normalized
+
+
 def resolve_scenario_file(
     workspace: Path,
     *,
     channel_dir: str | None = None,
     scenarios_path: str | None = None,
 ) -> Path:
+    workspace = workspace.resolve()
     if scenarios_path:
-        path = Path(scenarios_path)
-        if not path.is_absolute():
-            for candidate in (
-                Path.cwd() / path,
-                workspace / path,
-                workspace / "channels" / path,
-            ):
-                if candidate.is_file():
-                    return candidate.resolve()
-        if path.is_file():
-            return path.resolve()
-        raise FileNotFoundError(f"scenarios file not found: {scenarios_path}")
+        raw = Path(scenarios_path)
+        candidates: list[Path] = []
+        if raw.is_absolute():
+            candidates.append(raw)
+        else:
+            candidates.extend(
+                [
+                    workspace / scenarios_path,
+                    workspace / "channels" / scenarios_path,
+                ]
+            )
+        for candidate in candidates:
+            try:
+                path = ensure_under(candidate, workspace, label="scenarios_path")
+            except PermissionError:
+                continue
+            if path.is_file():
+                return path
+        raise FileNotFoundError(
+            f"scenarios file not found under workspace: {scenarios_path}"
+        )
 
     if channel_dir:
-        base = Path(channel_dir)
-        if not base.is_absolute():
+        raw = Path(channel_dir)
+        if raw.is_absolute():
+            base = ensure_under(raw, workspace, label="channel_dir")
+        else:
             under = workspace / "channels" / channel_dir
-            base = under if under.is_dir() else workspace / channel_dir
-        candidate = base / "tests" / "scenarios.yaml"
+            alt = workspace / channel_dir
+            if under.is_dir():
+                base = ensure_under(under, workspace, label="channel_dir")
+            elif alt.is_dir():
+                base = ensure_under(alt, workspace, label="channel_dir")
+            else:
+                raise FileNotFoundError(
+                    f"Channel directory not found under workspace: {channel_dir}"
+                )
+        if not base.is_dir():
+            raise FileNotFoundError(f"Channel directory not found: {base}")
+        candidate = ensure_under(
+            base / "tests" / "scenarios.yaml", workspace, label="scenarios.yaml"
+        )
         if candidate.is_file():
-            return candidate.resolve()
+            return candidate
         raise FileNotFoundError(f"No scenarios.yaml under {base}")
 
     raise ValueError("Provide channel_dir or scenarios_path")
 
 
-def _load_message(spec: ScenarioSpec, scenarios_file: Path) -> bytes:
+def _load_message(spec: ScenarioSpec, scenarios_file: Path, workspace: Path) -> bytes:
     if spec.message is not None:
         return spec.message.encode("utf-8")
     if not spec.message_file:
         raise ValueError(f"Scenario {spec.name!r} needs message or message_file")
-    msg_path = Path(spec.message_file)
-    if not msg_path.is_absolute():
-        for root in (scenarios_file.parent, scenarios_file.parent.parent, Path.cwd()):
-            candidate = root / msg_path
-            if candidate.is_file():
-                return candidate.read_bytes()
-        # Also allow repo fixtures path relative to package root
-        pkg_root = Path(__file__).resolve().parents[3]
-        fixture = pkg_root / "tests" / "fixtures" / msg_path.name
-        if fixture.is_file():
-            return fixture.read_bytes()
-        raise FileNotFoundError(f"message_file not found: {spec.message_file}")
-    return msg_path.read_bytes()
+
+    # Relative message_file may live next to scenarios.yaml (still under workspace)
+    # or under repo tests/fixtures (explicit allowlist).
+    rel = Path(spec.message_file)
+    if not rel.is_absolute():
+        beside = scenarios_file.parent / rel
+        try:
+            beside_ok = ensure_under(beside, workspace, label="message_file")
+            if beside_ok.is_file():
+                return beside_ok.read_bytes()
+        except PermissionError:
+            pass
+    path = resolve_readable_file(
+        workspace,
+        spec.message_file,
+        label="message_file",
+        extra_roots=[fixtures_root()],
+    )
+    return path.read_bytes()
 
 
 async def run_test_scenario(
@@ -116,6 +162,7 @@ async def run_test_scenario(
     host: str | None = None,
     port: int | None = None,
     redactor: Redactor | None = None,
+    allowed_hosts: Collection[str] | None = None,
 ) -> ScenarioRunResult:
     path = resolve_scenario_file(
         workspace, channel_dir=channel_dir, scenarios_path=scenarios_path
@@ -135,9 +182,11 @@ async def run_test_scenario(
             detail=f"Unsupported transport {spec.transport!r} (only mllp)",
         )
 
-    effective_host = host or spec.host
+    effective_host = assert_allowed_test_host(host or spec.host, allowed_hosts)
     effective_port = port or spec.port
-    message = _load_message(spec, path)
+    if not (1 <= int(effective_port) <= 65535):
+        raise ValueError(f"Invalid MLLP port: {effective_port}")
+    message = _load_message(spec, path, workspace.resolve())
 
     stats_before: dict[str, Any] | None = None
     channel_id = spec.channel_id

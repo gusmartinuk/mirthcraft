@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.core.linter import LintReport, WorkspaceLinter
+from mirthcraft.core.paths import ensure_under
 from mirthcraft.core.xml_engine import XmlEngine, slugify
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
@@ -54,18 +55,27 @@ def resolve_channel_dir(
     channel_dir: str | None = None,
     channel_id: str | None = None,
 ) -> Path:
+    workspace = workspace.resolve()
     if channel_dir:
-        path = Path(channel_dir)
-        if not path.is_absolute():
-            candidate = workspace / channel_dir
-            if candidate.is_dir():
-                path = candidate
-            else:
-                under = workspace / "channels" / channel_dir
-                path = under if under.is_dir() else path
-        if not path.is_dir():
-            raise FileNotFoundError(f"Channel directory not found: {channel_dir}")
-        return path.resolve()
+        raw = Path(channel_dir)
+        candidates: list[Path] = []
+        if raw.is_absolute():
+            candidates.append(raw)
+        else:
+            candidates.extend(
+                [
+                    workspace / channel_dir,
+                    workspace / "channels" / channel_dir,
+                ]
+            )
+        for candidate in candidates:
+            try:
+                path = ensure_under(candidate, workspace, label="channel_dir")
+            except PermissionError:
+                continue
+            if path.is_dir():
+                return path
+        raise FileNotFoundError(f"Channel directory not found under workspace: {channel_dir}")
 
     if not channel_id:
         raise ValueError("Provide channel_dir or channel_id")
@@ -92,7 +102,7 @@ def resolve_channel_dir(
     if len(matches) > 1:
         names = ", ".join(p.name for p in matches)
         raise ValueError(f"Ambiguous channel_id={channel_id!r}: {names}")
-    return matches[0].resolve()
+    return ensure_under(matches[0], workspace, label="channel_dir")
 
 
 def channel_identity(channel_dir: Path, compiled: bytes) -> tuple[str, str]:
@@ -253,18 +263,48 @@ async def push_channel(
     )
 
 
-def _patch_template_code(xml_bytes: bytes, js_text: str) -> bytes:
+def _find_code_template(root: etree._Element, template_id: str | None) -> etree._Element:
+    if local_name(root.tag) == "codeTemplate":
+        if template_id is None:
+            return root
+        for child in root:
+            if local_name(child.tag) == "id" and (child.text or "").strip() == template_id:
+                return root
+        if template_id is None:
+            return root
+        raise ValueError(f"codeTemplate id {template_id!r} not found in document root")
+
+    matches: list[etree._Element] = []
+    for elem in root.iter():
+        if local_name(elem.tag) != "codeTemplate":
+            continue
+        if template_id is None:
+            matches.append(elem)
+            continue
+        for child in elem:
+            if local_name(child.tag) == "id" and (child.text or "").strip() == template_id:
+                return elem
+    if template_id is None and matches:
+        return matches[0]
+    raise ValueError(
+        f"codeTemplate id={template_id!r} not found in .mirth_base.xml"
+        if template_id
+        else "codeTemplate root not found in .mirth_base.xml"
+    )
+
+
+def _patch_template_code(
+    xml_bytes: bytes, js_text: str, *, template_id: str | None = None
+) -> bytes:
     root = fromstring_safe(xml_bytes)
-    template = root if local_name(root.tag) == "codeTemplate" else root.find(".//codeTemplate")
-    if template is None:
-        raise ValueError("codeTemplate root not found in .mirth_base.xml")
-    code_node = None
-    for elem in template.iter():
-        if local_name(elem.tag) in {"code", "script"}:
-            code_node = elem
+    template = _find_code_template(root, template_id)
+    code_node: etree._Element | None = None
+    # Prefer direct child <code>/<script>, then nested properties/.../code
+    for child in template:
+        if local_name(child.tag) in {"code", "script"}:
+            code_node = child
             break
     if code_node is None:
-        # Nested properties/.../code (BasicCodeTemplateProperties)
         for elem in template.iter():
             if local_name(elem.tag) != "properties":
                 continue
@@ -277,17 +317,31 @@ def _patch_template_code(xml_bytes: bytes, js_text: str) -> bytes:
     if code_node is None:
         raise ValueError("No <code> node found to patch in code template XML")
     code_node.text = js_text
-    return etree.tostring(root, encoding="utf-8", xml_declaration=True)
+    # PUT /api/codeTemplates/{id} expects a single <codeTemplate> root, not a library.
+    return etree.tostring(template, encoding="utf-8", xml_declaration=True)
 
 
 def resolve_library_dir(workspace: Path, library_slug: str) -> Path:
-    path = Path(library_slug)
-    if not path.is_absolute():
-        under = workspace / "code_templates" / library_slug
-        path = under if under.is_dir() else workspace / library_slug
-    if not path.is_dir():
-        raise FileNotFoundError(f"Code template library not found: {library_slug}")
-    return path.resolve()
+    workspace = workspace.resolve()
+    raw = Path(library_slug)
+    candidates: list[Path] = []
+    if raw.is_absolute():
+        candidates.append(raw)
+    else:
+        candidates.extend(
+            [
+                workspace / "code_templates" / library_slug,
+                workspace / library_slug,
+            ]
+        )
+    for candidate in candidates:
+        try:
+            path = ensure_under(candidate, workspace, label="library_slug")
+        except PermissionError:
+            continue
+        if path.is_dir():
+            return path
+    raise FileNotFoundError(f"Code template library not found under workspace: {library_slug}")
 
 
 async def push_code_template(
@@ -367,7 +421,11 @@ async def push_code_template(
                 f"Cannot resolve template id for slug={template_slug!r}; "
                 "set library.meta.json templates[].id"
             )
-        compiled = _patch_template_code(base_path.read_bytes(), js_path.read_text(encoding="utf-8"))
+        compiled = _patch_template_code(
+            base_path.read_bytes(),
+            js_path.read_text(encoding="utf-8"),
+            template_id=template_id,
+        )
         return await _finish_template_push(
             client,
             template_id=template_id,
@@ -399,10 +457,16 @@ async def push_code_template(
             slug = str(first.get("slug") or slugify(str(first.get("name") or "")))
             js_path = lib_dir / f"{slug}.js"
             if js_path.is_file():
-                compiled = _patch_template_code(compiled, js_path.read_text(encoding="utf-8"))
+                compiled = _patch_template_code(
+                    compiled,
+                    js_path.read_text(encoding="utf-8"),
+                    template_id=template_id,
+                )
         elif (lib_dir / "template.js").is_file():
             compiled = _patch_template_code(
-                compiled, (lib_dir / "template.js").read_text(encoding="utf-8")
+                compiled,
+                (lib_dir / "template.js").read_text(encoding="utf-8"),
+                template_id=template_id,
             )
         return await _finish_template_push(
             client,

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Awaitable
+from collections.abc import AsyncIterator, Awaitable
+from contextlib import asynccontextmanager
 from typing import Any, TypeVar
 
 from mcp.server.mcpserver import MCPServer
@@ -13,9 +14,11 @@ from mirthcraft import __version__
 from mirthcraft.client.mirth_api import MirthClient
 from mirthcraft.config import (
     Settings,
+    allowed_tools,
     is_tool_allowed,
     registered_tools_for_policy,
     resolve_active_profile,
+    resolve_runtime_password,
 )
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.redactor import Redactor
@@ -29,6 +32,20 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
     settings.workspace.mkdir(parents=True, exist_ok=True)
     settings.audit_dir.mkdir(parents=True, exist_ok=True)
 
+    shared_client: MirthClient | None = None
+    client_lock = asyncio.Lock()
+
+    @asynccontextmanager
+    async def _lifespan(_server: MCPServer[Any]) -> AsyncIterator[dict[str, Any]]:
+        nonlocal shared_client
+        try:
+            yield {}
+        finally:
+            async with client_lock:
+                if shared_client is not None:
+                    await shared_client.aclose()
+                    shared_client = None
+
     mcp = MCPServer(
         "mirthcraft",
         version=__version__,
@@ -36,23 +53,17 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             "MirthCraft MCP bridge for Mirth Connect / OIE. "
             f"Active policy={profile.policy.value}; target={profile.key}."
         ),
+        lifespan=_lifespan,
     )
     audit = AuditLogger(settings.audit_dir, enabled=defaults.audit_enabled)
     redactor = Redactor.from_yaml(settings.redaction_rules_path())
     registered = set(registered_tools_for_policy(profile.policy))
 
-    shared_client: MirthClient | None = None
-    client_lock = asyncio.Lock()
-
     async def _get_client() -> MirthClient:
         nonlocal shared_client
         async with client_lock:
             if shared_client is None:
-                # PROD must resolve only via profile password_env / password_file (no DEV bleed).
-                if profile.policy.value == "PROD":
-                    password = profile.resolve_password()
-                else:
-                    password = settings.password or profile.resolve_password()
+                password = resolve_runtime_password(settings, profile)
                 shared_client = MirthClient(profile, defaults, password=password)
             return shared_client
 
@@ -102,7 +113,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             "policy": profile.policy.value,
             "base_url": profile.base_url,
             "registered_tools": sorted(registered),
-            "policy_allowed_tools": registered_tools_for_policy(profile.policy),
+            "policy_allowed_tools": allowed_tools(profile.policy),
             "notes": profile.notes,
         }
         return json.dumps(payload, indent=2)
@@ -218,6 +229,20 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 workspace.pull_channels(client, settings.workspace, channel_ids=channel_ids),
             )
 
+    if "pull_code_templates" in registered:
+
+        @mcp.tool()
+        async def pull_code_templates(library_ids: list[str] | None = None) -> dict[str, Any]:
+            """Pull code template libraries into workspace/code_templates/."""
+            client = await _get_client()
+            return await _run(
+                "pull_code_templates",
+                {"library_ids": library_ids},
+                workspace.pull_code_templates(
+                    client, settings.workspace, library_ids=library_ids
+                ),
+            )
+
     if "validate_workspace" in registered:
 
         @mcp.tool()
@@ -308,9 +333,9 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
         async def deploy_channels(
             channel_ids: list[str],
             undeploy: bool = False,
-            dry_run: bool = False,
+            dry_run: bool = True,
         ) -> dict[str, Any]:
-            """Deploy or undeploy channels (DEV only)."""
+            """Deploy or undeploy channels (DEV only; default dry_run=true)."""
             client = await _get_client()
 
             async def _deploy() -> dict[str, Any]:
@@ -334,9 +359,9 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
         async def control_channel(
             channel_id: str,
             action: str,
-            dry_run: bool = False,
+            dry_run: bool = True,
         ) -> dict[str, Any]:
-            """Start/stop/pause/resume/halt a channel (DEV only)."""
+            """Start/stop/pause/resume/halt a channel (DEV only; default dry_run=true)."""
             client = await _get_client()
 
             async def _control() -> dict[str, Any]:
@@ -382,6 +407,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     host=host,
                     port=port,
                     redactor=redactor,
+                    allowed_hosts=profile.test_hosts(),
                 )
                 return result.as_dict()
 

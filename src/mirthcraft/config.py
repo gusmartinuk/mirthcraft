@@ -11,7 +11,9 @@ import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Tools actually registered by the Phase 1 MCP server.
+DEFAULT_TEST_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+
+# Tools registered by the MCP server for the active policy intersection.
 REGISTERED_TOOLS: frozenset[str] = frozenset(
     {
         "get_server_info",
@@ -23,6 +25,7 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "search_error_messages",
         "get_message_trace",
         "pull_channels",
+        "pull_code_templates",
         "validate_workspace",
         "push_channel",
         "push_code_template",
@@ -54,6 +57,9 @@ TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
     ),
     "get_message_trace": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "pull_channels": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
+    "pull_code_templates": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
     "validate_workspace": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "diff_channel": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "push_channel": frozenset({PolicyProfile.DEV}),
@@ -78,6 +84,9 @@ class EnvironmentProfile(BaseModel):
     policy: PolicyProfile
     enabled: bool = True
     notes: str = ""
+    allowed_test_hosts: list[str] = Field(
+        default_factory=lambda: sorted(DEFAULT_TEST_HOSTS)
+    )
 
     def resolve_password(self) -> str | None:
         # No cross-profile fallback: PROD must not read DEV password/file env vars.
@@ -87,6 +96,10 @@ class EnvironmentProfile(BaseModel):
             if path.is_file():
                 return path.read_text(encoding="utf-8").strip()
         return os.environ.get(self.password_env)
+
+    def test_hosts(self) -> frozenset[str]:
+        hosts = {h.strip().lower() for h in self.allowed_test_hosts if h and h.strip()}
+        return frozenset(hosts) if hosts else DEFAULT_TEST_HOSTS
 
 
 class AppDefaults(BaseModel):
@@ -175,6 +188,15 @@ def is_tool_allowed(tool_name: str, policy: PolicyProfile) -> bool:
     if allowed is None:
         return False
     return policy in allowed
+
+
+def resolve_runtime_password(
+    settings: Settings, profile: EnvironmentProfile
+) -> str | None:
+    """PROD never reads Settings.password (DEV bleed); other policies may."""
+    if profile.policy == PolicyProfile.PROD:
+        return profile.resolve_password()
+    return settings.password or profile.resolve_password()
 
 
 def resolve_active_profile(
