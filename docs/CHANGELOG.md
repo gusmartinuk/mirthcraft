@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:42:22Z — Composer (Cursor)
+
+- **MC-078:** Live oielab `db-mcp` wiring (`docs/lab/DB_MCP.md`) + skip-friendly `make smoke-oielab-db` (`d_channels` → map-channel-ids).
+- **Verification:** `make check` 126 passed; live smoke OK against `oielab-db`.
+
 ### 2026-12-05T17:41:53Z — Composer (Cursor)
 
 - **MC-077:** `scaffold_channel` / CLI `scaffold` clones a pulled `.mirth_base.xml` or fixture (retarget id/name only; no invented XStream).

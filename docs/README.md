@@ -14,7 +14,7 @@ All committed project records are **English**. Local operator commands may be Tu
 | [adr/](adr/) | Individual Architecture Decision Records |
 | [AI_ORCHESTRATION.md](AI_ORCHESTRATION.md) | Multi-agent operating model |
 | [agents/](agents/) | Per-agent instructions (Cursor, Antigravity, OpenHands) |
-| [lab/](lab/) | Lab integration notes (oielab, Mirth OSS, password wiring) |
+| [lab/](lab/) | Lab integration notes (oielab, Mirth OSS, password wiring, db-mcp) |
 | [STATUS.md](STATUS.md) | Current project/lab status snapshot |
 | [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md) | Pre-public GitHub publish gate |
 | [PYPI.md](PYPI.md) | PyPI Trusted Publishing setup |
@@ -51,6 +51,6 @@ Change: Initial docs index and governance rules.
 - [`../README.md`](../README.md) — project overview
 
 ---
-Updated: 2026-12-05T17:39:30Z  
+Updated: 2026-12-05T17:43:00Z  
 AI: Composer (Cursor)  
-Change: Indexed MCP.md (MC-075).
+Change: Note lab/db-mcp live wiring (MC-078).

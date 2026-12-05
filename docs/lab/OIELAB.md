@@ -55,6 +55,10 @@ OpenIntegration ships `samples/channels/oielab-hl7-adt-mllp.xml` (synthetic lab 
 
 MirthCraft `run_test_scenario` defaults to MLLP `127.0.0.1:16661` (host mapping for container port `6661`).
 
+## Postgres / db-mcp
+
+Message-store SQL stays out of process. Live wiring + skip-friendly smoke: [DB_MCP.md](DB_MCP.md) (`make smoke-oielab-db`).
+
 ## Safety
 
 - Do not run `make reset` unless Gus explicitly asks.
@@ -62,6 +66,6 @@ MirthCraft `run_test_scenario` defaults to MLLP `127.0.0.1:16661` (host mapping 
 - No real PHI.
 
 ---
-Updated: 2026-12-05T16:23:13Z  
+Updated: 2026-12-05T17:43:00Z  
 AI: Composer (Cursor)  
-Change: Note `run_test_scenario` MLLP default port 16661 for oielab.
+Change: Link DB_MCP live wiring (MC-078).

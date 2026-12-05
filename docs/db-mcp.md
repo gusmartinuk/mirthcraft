@@ -78,10 +78,11 @@ Library: `mirthcraft.tools.db_bridge.resolve_local_channel_id`.
 ## Related
 
 - SPEC § Phase 4 / non-goals
-- Backlog `MC-040`, `MC-041`
-- Lab: [lab/OIELAB.md](lab/OIELAB.md) (sibling oielab Postgres)
+- Backlog `MC-040`, `MC-041`, `MC-078`
+- Lab: [lab/OIELAB.md](lab/OIELAB.md) · live wiring [lab/DB_MCP.md](lab/DB_MCP.md)
+- Smoke: `make smoke-oielab-db` (`scripts/smoke_oielab_db.py`)
 
 ---
-Updated: 2026-12-05T16:38:36Z  
+Updated: 2026-12-05T17:43:00Z  
 AI: Composer (Cursor)  
-Change: Initial db-mcp companion contract + agent workflow.
+Change: Link live oielab db-mcp wiring (MC-078).

@@ -100,7 +100,7 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | MC-075 | P1 | done | PyPI-first Cursor/Antigravity MCP snippets (`pip install mirthcraft` + PATH/`python -m mirthcraft` + PASSWORD_FILE); keep clone/editable as alternate |
 | MC-076 | P2 | done | Global scripts workspace layout + pull/push (patch-based; preserve `.mirth_base.xml`) |
 | MC-077 | P2 | done | Channel scaffold from pulled base / fixture (still no invented XStream graphs) |
-| MC-078 | P2 | todo | Optional live `db-mcp` lab wiring notes + smoke against oielab Postgres read-only role |
+| MC-078 | P2 | done | Optional live `db-mcp` lab wiring notes + smoke against oielab Postgres read-only role |
 | MC-079 | P2 | todo | Dual-lab MCP ergonomics: document dual-server recipe polish and/or multi-profile serve mode |
 | MC-080 | P2 | todo | `prepare-prod-release` UX: `--prod-tree` alias, clearer messaging when templates skipped / trees empty |
 
@@ -117,6 +117,6 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 
 ---
-Updated: 2026-12-05T17:41:53Z  
+Updated: 2026-12-05T17:42:22Z  
 AI: Composer (Cursor)  
-Change: Closed MC-077 channel scaffold from base/fixture.
+Change: Closed MC-078 oielab db-mcp wiring + smoke.
