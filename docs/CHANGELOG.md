@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T18:35:00Z — Composer (Cursor)
+
+- **OPS-009:** Tag + GitHub Release `v0.3.0` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47554327870)).
+- **Verification:** `make check` 168 passed; `pip install mirthcraft==0.3.0` → `0.3.0`.
+
 ### 2026-12-05T18:40:00Z — Composer (Cursor)
 
 - **MC-096–MC-099:** Pre-tag audit fixes — `init` profile sanitize/`ensure_under`/atomic `0600` + `0700` secrets dir; post-init `doctor` uses written config; `format_init_text` wraps `mcpServers` + profile args; interactive TLS skip for PROD; `doctor` unwraps TLS in `ConnectError`, no CWD mkdir, file-mode only for resolved secret; `demo` uses bundled coding standards; docker/PYPI/`releases/v0.3.0.md` + verify assertions.

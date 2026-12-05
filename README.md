@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring — with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha — Phases 1–6 complete; **`mirthcraft==0.3.0`** (tag/PyPI via OPS-009 after Antigravity review)  
+**Status:** Alpha — Phases 1–6 complete; **`mirthcraft==0.3.0`** on PyPI  
 **Python:** 3.12+
 
 ## Quick start

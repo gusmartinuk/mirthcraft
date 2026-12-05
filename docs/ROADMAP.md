@@ -37,7 +37,7 @@ Make MirthCraft turnkey for healthcare integration engineers outside Python/git 
 - Interactive `mirthcraft init` + read-only `mirthcraft doctor` diagnostics (**MC-091–MC-092** done)
 - Bundled synthetic demo fixture in wheel + `mirthcraft demo` + wheel `scaffold` support (**MC-093** done)
 - Single-page `docs/QUICKSTART.md`, Cursor install deep-link, `uvx`-first docs (**MC-094** done)
-- Clean-room wheel & foreign-CWD verification (**MC-095** done) → **`v0.3.0`** release after Antigravity audit (**OPS-009**)
+- Clean-room wheel & foreign-CWD verification (**MC-095** done) → **`v0.3.0`** released (**OPS-009** done)
 
 ## Cross-cutting (all phases)
 
@@ -47,6 +47,6 @@ Make MirthCraft turnkey for healthcare integration engineers outside Python/git 
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T18:20:00Z  
+Updated: 2026-12-05T18:35:00Z  
 AI: Composer (Cursor)  
-Change: Phase 6 implementation complete; OPS-009 pending Antigravity audit.
+Change: OPS-009 complete — v0.3.0 on GitHub + PyPI.

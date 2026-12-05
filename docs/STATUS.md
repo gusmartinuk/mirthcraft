@@ -1,30 +1,25 @@
 # Project status snapshot
 
-Captured: 2026-12-05T18:40:00Z · AI: Composer (Cursor)
+Captured: 2026-12-05T18:35:00Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- Phases 1–6 implemented; package **`0.3.0`** in tree.
-- Pre-tag audit findings **MC-096–MC-099** closed.
-- **OPS-009** (tag + PyPI) awaits Gus approval (optional Antigravity re-check).
-
-## Verification
-
-- `make check` → **168** passed
-- `make verify-onboarding` → OK
+- Phases 1–6 complete; pre-tag fixes **MC-096–MC-099** closed.
+- **`v0.3.0`** live on GitHub + PyPI (**OPS-009** done).
 
 ## Links
 
-- Audit: [reviews/2026-12-05-v0.3.0-pretag-audit.md](reviews/2026-12-05-v0.3.0-pretag-audit.md)
-- Release draft: [releases/v0.3.0.md](releases/v0.3.0.md)
+- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.3.0
+- PyPI: https://pypi.org/project/mirthcraft/0.3.0/
+- Publish run: https://github.com/gusmartinuk/mirthcraft/actions/runs/47554327870
 - Quickstart: [QUICKSTART.md](QUICKSTART.md)
 
 ## Next
 
-1. Optional Antigravity spot-check of MC-096–MC-099.
-2. **Gus + OPS-009:** Tag `v0.3.0` + Trusted Publish.
+- Optional **OPS-010** (GHCR `mirthcraft-http` image) if desired.
+- New backlog only as Gus/Antigravity request.
 
 ---
-Updated: 2026-12-05T18:40:00Z  
+Updated: 2026-12-05T18:35:00Z  
 AI: Composer (Cursor)  
-Change: MC-096–MC-099 closed; ready for OPS-009 after Gus approval.
+Change: OPS-009 complete — v0.3.0 on GitHub + PyPI.

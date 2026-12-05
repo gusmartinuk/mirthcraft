@@ -148,10 +148,10 @@ Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation detai
 | OPS-006 | P2 | done | PyPI `mirthcraft==0.1.1` / `0.1.2` via Trusted Publishing ([PYPI.md](PYPI.md)) |
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 | OPS-008 | P1 | done | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
-| OPS-009 | P1 | todo | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish after MC-096–MC-099 closed + Gus approval (Antigravity re-check optional) |
+| OPS-009 | P1 | done | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish ([releases/v0.3.0.md](releases/v0.3.0.md)); MC-090–MC-099 closed |
 | OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
 
 ---
-Updated: 2026-12-05T18:40:00Z  
+Updated: 2026-12-05T18:35:00Z  
 AI: Composer (Cursor)  
-Change: Closed MC-096–MC-099 pre-tag audit fixes; OPS-009 awaits Gus approval.
+Change: OPS-009 done — v0.3.0 GitHub Release + PyPI.

@@ -1,13 +1,13 @@
 # Publishing `mirthcraft` to PyPI
 
 Package name: **`mirthcraft`** — live at https://pypi.org/project/mirthcraft/  
-Current target: **`0.3.0`** (Trusted Publishing via `publish.yml` + env `pypi`; workflow runs ruff/mypy/pytest + tag/version match). Hold tag until **OPS-009** after MC-096–MC-099 + Gus approval.
+Current release: **`0.3.0`** on PyPI (Trusted Publishing via `publish.yml` + env `pypi`; workflow runs ruff/mypy/pytest + tag/version match).
 
 ## Automated path (Trusted Publishing)
 
 Workflow: [`.github/workflows/publish.yml`](../.github/workflows/publish.yml) runs on GitHub Release `published` (OIDC, no long-lived token in the repo).
 
-Trusted Publisher is linked. Release cut (after audit GO):
+Trusted Publisher is linked. Example release cut (done for `v0.3.0`):
 
 ```bash
 git tag -a v0.3.0 -m "MirthCraft v0.3.0"
@@ -41,4 +41,4 @@ IDE MCP wiring (Cursor / Antigravity): [MCP.md](MCP.md) · [QUICKSTART.md](QUICK
 ---
 Updated: 2026-12-05T18:35:00Z  
 AI: Composer (Cursor)  
-Change: Point docs at 0.3.0 for OPS-009 (MC-099).
+Change: OPS-009 — mirthcraft==0.3.0 published.
