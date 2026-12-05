@@ -77,7 +77,15 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-051 | P2 | done | Mirth OSS lab scaffold (`labs/mirthoss`, ADR-0009) + skip-friendly `smoke_mirth_oss.py` dual-lab hook |
 | MC-052 | P2 | done | Public GitHub repo publish checklist ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
 
+## Human / ops follow-ups (not blocking agents)
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| OPS-001 | P1 | todo | Explicit human approval for first public `git push` ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
+| OPS-002 | P2 | todo | Rotate mirthoss admin password away from first-boot `admin` |
+| OPS-003 | P2 | todo | Optional: seed a synthetic channel on mirthoss for dual-lab authoring E2E |
+
 ---
-Updated: 2026-12-05T16:44:45Z  
+Updated: 2026-12-05T16:49:06Z  
 AI: Composer (Cursor)  
-Change: mirthoss live + Phase 2 oielab E2E; dual-lab smokes green.
+Change: Ops follow-ups listed; polish Makefile/README/CI while Gus rests.

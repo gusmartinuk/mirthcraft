@@ -24,6 +24,10 @@ PROD must omit write tools from list_tools, not only reject calls.
 
 Never commit `.env`, `secrets/`, passwords, or PHI. Use `.env.example` and synthetic fixtures only.
 
+## Public publish
+
+Before the first public push, complete [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md). Agents must not push publicly without explicit human approval.
+
 ## Multi-AI
 
 Follow [AI_ORCHESTRATION.md](AI_ORCHESTRATION.md). Peer reviews should add backlog items rather than undocumented chat-only feedback.

@@ -21,7 +21,6 @@ All committed project records are **English**. Local operator commands may be Tu
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and documentation standards |
 | [templates/](templates/) | Issue / session note templates |
 | [reviews/](reviews/) | Peer AI audit reports and handoff feedback |
-| [reviews/](reviews/) | Peer AI audit reports |
 | `scratch/spec1.md` (gitignored) | Historical Turkish draft; superseded by SPEC.md |
 
 ## Documentation stamp rule (mandatory)
@@ -48,6 +47,6 @@ Change: Initial docs index and governance rules.
 - [`../README.md`](../README.md) — project overview
 
 ---
-Updated: 2026-12-05T15:56:31Z  
-AI: Antigravity  
-Change: Added docs/reviews/ to document map after Phase 1 audit.
+Updated: 2026-12-05T16:49:06Z  
+AI: Composer (Cursor)  
+Change: Deduped reviews row; publish/db-mcp already indexed.

@@ -15,7 +15,7 @@ Build a production-grade MCP bridge for Mirth Connect / OIE with safe XML author
 5. Never return unredacted message payloads; never commit real PHI or secrets.
 6. Patch XML via `.mirth_base.xml` — do not synthesize Mirth XStream XML from scratch.
 7. Prefer autonomous progress; ask the human only for push/publish, destructive lab resets, or secret materialization into git.
-8. Labs are siblings (oielab now; Mirth OSS later) — no submodule required.
+8. Labs: sibling oielab + `labs/mirthoss` (no submodule).
 
 ## Read next
 
@@ -29,12 +29,12 @@ Build a production-grade MCP bridge for Mirth Connect / OIE with safe XML author
 ```bash
 source .venv/bin/activate
 pip install -e ".[dev]"
+make check
 mirthcraft info
-pytest
-ruff check src tests
+make smoke-labs    # optional live labs
 ```
 
 ---
-Updated: 2026-12-05T15:44:13Z  
+Updated: 2026-12-05T16:49:06Z  
 AI: Composer (Cursor)  
-Change: Root agent entrypoint created.
+Change: Quick commands → make check; dual labs noted.

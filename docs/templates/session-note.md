@@ -1,19 +1,24 @@
-# Session note
+# Session note — YYYY-MM-DD
 
-- UTC start:
-- UTC end:
 - AI:
-- Backlog IDs:
-
-## Goal
+- Human:
+- Goal:
 
 ## Done
 
-## Tests run
+-
 
-## Blockers / handoff
+## Verification
 
----
-Updated: YYYY-MM-DDTHH:MM:SSZ  
-AI: <AgentName>  
-Change: Session note template usage.
+```bash
+make check
+```
+
+## Blocked / needs human
+
+- Public push? (OPS-001)
+- Other:
+
+## Next
+
+-

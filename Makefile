@@ -1,4 +1,4 @@
-.PHONY: install test lint info docker-build
+.PHONY: install test lint info docker-build smoke-oielab smoke-mirthoss smoke-labs e2e-phase2 check
 
 install:
 	python3 -m venv .venv
@@ -9,11 +9,24 @@ test:
 	.venv/bin/pytest
 
 lint:
-	.venv/bin/ruff check src tests
-	.venv/bin/mypy src/mirthcraft tests
+	.venv/bin/ruff check src tests scripts
+	.venv/bin/mypy
 
 info:
 	.venv/bin/mirthcraft info
 
 docker-build:
 	docker compose build
+
+smoke-oielab:
+	.venv/bin/python scripts/smoke_oielab.py
+
+smoke-mirthoss:
+	.venv/bin/python scripts/smoke_mirth_oss.py
+
+smoke-labs: smoke-oielab smoke-mirthoss
+
+e2e-phase2:
+	.venv/bin/python scripts/e2e_phase2_oielab.py --strict
+
+check: lint test

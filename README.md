@@ -1,9 +1,9 @@
 # MirthCraft
 
-MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and (later) authoring — with environment policy gates and PHI/PII redaction.
+MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring — with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha — Phases 1–4 core complete; labs/publish checklist remaining  
+**Status:** Alpha — Phases 1–4 complete; backlog cleared; public publish optional  
 **Python:** 3.12+
 
 ## Why MirthCraft
@@ -22,16 +22,23 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-# Set MIRTHCRAFT_PASSWORD to the oielab admin password if integrating live
+# Prefer MIRTHCRAFT_PASSWORD_FILE for oielab (see docs/lab/PASSWORD_WIRING.md)
 
+make check          # ruff + mypy + pytest
 mirthcraft info
-pytest
 ```
 
 ### MCP (stdio) for IDEs
 
 ```bash
 mirthcraft serve --transport stdio
+```
+
+Streamable HTTP (loopback):
+
+```bash
+mirthcraft serve --transport http --host 127.0.0.1 --port 8080
+# or: docker compose --profile http up mirthcraft-http
 ```
 
 Point Cursor / Antigravity / OpenHands at the `mirthcraft` CLI. See [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md).
@@ -47,10 +54,13 @@ docker compose run --rm mirthcraft info --json
 
 | Lab | Role | Docs |
 | --- | --- | --- |
-| Sibling **OpenIntegration** (`oielab`) | Primary DEV target (OIE 4.7.0) | [docs/lab/OIELAB.md](docs/lab/OIELAB.md) |
-| Open-source Mirth Connect | Scaffolded second DEV target (`labs/mirthoss`) | [docs/lab/MIRTH_OSS.md](docs/lab/MIRTH_OSS.md) |
+| Sibling **OpenIntegration** (`oielab`) | Primary DEV (`dev`) — OIE 4.7.0 | [docs/lab/OIELAB.md](docs/lab/OIELAB.md) |
+| **mirthoss** (`labs/mirthoss`) | Second DEV (`mirth_oss`) — Connect 4.5.2 | [docs/lab/MIRTH_OSS.md](docs/lab/MIRTH_OSS.md) |
 
-Default DEV URL: `https://127.0.0.1:18443` (oielab HTTPS).
+```bash
+make smoke-labs                 # skip-friendly if a lab is down
+make e2e-phase2                 # oielab pull→lint→diff→dry-run→MLLP
+```
 
 ## Documentation
 
@@ -61,7 +71,8 @@ All project records live under [`docs/`](docs/README.md) and are written in **En
 | [docs/SPEC.md](docs/SPEC.md) | Normative product/technical specification |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Prioritized work items |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture Decision Records index |
-| [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md) | Multi-AI workflow (Cursor, Antigravity, OpenHands) |
+| [docs/PUBLISH_CHECKLIST.md](docs/PUBLISH_CHECKLIST.md) | Pre-public GitHub gate |
+| [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md) | Multi-AI workflow |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Release / session change log |
 
 ## Naming

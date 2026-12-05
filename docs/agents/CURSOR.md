@@ -20,12 +20,11 @@ Stamp identity: `Composer (Cursor)` or `<Model> (Cursor)`.
 
 ```bash
 source .venv/bin/activate
-pytest
-ruff check src tests
-mypy src/mirthcraft
+make check   # ruff + mypy + pytest
 ```
 
-Update BACKLOG + CHANGELOG (+ SPEC/ADR if behavior changed) with UTC stamp + AI name.
+Update BACKLOG + CHANGELOG (+ SPEC/ADR if behavior changed) with UTC stamp + AI name.  
+Do **not** public-push without Gus approval ([PUBLISH_CHECKLIST.md](../PUBLISH_CHECKLIST.md)).
 
 ## MCP launch snippet (Cursor mcp.json)
 
@@ -45,6 +44,6 @@ Update BACKLOG + CHANGELOG (+ SPEC/ADR if behavior changed) with UTC stamp + AI 
 ```
 
 ---
-Updated: 2026-12-05T15:44:13Z  
+Updated: 2026-12-05T16:49:06Z  
 AI: Composer (Cursor)  
-Change: Initial Cursor agent operating guide.
+Change: Align check commands with Makefile; note publish gate.

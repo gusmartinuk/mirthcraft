@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:49:06Z — Composer (Cursor)
+
+- Polish pass while operator away: Makefile `check`/`smoke-labs`/`e2e-phase2`; README/ARCHITECTURE/.env.example/CI aligned; `pull_channels` absolute paths; OPS-001–003 human follow-ups.
+- **Verification:** `pytest` 92 passed; dual-lab smokes OK.
+
 ### 2026-12-05T16:44:45Z — Composer (Cursor)
 
 - Brought up **mirthoss** (`nextgenhealthcare/connect:4.5.2` on `127.0.0.1:19443`); enabled `mirth_oss` profile; scoped password resolution so OIE `MIRTHCRAFT_PASSWORD` does not bleed into mirth_oss.

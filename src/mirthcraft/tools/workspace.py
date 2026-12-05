@@ -40,7 +40,7 @@ async def pull_channels(
     for channel in channels:
         channel_id = str(channel.get("id"))
         xml = await client.get_channel_xml(channel_id)
-        channel_dir = engine.decompile_channel(xml, workspace)
+        channel_dir = engine.decompile_channel(xml, workspace.resolve()).resolve()
         pulled.append(
             {
                 "id": channel_id,
