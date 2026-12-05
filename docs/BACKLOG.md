@@ -17,7 +17,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-006 | P0 | done | Topology builder (basic graph + configMap key extraction) |
 | MC-007 | P0 | done | MCPServer (mcp≥2.3) registering Phase 1 tools by policy |
 | MC-008 | P0 | done | Mirth API client + `respx` mocked HTTP tests + PROD registration test |
-| MC-009 | P1 | done | Live smoke script against sibling oielab (`scripts/smoke_oielab.py`; skips if down) |
+| MC-009 | P1 | done | Live smoke script + live pass against oielab (2026-12-05; 2 channels) |
 | MC-010 | P1 | done | Anonymized oielab channel + HL7 fixtures under `tests/fixtures/` |
 | MC-011 | P1 | done | Audit logger coverage tests |
 | MC-012 | P1 | done | CI workflow (ruff, mypy, pytest) on GitHub |
@@ -38,7 +38,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
-| MC-020 | P1 | todo | Patch-based XML compile + strict round-trip tests |
+| MC-020 | P1 | done | Patch-based XML compile + semantic script round-trip tests + `mirthcraft compile` CLI |
 | MC-021 | P1 | todo | `linter.py` + coding_standards validation gate |
 | MC-022 | P1 | todo | `push_channel` / `push_code_template` with dry-run |
 | MC-023 | P1 | todo | `deploy_channels` / `control_channel` |
@@ -69,6 +69,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:06:12Z  
+Updated: 2026-12-05T16:10:00Z  
 AI: Composer (Cursor)  
-Change: Closed MC-009–MC-012, MC-016–MC-019, MC-050 after P1 continuation pass.
+Change: Live oielab smoke OK; MC-020 compile engine done; PROD password-file isolation tightened.

@@ -34,7 +34,34 @@ def main(argv: list[str] | None = None) -> int:
     info = sub.add_parser("info", help="Show active profile and registered tools")
     info.add_argument("--json", action="store_true")
 
+    compile_cmd = sub.add_parser(
+        "compile",
+        help="Patch-compile a pulled channel directory into XML (writes channel.compiled.xml)",
+    )
+    compile_cmd.add_argument(
+        "channel_dir",
+        help="Path to workspace/channels/<slug> containing .mirth_base.xml",
+    )
+    compile_cmd.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        help="Output XML path (default: <channel_dir>/channel.compiled.xml)",
+    )
+
     args = parser.parse_args(argv)
+
+    if args.command == "compile":
+        from pathlib import Path
+
+        from mirthcraft.core.xml_engine import XmlEngine
+
+        channel_dir = Path(args.channel_dir)
+        out = Path(args.output) if args.output else channel_dir / "channel.compiled.xml"
+        xml_bytes = XmlEngine().compile_channel(channel_dir)
+        out.write_bytes(xml_bytes)
+        print(f"wrote {out} ({len(xml_bytes)} bytes)")
+        return 0
 
     if args.command == "info":
         settings, profile, _defaults = resolve_active_profile(Settings())

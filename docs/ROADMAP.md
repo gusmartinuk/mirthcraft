@@ -1,21 +1,21 @@
 # Roadmap
 
-## Phase 1 — MVP (complete pending live oielab confirmation)
+## Phase 1 — MVP (complete)
 
 Read-only discovery, diagnostics, redaction, pull, backup.
 
 **Exit criteria**
 
-- Unit tests green without a live server (`respx` / fixtures) — **met** (33 passed)
+- Unit tests green without a live server (`respx` / fixtures) — **met**
 - Policy gate test proves `PROD` omits write tools — **met**
 - `mypy --strict` on `src/mirthcraft` — **met**
-- Smoke script + password wiring documented — **met** (`scripts/smoke_oielab.py`); run live when oielab is up
+- Live oielab smoke — **met** (2026-12-05)
 - Docs + backlog kept current after each work unit — **met**
 - Antigravity P0/P1 review items `MC-013`–`MC-019` — **met**
 
-## Phase 2 — Authoring + validation + tests
+## Phase 2 — Authoring + validation + tests (active)
 
-Patch compile, linter gate, push/deploy/control, synthetic test runner on `DEV`/`TEST`.
+Patch compile (**MC-020 done**), linter gate, push/deploy/control, synthetic test runner on `DEV`/`TEST`.
 
 ## Phase 3 — Release prep + HTTP packaging
 
@@ -33,6 +33,6 @@ Out-of-process read-only `db-mcp` workflows (Mirth message tables + EXPLAIN).
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T16:06:12Z  
+Updated: 2026-12-05T16:10:00Z  
 AI: Composer (Cursor)  
-Change: Marked Phase 1 exit criteria met pending optional live oielab smoke.
+Change: Phase 1 closed after live smoke; Phase 2 active (MC-020 done).

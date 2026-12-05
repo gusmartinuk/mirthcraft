@@ -35,6 +35,7 @@ profiles:
     base_url: https://mirth.example.invalid
     username: readonly
     password_env: MIRTHCRAFT_PROD_PASSWORD
+    password_file_env: MIRTHCRAFT_PROD_PASSWORD_FILE
     verify_ssl: true
     ca_bundle_path: null
     policy: PROD

@@ -23,12 +23,15 @@ def test_env_target_conflict_fails(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_prod_password_does_not_fall_back_to_dev(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "dev-secret")
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD_FILE", "/tmp/dev-password")
     monkeypatch.delenv("MIRTHCRAFT_PROD_PASSWORD", raising=False)
+    monkeypatch.delenv("MIRTHCRAFT_PROD_PASSWORD_FILE", raising=False)
     profile = EnvironmentProfile(
         key="prod",
         display_name="prod",
         base_url="https://example.invalid",
         password_env="MIRTHCRAFT_PROD_PASSWORD",
+        password_file_env="MIRTHCRAFT_PROD_PASSWORD_FILE",
         policy=PolicyProfile.PROD,
     )
     assert profile.resolve_password() is None

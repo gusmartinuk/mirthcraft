@@ -74,21 +74,13 @@ class EnvironmentProfile(BaseModel):
     notes: str = ""
 
     def resolve_password(self) -> str | None:
-        file_env = os.environ.get(self.password_file_env) or os.environ.get(
-            "MIRTHCRAFT_PASSWORD_FILE"
-        )
+        # No cross-profile fallback: PROD must not read DEV password/file env vars.
+        file_env = os.environ.get(self.password_file_env)
         if file_env:
             path = Path(file_env)
             if path.is_file():
                 return path.read_text(encoding="utf-8").strip()
-        direct = os.environ.get(self.password_env)
-        if direct:
-            return direct
-        # Only fall back to MIRTHCRAFT_PASSWORD when this profile uses that env name.
-        # PROD (MIRTHCRAFT_PROD_PASSWORD) must not inherit DEV credentials.
-        if self.password_env == "MIRTHCRAFT_PASSWORD":
-            return os.environ.get("MIRTHCRAFT_PASSWORD")
-        return None
+        return os.environ.get(self.password_env)
 
 
 class AppDefaults(BaseModel):

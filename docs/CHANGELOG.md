@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:10:00Z — Composer (Cursor)
+
+- Started sibling oielab; live smoke passed (`channels=2`, redacted error search OK).
+- **MC-020:** Patch-based `compile_channel` (channel scripts + per-step JS), semantic round-trip tests, `mirthcraft compile` CLI.
+- Tightened PROD credential isolation (no DEV `PASSWORD_FILE` bleed); prod uses `MIRTHCRAFT_PROD_PASSWORD_FILE`.
+- **Verification:** `pytest` 38 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:06:12Z — Composer (Cursor)
 
 - **MC-016:** Per-step decompile (`steps.json` + `NN_*.js|json`), richer `connector.json`, topology external endpoints / `sourceConnector`.
@@ -48,6 +55,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:06:12Z  
+Updated: 2026-12-05T16:10:00Z  
 AI: Composer (Cursor)  
-Change: Closed remaining Phase 1 P1 items MC-009–012, MC-016–019, MC-050.
+Change: Live oielab smoke + MC-020 patch compile.

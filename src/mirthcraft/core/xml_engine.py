@@ -125,6 +125,7 @@ class XmlEngine:
             "group_id": group_id,
             "source": source_meta,
             "destinations": destinations_meta,
+            "format_version": 2,
         }
         (channel_dir / "channel.meta.json").write_text(
             json.dumps(meta, indent=2, sort_keys=True) + "\n",
@@ -139,18 +140,123 @@ class XmlEngine:
             )
         return channel_dir
 
-    def compile_channel(self, channel_dir: Path) -> str:
-        """Phase 2: patch scripts back into .mirth_base.xml. Stub raises until implemented."""
-        raise NotImplementedError(
-            "Patch-based compile lands in Phase 2. See docs/BACKLOG.md MC-020."
-        )
+    def compile_channel(self, channel_dir: Path) -> bytes:
+        """Patch workspace JS/JSON step files back into `.mirth_base.xml` and return XML bytes."""
+        base_path = channel_dir / ".mirth_base.xml"
+        if not base_path.is_file():
+            raise FileNotFoundError(f"Missing patch base: {base_path}")
+        raw = base_path.read_bytes()
+        root = fromstring_safe(raw)
+        channel = root if _local(root.tag) == "channel" else root.find(".//channel")
+        if channel is None:
+            raise ValueError("Channel XML root <channel> not found in .mirth_base.xml")
+
+        scripts_dir = channel_dir / "scripts"
+        self._patch_channel_scripts(channel, scripts_dir)
+
+        source = _find_child(channel, "sourceConnector")
+        if source is not None:
+            self._patch_connector_sections(source, scripts_dir, prefix="source")
+
+        meta_path = channel_dir / "channel.meta.json"
+        destinations_meta: list[dict[str, Any]] = []
+        if meta_path.is_file():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            destinations_meta = list(meta.get("destinations") or [])
+
+        destination_connectors = _find_child(channel, "destinationConnectors")
+        if destination_connectors is not None:
+            dest_nodes = _findall_children(destination_connectors, "connector")
+            for index, dest in enumerate(dest_nodes):
+                if index < len(destinations_meta):
+                    slug = str(
+                        destinations_meta[index].get("slug")
+                        or f"{index + 1:02d}_destination"
+                    )
+                else:
+                    dest_name = _text(_find_child(dest, "name")) or f"destination_{index + 1}"
+                    slug = f"{index + 1:02d}_{slugify(dest_name)}"
+                dest_path = scripts_dir / "destinations" / slug
+                if dest_path.is_dir():
+                    self._patch_connector_sections(dest, dest_path, prefix="")
+
+        out_root = root if _local(root.tag) == "channel" else channel
+        return etree.tostring(out_root, encoding="utf-8", xml_declaration=True)
 
     def roundtrip_identical(self, xml_text: str | bytes, tmp_root: Path) -> bool:
-        """Pull then verify `.mirth_base.xml` bytes equal the input (not compile round-trip)."""
+        """Pull then verify `.mirth_base.xml` bytes equal the input (storage fidelity)."""
         raw = xml_text.encode("utf-8") if isinstance(xml_text, str) else xml_text
         channel_dir = self.decompile_channel(raw, tmp_root)
         stored = (channel_dir / ".mirth_base.xml").read_bytes()
         return stored == raw
+
+    def roundtrip_scripts_identical(self, xml_text: str | bytes, tmp_root: Path) -> bool:
+        """Decompile → compile (no edits) → compare extracted editable scripts."""
+        raw = xml_text.encode("utf-8") if isinstance(xml_text, str) else xml_text
+        channel_dir = self.decompile_channel(raw, tmp_root / "a")
+        before = collect_editable_scripts(channel_dir)
+        compiled = self.compile_channel(channel_dir)
+        channel_dir_b = self.decompile_channel(compiled, tmp_root / "b")
+        after = collect_editable_scripts(channel_dir_b)
+        return before == after
+
+    def _patch_channel_scripts(self, channel: etree._Element, scripts_dir: Path) -> None:
+        for filename, tags in SCRIPT_TAGS.items():
+            path = scripts_dir / filename
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            node = None
+            for tag in tags:
+                node = _find_child(channel, tag)
+                if node is not None:
+                    break
+            if node is None:
+                continue
+            node.text = text if text else None
+
+    def _patch_connector_sections(
+        self,
+        connector: etree._Element,
+        out_dir: Path,
+        *,
+        prefix: str,
+    ) -> None:
+        mapping = (
+            ("filter", "filter"),
+            ("transformer", "transformer"),
+            ("responseTransformer", "response_transformer"),
+        )
+        for section, dirname in mapping:
+            section_dir = out_dir / f"{prefix}_{dirname}" if prefix else out_dir / dirname
+            steps_path = section_dir / "steps.json"
+            if not steps_path.is_file():
+                continue
+            manifest = json.loads(steps_path.read_text(encoding="utf-8"))
+            step_nodes = self._section_step_nodes(connector, section)
+            for step in manifest.get("steps") or []:
+                if step.get("kind") != "javascript":
+                    continue
+                file_name = step.get("file")
+                if not file_name:
+                    continue
+                file_path = section_dir / str(file_name)
+                if not file_path.is_file():
+                    continue
+                new_script = file_path.read_text(encoding="utf-8")
+                if "element_index" in step:
+                    element_index = int(step["element_index"])
+                else:
+                    element_index = int(step.get("index", 1)) - 1
+                if element_index < 0 or element_index >= len(step_nodes):
+                    continue
+                child = step_nodes[element_index]
+                script_node = _find_child(child, "script")
+                if script_node is None:
+                    script_node = _find_child(child, "code")
+                if script_node is None:
+                    continue
+                script_node.text = new_script if new_script else None
 
     def _extract_connector(
         self,
@@ -231,6 +337,7 @@ class XmlEngine:
             step_slug = slugify(str(step.get("name") or f"step-{index}"))
             entry: dict[str, Any] = {
                 "index": index,
+                "element_index": step.get("element_index", index - 1),
                 "name": step.get("name"),
                 "type": step.get("type"),
                 "enabled": step.get("enabled"),
@@ -258,24 +365,28 @@ class XmlEngine:
         (out_dir / combined_name).write_text("\n\n".join(combined_parts), encoding="utf-8")
         return manifest
 
-    def _extract_steps(self, connector: etree._Element, section: str) -> list[dict[str, Any]]:
+    def _section_step_nodes(
+        self, connector: etree._Element, section: str
+    ) -> list[etree._Element]:
         section_node = _find_child(connector, section)
         if section_node is None:
             return []
         elements = _find_child(section_node, "elements")
         if elements is None:
-            # Some exports put steps directly under section
             elements = section_node
+        skip = {
+            "inboundDataType",
+            "outboundDataType",
+            "inboundProperties",
+            "outboundProperties",
+        }
+        return [child for child in list(elements) if _local(child.tag) not in skip]
+
+    def _extract_steps(self, connector: etree._Element, section: str) -> list[dict[str, Any]]:
+        step_nodes = self._section_step_nodes(connector, section)
         steps: list[dict[str, Any]] = []
-        for child in list(elements):
+        for element_index, child in enumerate(step_nodes):
             tag = _local(child.tag)
-            if tag in {
-                "inboundDataType",
-                "outboundDataType",
-                "inboundProperties",
-                "outboundProperties",
-            }:
-                continue
             name = _text(_find_child(child, "name")) or tag
             enabled = _text(_find_child(child, "enabled")) or "true"
             script_node = _find_child(child, "script")
@@ -289,15 +400,16 @@ class XmlEngine:
                         "enabled": enabled,
                         "kind": "javascript",
                         "script": script_node.text,
+                        "element_index": element_index,
                     }
                 )
             else:
-                # Non-JS step (Mapper, RuleBuilder, etc.) — keep a compact JSON snapshot
                 snapshot = {
                     "name": name,
                     "type": tag,
                     "enabled": enabled,
                     "kind": "structured",
+                    "element_index": element_index,
                     "fields": {
                         _local(grandchild.tag): (grandchild.text or "")
                         for grandchild in list(child)
@@ -306,20 +418,44 @@ class XmlEngine:
                     },
                 }
                 steps.append(snapshot)
-        # Fallback: any nested script/code if no element children found
-        if not steps:
-            scripts = []
-            for elem in section_node.iter():
-                if _local(elem.tag) in {"script", "code"} and elem.text:
-                    scripts.append(elem.text)
-            for index, script in enumerate(scripts, start=1):
-                steps.append(
-                    {
-                        "name": f"script_{index}",
-                        "type": "script",
-                        "enabled": "true",
-                        "kind": "javascript",
-                        "script": script,
-                    }
-                )
+        if steps:
+            return steps
+        # Fallback: nested script/code when elements list is empty/non-standard
+        section_node = _find_child(connector, section)
+        if section_node is None:
+            return []
+        scripts: list[str] = []
+        for elem in section_node.iter():
+            if _local(elem.tag) in {"script", "code"} and elem.text:
+                scripts.append(elem.text)
+        for index, script in enumerate(scripts, start=1):
+            steps.append(
+                {
+                    "name": f"script_{index}",
+                    "type": "script",
+                    "enabled": "true",
+                    "kind": "javascript",
+                    "script": script,
+                    "element_index": index - 1,
+                }
+            )
         return steps
+
+
+def collect_editable_scripts(channel_dir: Path) -> dict[str, str]:
+    """Collect channel-level and per-step JS contents for semantic comparisons."""
+    result: dict[str, str] = {}
+    scripts_dir = channel_dir / "scripts"
+    for name in ("deploy.js", "undeploy.js", "preprocessor.js", "postprocessor.js"):
+        path = scripts_dir / name
+        if path.is_file():
+            result[name] = path.read_text(encoding="utf-8")
+    for steps_json in scripts_dir.rglob("steps.json"):
+        manifest = json.loads(steps_json.read_text(encoding="utf-8"))
+        for step in manifest.get("steps") or []:
+            if step.get("kind") != "javascript" or not step.get("file"):
+                continue
+            file_path = steps_json.parent / str(step["file"])
+            key = str(file_path.relative_to(channel_dir))
+            result[key] = file_path.read_text(encoding="utf-8") if file_path.is_file() else ""
+    return result
