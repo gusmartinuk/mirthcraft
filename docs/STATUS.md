@@ -1,6 +1,6 @@
 # Project status snapshot
 
-Captured: 2026-12-05T16:50:58Z · AI: Composer (Cursor)
+Captured: 2026-12-05T16:56:23Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
@@ -15,15 +15,18 @@ Captured: 2026-12-05T16:50:58Z · AI: Composer (Cursor)
 | oielab | Up | Phase 2 E2E (`make e2e-phase2`) passed (MLLP ACK) |
 | mirthoss | Up | Seeded `mirthoss-sample-adt`; `make e2e-mirthoss` passed |
 
-## Ops
+## Ops / release
 
 | ID | Status | Item |
 | --- | --- | --- |
 | OPS-001 | done | Public repo `https://github.com/gusmartinuk/mirthcraft` |
 | OPS-002 | done | mirthoss test password remains `admin` (gitignored file) |
 | OPS-003 | done | Synthetic sample channel seeded |
+| REL-001 | done | GitHub Release `v0.1.0` |
+| REL-002 | pending | PyPI Trusted Publisher one-time link (see [PYPI.md](PYPI.md)) — needs PyPI login |
+| LAB-MLLP | done | mirthoss ADT MLLP on `:17661` (`make e2e-mirthoss-mllp`) |
 
-Further pushes: allowed once remote exists; still avoid force-push to main.
+Further pushes: avoid force-push to main.
 
 ## Useful commands
 
@@ -35,6 +38,6 @@ make e2e-mirthoss
 ```
 
 ---
-Updated: 2026-12-05T16:50:58Z  
+Updated: 2026-12-05T16:56:23Z  
 AI: Composer (Cursor)  
-Change: Public repo live; OPS follow-ups cleared.
+Change: v0.1.0 + mirthoss MLLP; PyPI awaits Trusted Publisher login.

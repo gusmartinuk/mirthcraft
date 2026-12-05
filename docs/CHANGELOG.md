@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:56:23Z — Composer (Cursor)
+
+- **v0.1.0 release prep:** GitHub Release notes (`docs/releases/v0.1.0.md`), PyPI Trusted Publishing workflow + `docs/PYPI.md`.
+- **mirthoss MLLP:** fixture `mirthoss-hl7-adt-mllp.xml`, `make e2e-mirthoss-mllp` (deploy + synthetic ADT ACK AA on `:17661`).
+- **Cursor MCP snippets:** public clone URL + oielab / mirth_oss password-file examples.
+- **Verification:** `pytest` 92 passed; mirthoss MLLP E2E OK.
+
 ### 2026-12-05T16:51:50Z — Composer (Cursor)
 
 - Public repo follow-up: Dependabot (pip + Actions), bug/PR templates; publish checklist marked complete.

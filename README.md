@@ -18,9 +18,16 @@ This is not a 1:1 REST wrapper. Design principles:
 ## Quick start
 
 ```bash
+# Clone
+git clone https://github.com/gusmartinuk/mirthcraft.git
+cd mirthcraft
+
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+# Or released tag: pip install "git+https://github.com/gusmartinuk/mirthcraft.git@v0.1.0"
+# PyPI: pip install mirthcraft==0.1.0  (after Trusted Publisher is linked — docs/PYPI.md)
+
 cp .env.example .env
 # Prefer MIRTHCRAFT_PASSWORD_FILE for oielab (see docs/lab/PASSWORD_WIRING.md)
 

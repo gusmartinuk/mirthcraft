@@ -17,6 +17,8 @@ All committed project records are **English**. Local operator commands may be Tu
 | [lab/](lab/) | Lab integration notes (oielab, Mirth OSS, password wiring) |
 | [STATUS.md](STATUS.md) | Current project/lab status snapshot |
 | [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md) | Pre-public GitHub publish gate |
+| [PYPI.md](PYPI.md) | PyPI Trusted Publishing setup |
+| [releases/](releases/) | GitHub Release note drafts |
 | [db-mcp.md](db-mcp.md) | Out-of-process DB companion contract |
 | [CHANGELOG.md](CHANGELOG.md) | Chronological changes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and documentation standards |

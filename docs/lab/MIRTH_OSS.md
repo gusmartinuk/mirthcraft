@@ -60,9 +60,11 @@ TLS is self-signed; profile uses `verify_ssl: false` for the lab only.
 | oielab | `scripts/smoke_oielab.py` | Exit 0 `SKIP` if unreachable |
 | mirthoss | `scripts/smoke_mirth_oss.py` | Exit 0 `SKIP` if unreachable / profile disabled |
 | mirthoss seed | `scripts/seed_mirthoss.py` | Idempotent synthetic channel (`mirthoss-sample-adt`) |
+| mirthoss MLLP | `scripts/seed_mirthoss_mllp.py` + `e2e_mirthoss_mllp.py` | ADT listener on host `17661` (container `6661`) |
 
 ```bash
 make seed-mirthoss
+make e2e-mirthoss-mllp   # deploy MLLP channel + send synthetic ADT, expect AA
 make smoke-labs
 ```
 

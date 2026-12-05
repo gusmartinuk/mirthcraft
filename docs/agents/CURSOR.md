@@ -28,22 +28,45 @@ Do **not** public-push without Gus approval ([PUBLISH_CHECKLIST.md](../PUBLISH_C
 
 ## MCP launch snippet (Cursor mcp.json)
 
+Clone: `git clone https://github.com/gusmartinuk/mirthcraft.git` then `pip install -e ".[dev]"`.
+
+### oielab (default DEV)
+
 ```json
 {
   "mcpServers": {
     "mirthcraft": {
-      "command": "/absolute/path/to/MirthCraft/.venv/bin/mirthcraft",
+      "command": "/absolute/path/to/mirthcraft/.venv/bin/mirthcraft",
       "args": ["serve", "--transport", "stdio"],
       "env": {
         "MIRTHCRAFT_TARGET": "dev",
-        "MIRTHCRAFT_PASSWORD": ""
+        "MIRTHCRAFT_PASSWORD_FILE": "/absolute/path/to/OpenIntegration/secrets/admin_password"
       }
     }
   }
 }
 ```
 
+### mirthoss (second lab)
+
+```json
+{
+  "mcpServers": {
+    "mirthcraft-mirthoss": {
+      "command": "/absolute/path/to/mirthcraft/.venv/bin/mirthcraft",
+      "args": ["serve", "--transport", "stdio"],
+      "env": {
+        "MIRTHCRAFT_TARGET": "mirth_oss",
+        "MIRTHCRAFT_MIRTH_PASSWORD_FILE": "/absolute/path/to/mirthcraft/labs/mirthoss/secrets/admin_password"
+      }
+    }
+  }
+}
+```
+
+Prefer `PASSWORD_FILE` over inline passwords. See [lab/MIRTH_OSS.md](../lab/MIRTH_OSS.md).
+
 ---
-Updated: 2026-12-05T16:49:06Z  
+Updated: 2026-12-05T16:56:00Z  
 AI: Composer (Cursor)  
-Change: Align check commands with Makefile; note publish gate.
+Change: Public clone URL + oielab/mirthoss MCP snippets.
