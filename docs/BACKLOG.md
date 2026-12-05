@@ -86,10 +86,10 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | OPS-003 | P2 | done | Seed synthetic `mirthoss-sample-adt` via `scripts/seed_mirthoss.py` / `make seed-mirthoss` |
 | OPS-004 | P2 | done | mirthoss realistic MLLP ADT channel + `make e2e-mirthoss-mllp` |
 | OPS-005 | P2 | done | GitHub Release `v0.1.0` (+ patch `v0.1.1` bundled config) |
-| OPS-006 | P2 | blocked | PyPI publish — Trusted Publisher needs one-time PyPI account login ([PYPI.md](PYPI.md)) |
+| OPS-006 | P2 | done | PyPI `mirthcraft==0.1.1` via Trusted Publishing ([PYPI.md](PYPI.md)) |
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 
 ---
-Updated: 2026-12-05T16:57:35Z  
+Updated: 2026-12-05T17:06:53Z  
 AI: Composer (Cursor)  
-Change: v0.1.1 bundled config; PyPI still blocked on login.
+Change: OPS-006 closed — mirthcraft 0.1.1 on PyPI.

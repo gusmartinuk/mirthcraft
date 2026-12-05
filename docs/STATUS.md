@@ -1,6 +1,6 @@
 # Project status snapshot
 
-Captured: 2026-12-05T16:57:35Z · AI: Composer (Cursor)
+Captured: 2026-12-05T17:06:53Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
@@ -24,7 +24,7 @@ Captured: 2026-12-05T16:57:35Z · AI: Composer (Cursor)
 | OPS-003 | done | Synthetic sample channel seeded |
 | REL-001 | done | GitHub Release `v0.1.0` |
 | REL-001b | done | GitHub Release `v0.1.1` (bundled YAML defaults in wheel) |
-| REL-002 | blocked | PyPI Trusted Publisher one-time link (see [PYPI.md](PYPI.md)) — needs PyPI login |
+| REL-002 | done | PyPI `https://pypi.org/project/mirthcraft/` (`0.1.1`) |
 | LAB-MLLP | done | mirthoss ADT MLLP on `:17661` (`make e2e-mirthoss-mllp`) |
 
 Further pushes: avoid force-push to main.
@@ -40,6 +40,6 @@ make e2e-mirthoss-mllp
 ```
 
 ---
-Updated: 2026-12-05T16:57:35Z  
+Updated: 2026-12-05T17:06:53Z  
 AI: Composer (Cursor)  
-Change: v0.1.1 bundled config; PyPI still awaits Trusted Publisher.
+Change: OPS-006 / REL-002 closed — mirthcraft on PyPI.

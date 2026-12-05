@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:06:53Z — Composer (Cursor)
+
+- **OPS-006:** `mirthcraft==0.1.1` published to PyPI via Trusted Publishing ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47545840660)).
+- **Verification:** `pip install mirthcraft==0.1.1` → `mirthcraft info` OK.
+
 ### 2026-12-05T16:57:35Z — Composer (Cursor)
 
 - **v0.1.1:** Ship default YAML under `mirthcraft/data/` so installed wheels resolve `mirthcraft info` without a checkout.
