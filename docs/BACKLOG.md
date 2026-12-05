@@ -60,7 +60,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | --- | --- | --- | --- |
 | MC-030 | P2 | done | `prepare_prod_release` offline DEV↔PROD tree compare (MCP + CLI; reuse script diff primitives) |
 | MC-031 | P2 | done | MCP prompts (`full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review`) |
-| MC-032 | P2 | todo | Streamable HTTP transport + Compose publish port |
+| MC-032 | P2 | done | Streamable HTTP transport (`serve --transport http`) + Compose `http` profile port `127.0.0.1:18090` |
 
 ## Phase 4 — DB companion
 
@@ -78,6 +78,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:37:20Z  
+Updated: 2026-12-05T16:37:46Z  
 AI: Composer (Cursor)  
-Change: MC-031 MCP workflow prompts registered.
+Change: MC-032 streamable-http + Compose http profile; Phase 3 complete.

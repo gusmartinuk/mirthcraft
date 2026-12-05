@@ -27,12 +27,26 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="Start the MCP server")
     serve.add_argument(
         "--transport",
-        choices=("stdio", "http"),
+        choices=("stdio", "http", "streamable-http"),
         default="stdio",
-        help="MCP transport (http reserved for Phase 3)",
+        help="MCP transport (`http` is an alias for streamable-http)",
     )
-    serve.add_argument("--host", default="127.0.0.1")
-    serve.add_argument("--port", type=int, default=8080)
+    serve.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host for streamable-http (default 127.0.0.1)",
+    )
+    serve.add_argument(
+        "--port",
+        type=int,
+        default=8080,
+        help="Bind port for streamable-http (default 8080)",
+    )
+    serve.add_argument(
+        "--path",
+        default="/mcp",
+        help="URL path for streamable-http (default /mcp)",
+    )
 
     info = sub.add_parser("info", help="Show active profile and registered tools")
     info.add_argument("--json", action="store_true")
@@ -404,13 +418,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "serve":
-        if args.transport == "http":
-            print(
-                "HTTP/streamable transport packaging lands in Phase 3. Use --transport stdio.",
-                file=sys.stderr,
+        transport = args.transport
+        if transport == "http":
+            transport = "streamable-http"
+        if transport == "streamable-http":
+            create_mcp_server().run(
+                transport="streamable-http",
+                host=args.host,
+                port=args.port,
+                streamable_http_path=args.path,
             )
-            return 2
-        create_mcp_server().run(transport="stdio")
+        else:
+            create_mcp_server().run(transport="stdio")
         return 0
 
     return 1

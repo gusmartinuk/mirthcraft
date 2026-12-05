@@ -13,13 +13,13 @@ Read-only discovery, diagnostics, redaction, pull, backup.
 - Docs + backlog kept current after each work unit — **met**
 - Antigravity P0/P1 review items `MC-013`–`MC-019` — **met**
 
-## Phase 2 — Authoring + validation + tests (active)
+## Phase 2 — Authoring + validation + tests (complete)
 
-Phase 2 authoring + validation + lifecycle + synthetic MLLP tests (**MC-020–024**) done; `MC-025` tree-sitter optional.
+Phase 2 authoring + validation + lifecycle + synthetic MLLP tests (**MC-020–024**) done; peer-review **MC-026–029** closed; `MC-025` tree-sitter deferred post–Phase 3.
 
-## Phase 3 — Release prep + HTTP packaging
+## Phase 3 — Release prep + HTTP packaging (complete)
 
-`prepare_prod_release`, MCP prompts, FastAPI/streamable-http Docker image.
+`prepare_prod_release`, MCP prompts, streamable-http CLI + Compose `http` profile (**MC-030–032**).
 
 ## Phase 4 — DB performance companion
 
@@ -33,6 +33,6 @@ Out-of-process read-only `db-mcp` workflows (Mirth message tables + EXPLAIN).
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T16:23:13Z  
+Updated: 2026-12-05T16:37:46Z  
 AI: Composer (Cursor)  
-Change: Phase 2 core (MC-020–024) complete.
+Change: Phase 3 (MC-030–032) complete; Phase 4 next.

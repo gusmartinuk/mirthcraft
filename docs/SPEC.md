@@ -79,7 +79,7 @@ Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profi
 
 - DEV + PROD: `prepare_prod_release` (offline compare of active workspace to a PROD `pull_channels` tree or `export_backup` directory; no second live Mirth session).
 - MCP prompts (all profiles): `full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review`.
-- Streamable HTTP / FastAPI Docker packaging.
+- Streamable HTTP: `mirthcraft serve --transport http --host 127.0.0.1 --port 8080` (alias for MCP `streamable-http`, path `/mcp`). Compose profile `http` publishes `127.0.0.1:18090→8080` via `mirthcraft-http`.
 
 ### Phase 4
 
@@ -149,6 +149,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T16:37:20Z  
+Updated: 2026-12-05T16:37:46Z  
 AI: Composer (Cursor)  
-Change: Phase 3 MCP workflow prompts documented.
+Change: Phase 3 streamable-http transport + Compose http profile.
