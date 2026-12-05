@@ -22,6 +22,7 @@ from mirthcraft.config import (
 )
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.redactor import Redactor
+from mirthcraft.prompts import register_prompts
 from mirthcraft.tools import (
     authoring,
     diagnostics,
@@ -112,6 +113,8 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 detail=str(redactor.scrub_for_audit(str(exc))),
             )
             raise
+
+    register_prompts(mcp)
 
     @mcp.resource("mirthcraft://env/active-profile")
     def active_profile_resource() -> str:

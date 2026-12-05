@@ -59,7 +59,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
 | MC-030 | P2 | done | `prepare_prod_release` offline DEV↔PROD tree compare (MCP + CLI; reuse script diff primitives) |
-| MC-031 | P2 | todo | MCP prompts (`full_flow_code_review`, etc.) |
+| MC-031 | P2 | done | MCP prompts (`full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review`) |
 | MC-032 | P2 | todo | Streamable HTTP transport + Compose publish port |
 
 ## Phase 4 — DB companion
@@ -78,6 +78,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:36:47Z  
+Updated: 2026-12-05T16:37:20Z  
 AI: Composer (Cursor)  
-Change: MC-030 prepare_prod_release offline release diff.
+Change: MC-031 MCP workflow prompts registered.

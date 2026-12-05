@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:37:20Z — Composer (Cursor)
+
+- **MC-031:** MCP prompts — `full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review` (all profiles).
+- **Verification:** `pytest` 81 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:36:47Z — Composer (Cursor)
 
 - **MC-030:** `prepare_prod_release` offline DEV↔PROD compare (pull tree or `export_backup` XML); MCP (DEV/PROD) + `mirthcraft prepare-prod-release`; reuses script-diff primitives; no second live Mirth session.
