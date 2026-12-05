@@ -1,0 +1,40 @@
+# AGENTS.md — MirthCraft
+
+Entry point for **Cursor**, **Antigravity**, and **OpenHands**.
+
+## Mission
+
+Build a production-grade MCP bridge for Mirth Connect / OIE with safe XML authoring, PHI redaction, and environment policy gates. Public-repo standards. English records.
+
+## Non-negotiables
+
+1. **English** for all committed docs, commits, PRs, backlog, ADRs.
+2. After every completed work unit: update docs + backlog + CHANGELOG with **UTC ISO-8601** and **acting AI name**.
+3. Run **pytest** before claiming done; fix failures you caused.
+4. **PROD** must not register write/deploy/test-inject tools (`tests/test_policy_gate.py`).
+5. Never return unredacted message payloads; never commit real PHI or secrets.
+6. Patch XML via `.mirth_base.xml` — do not synthesize Mirth XStream XML from scratch.
+7. Prefer autonomous progress; ask the human only for push/publish, destructive lab resets, or secret materialization into git.
+8. Labs are siblings (oielab now; Mirth OSS later) — no submodule required.
+
+## Read next
+
+1. [docs/SPEC.md](docs/SPEC.md)
+2. [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md)
+3. [docs/BACKLOG.md](docs/BACKLOG.md)
+4. Agent-specific: [docs/agents/CURSOR.md](docs/agents/CURSOR.md) · [docs/agents/ANTIGRAVITY.md](docs/agents/ANTIGRAVITY.md) · [docs/agents/OPENHANDS.md](docs/agents/OPENHANDS.md)
+
+## Quick commands
+
+```bash
+source .venv/bin/activate
+pip install -e ".[dev]"
+mirthcraft info
+pytest
+ruff check src tests
+```
+
+---
+Updated: 2026-12-05T15:44:13Z  
+AI: Composer (Cursor)  
+Change: Root agent entrypoint created.

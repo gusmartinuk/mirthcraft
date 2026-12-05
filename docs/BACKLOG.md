@@ -1,0 +1,74 @@
+# Backlog
+
+Status legend: `todo` | `doing` | `done` | `blocked`  
+Priority: `P0` (now) · `P1` (next) · `P2` (later)
+
+Agents must update this file when starting/finishing an item, with stamp in [CHANGELOG.md](CHANGELOG.md).
+
+## Phase 1 — MVP
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-001 | P0 | done | Repo scaffold: license, pyproject, venv, Docker stub, gitignore |
+| MC-002 | P0 | done | English governance docs (SPEC, ADR, backlog, orchestration, agent guides) |
+| MC-003 | P0 | done | Config + policy gate (`DEV`/`TEST`/`PROD`) with unit tests |
+| MC-004 | P0 | done | PHI/PII redactor (HL7 + JSON/XML) with unit tests |
+| MC-005 | P0 | done | XML decompile / pull workspace layout + base XML preservation test |
+| MC-006 | P0 | done | Topology builder (basic graph + configMap key extraction) |
+| MC-007 | P0 | done | MCPServer (mcp≥2.3) registering Phase 1 tools by policy |
+| MC-008 | P0 | done | Mirth API client + `respx` mocked HTTP tests + PROD registration test |
+| MC-009 | P1 | done | Live smoke script against sibling oielab (`scripts/smoke_oielab.py`; skips if down) |
+| MC-010 | P1 | done | Anonymized oielab channel + HL7 fixtures under `tests/fixtures/` |
+| MC-011 | P1 | done | Audit logger coverage tests |
+| MC-012 | P1 | done | CI workflow (ruff, mypy, pytest) on GitHub |
+
+### Phase 1 — Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-phase1-audit.md))
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-013 | P0 | done | Fix critical PHI redaction bypass (OIE message nesting), HL7/XML/audit scrub, XXE-safe parser |
+| MC-014 | P0 | done | Fix OIE 4.7 REST/XStream client (`dashboardStatus`, config map, templates, logout, RBAC 403, quoted paths, system info) |
+| MC-015 | P0 | done | Fix backup path traversal, ENV/TARGET, PROD password/TLS, config paths, registered_tools, `.dockerignore`, password_file |
+| MC-016 | P1 | done | Per-step decompile (`steps.json`), connector property values, topology endpoints + Channel Writer scope, oielab fixture tests |
+| MC-017 | P1 | done | `mypy --strict` clean on `src/mirthcraft`; Makefile no longer swallows mypy |
+| MC-018 | P1 | done | Expanded tests: diagnostics/OIE payload, audit, cli, backup sanitize, oielab fixture, config security |
+| MC-019 | P1 | done | SPEC contracts, FastMCP wording cleanup, OIELAB relative paths, spec1→scratch, git init |
+
+## Phase 2 — Authoring
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-020 | P1 | todo | Patch-based XML compile + strict round-trip tests |
+| MC-021 | P1 | todo | `linter.py` + coding_standards validation gate |
+| MC-022 | P1 | todo | `push_channel` / `push_code_template` with dry-run |
+| MC-023 | P1 | todo | `deploy_channels` / `control_channel` |
+| MC-024 | P1 | todo | `run_test_scenario` against oielab HL7 listener |
+| MC-025 | P2 | todo | tree-sitter JS syntax checks |
+
+## Phase 3 — Release + HTTP
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-030 | P2 | todo | `prepare_prod_release` |
+| MC-031 | P2 | todo | MCP prompts (`full_flow_code_review`, etc.) |
+| MC-032 | P2 | todo | Streamable HTTP transport + Compose publish port |
+
+## Phase 4 — DB companion
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-040 | P2 | todo | Document `db-mcp` contract and sample agent workflow |
+| MC-041 | P2 | todo | Optional helper to map `channel_id` → `local_channel_id` |
+
+## Labs / ops
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-050 | P1 | done | Document oielab password wiring (`docs/lab/PASSWORD_WIRING.md`) |
+| MC-051 | P2 | todo | Provision separate open-source Mirth Connect Docker lab (GitHub/upstream); dual-lab tests with oielab |
+| MC-052 | P2 | todo | Public GitHub repo publish checklist |
+
+---
+Updated: 2026-12-05T16:06:12Z  
+AI: Composer (Cursor)  
+Change: Closed MC-009–MC-012, MC-016–MC-019, MC-050 after P1 continuation pass.

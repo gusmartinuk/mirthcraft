@@ -1,0 +1,46 @@
+# Local MirthCraft MCP service. Does not start oielab; that is a sibling project.
+name: mirthcraft
+
+services:
+  mirthcraft:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: mirthcraft:0.1.0
+    container_name: mirthcraft-mcp
+    restart: "no"
+    environment:
+      MIRTHCRAFT_TARGET: ${MIRTHCRAFT_TARGET:-dev}
+      MIRTHCRAFT_PASSWORD: ${MIRTHCRAFT_PASSWORD:-}
+      MIRTHCRAFT_PASSWORD_FILE: ${MIRTHCRAFT_PASSWORD_FILE:-}
+      MIRTHCRAFT_WORKSPACE: /data/workspace
+      MIRTHCRAFT_AUDIT_DIR: /data/audit
+      # TLS: omit by default so environments.yaml controls verify_ssl.
+      # MIRTHCRAFT_VERIFY_SSL: "true"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - mirthcraft_workspace:/data/workspace
+      - mirthcraft_audit:/data/audit
+      - ./config:/app/config:ro
+    # Host networking not required; oielab is reached via host gateway / published ports.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - mirthcraft_net
+    # Streamable HTTP (Phase 3). Default image CMD remains stdio for IDE use.
+    # command: ["serve", "--transport", "http", "--host", "0.0.0.0", "--port", "8080"]
+    # ports:
+    #   - "127.0.0.1:18090:8080"
+
+networks:
+  mirthcraft_net:
+    name: mirthcraft_net
+    driver: bridge
+
+volumes:
+  mirthcraft_workspace:
+    name: mirthcraft_workspace
+  mirthcraft_audit:
+    name: mirthcraft_audit

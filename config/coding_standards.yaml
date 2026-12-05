@@ -1,0 +1,28 @@
+# Coding standards enforced by validate_workspace / push_channel (Phase 2 gate).
+# Also exposed as MCP resource mirthcraft://standards/coding-rules.
+
+version: 1
+language: javascript
+engine_notes: >
+  Mirth/OIE channel scripts run on Rhino (ES5-oriented with limited ES6 and Java interop).
+  Prefer ES5-safe syntax unless the target server version is known to support newer features.
+
+rules:
+  require_try_catch_in_transformers: true
+  forbid_hardcoded_credentials: true
+  forbid_hardcoded_prod_urls: true
+  forbid_system_exit: true
+  require_logger_on_catch: true
+  channel_map_key_pattern: "^[a-z][a-zA-Z0-9_]*$"
+
+forbidden_patterns:
+  - pattern: "System\\.exit\\s*\\("
+    message: "System.exit is forbidden in channel scripts."
+  - pattern: "(?i)(password|secret|api[_-]?key)\\s*[:=]\\s*['\"][^'\"]+['\"]"
+    message: "Hardcoded secrets are forbidden; use configurationMap."
+  - pattern: "https?://(?!localhost|127\\.0\\.0\\.1)[^\\s'\"]+"
+    message: "Hardcoded external URLs should come from configurationMap (review required)."
+
+naming:
+  channel_slug: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  destination_prefix: "^\\d{2}_"

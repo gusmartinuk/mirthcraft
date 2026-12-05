@@ -1,0 +1,361 @@
+"""Async Mirth Connect / Open Integration Engine REST client."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import httpx
+from lxml import etree
+
+from mirthcraft.client.endpoints import (
+    ApiPaths,
+    channel_path,
+    channel_statistics_path,
+    message_path,
+    messages_path,
+)
+from mirthcraft.config import AppDefaults, EnvironmentProfile, PolicyProfile
+from mirthcraft.core.xml_safe import fromstring_safe, local_name
+
+logger = logging.getLogger(__name__)
+
+# OIE DashboardStatus XStream alias
+STATUS_LIST_KEYS = ("dashboardStatus", "channelStatus")
+
+
+class MirthApiError(Exception):
+    def __init__(self, message: str, *, status_code: int | None = None, body: str | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.body = body
+
+
+class MirthClient:
+    """Cookie-session client with CSRF header and optional TLS verification."""
+
+    def __init__(
+        self,
+        profile: EnvironmentProfile,
+        defaults: AppDefaults | None = None,
+        *,
+        password: str | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self.profile = profile
+        self.defaults = defaults or AppDefaults()
+        self._password = password if password is not None else profile.resolve_password()
+        if profile.policy == PolicyProfile.PROD and profile.verify_ssl is False:
+            raise MirthApiError("PROD profile requires verify_ssl=true")
+        verify: bool | str = profile.ca_bundle_path or profile.verify_ssl
+        self._client = httpx.AsyncClient(
+            base_url=profile.base_url.rstrip("/"),
+            verify=verify,
+            timeout=self.defaults.request_timeout_seconds,
+            transport=transport,
+            headers={
+                self.defaults.csrf_header_name: self.defaults.csrf_header_value,
+                "Accept": "application/json, application/xml, text/xml, */*",
+            },
+        )
+        self._logged_in = False
+
+    async def aclose(self) -> None:
+        if self._logged_in:
+            try:
+                await self.logout()
+            except Exception:  # noqa: BLE001 — best-effort logout on close
+                logger.debug("Logout during aclose failed", exc_info=True)
+        await self._client.aclose()
+
+    async def __aenter__(self) -> MirthClient:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.aclose()
+
+    async def login(self) -> None:
+        if not self._password:
+            raise MirthApiError(
+                f"Password not set. Export {self.profile.password_env} "
+                f"(or MIRTHCRAFT_PASSWORD_FILE)."
+            )
+        response = await self._client.post(
+            ApiPaths.LOGIN,
+            data={"username": self.profile.username, "password": self._password},
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        if response.status_code >= 400:
+            raise MirthApiError(
+                "Login failed",
+                status_code=response.status_code,
+                body=response.text[:500],
+            )
+        self._logged_in = True
+
+    async def logout(self) -> None:
+        try:
+            await self._client.post(ApiPaths.LOGOUT)
+        finally:
+            self._logged_in = False
+
+    async def _ensure_session(self) -> None:
+        if not self._logged_in:
+            await self.login()
+
+    @staticmethod
+    def _should_relogin(response: httpx.Response) -> bool:
+        if response.status_code == 401:
+            return True
+        if response.status_code != 403:
+            return False
+        body = (response.text or "").lower()
+        # RBAC permission denials should NOT trigger re-login.
+        if "missing permission" in body or "not authorized" in body:
+            return False
+        # CSRF / session style failures may say forbidden without RBAC wording.
+        return "csrf" in body or "session" in body or "login" in body or body.strip() == ""
+
+    async def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        accept: str | None = None,
+        params: dict[str, Any] | None = None,
+        content: bytes | str | None = None,
+        headers: dict[str, str] | None = None,
+        retry_on_auth: bool = True,
+    ) -> httpx.Response:
+        await self._ensure_session()
+        req_headers = dict(headers or {})
+        if accept:
+            req_headers["Accept"] = accept
+        response = await self._client.request(
+            method,
+            path,
+            params=params,
+            content=content,
+            headers=req_headers,
+        )
+        if retry_on_auth and self._should_relogin(response):
+            logger.info("Session expired; re-login and retry once")
+            self._logged_in = False
+            await self.login()
+            response = await self._client.request(
+                method,
+                path,
+                params=params,
+                content=content,
+                headers=req_headers,
+            )
+        if response.status_code >= 400:
+            raise MirthApiError(
+                f"{method} {path} failed",
+                status_code=response.status_code,
+                body=response.text[:1000],
+            )
+        return response
+
+    async def get_server_about(self) -> dict[str, Any]:
+        response = await self.request("GET", ApiPaths.SERVER_ABOUT, accept="application/json")
+        data = _as_json(response)
+        return _normalize_map(data)
+
+    async def get_server_status(self) -> dict[str, Any]:
+        response = await self.request("GET", ApiPaths.SERVER_STATUS, accept="application/json")
+        data = _as_json(response)
+        if isinstance(data, dict) and "int" in data and len(data) == 1:
+            code = data["int"]
+            return {"status_code": int(code), "running": int(code) == 0}
+        if isinstance(data, (int, str)) and str(data).isdigit():
+            code = int(data)
+            return {"status_code": code, "running": code == 0}
+        if isinstance(data, dict):
+            return data
+        return {"raw": data}
+
+    async def get_system_info(self) -> dict[str, Any]:
+        response = await self.request("GET", ApiPaths.SYSTEM_INFO, accept="application/json")
+        return _normalize_map(_as_json(response))
+
+    async def list_channels(self) -> list[dict[str, Any]]:
+        response = await self.request("GET", ApiPaths.CHANNELS, accept="application/json")
+        data = _as_json(response)
+        return _normalize_list(data, "channel")
+
+    async def get_channel_xml(self, channel_id: str) -> str:
+        response = await self.request(
+            "GET",
+            channel_path(channel_id),
+            accept="application/xml",
+        )
+        return response.text
+
+    async def get_channel_statuses(self) -> list[dict[str, Any]]:
+        response = await self.request(
+            "GET",
+            ApiPaths.CHANNELS_STATUSES,
+            accept="application/json",
+            params={"includeUndeployed": "true"},
+        )
+        data = _as_json(response)
+        for key in STATUS_LIST_KEYS:
+            items = _normalize_list(data, key)
+            if items:
+                return items
+        return []
+
+    async def get_channel_statistics(self, channel_id: str) -> dict[str, Any]:
+        response = await self.request(
+            "GET",
+            channel_statistics_path(channel_id),
+            accept="application/json",
+        )
+        data = _as_json(response)
+        if isinstance(data, dict) and "channelStatistics" in data:
+            inner = data["channelStatistics"]
+            return inner if isinstance(inner, dict) else {"channelStatistics": inner}
+        return data if isinstance(data, dict) else {"raw": data}
+
+    async def search_messages(
+        self,
+        channel_id: str,
+        *,
+        status: str | None = "ERROR",
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        params: dict[str, Any] = {"limit": limit, "offset": offset, "includeContent": "true"}
+        if status:
+            params["status"] = status
+        response = await self.request(
+            "GET",
+            messages_path(channel_id),
+            accept="application/json",
+            params=params,
+        )
+        data = _as_json(response)
+        return _normalize_list(data, "message")
+
+    async def get_message(self, channel_id: str, message_id: str) -> dict[str, Any]:
+        response = await self.request(
+            "GET",
+            message_path(channel_id, message_id),
+            accept="application/json",
+        )
+        data = _as_json(response)
+        if isinstance(data, dict) and "message" in data and isinstance(data["message"], dict):
+            return data
+        if isinstance(data, dict):
+            return {"message": data}
+        return {"message": {"raw": data}}
+
+    async def list_code_templates(self) -> list[dict[str, Any]]:
+        response = await self.request(
+            "GET",
+            ApiPaths.CODE_TEMPLATE_LIBRARIES,
+            accept="application/json",
+            params={"includeCodeTemplates": "true"},
+        )
+        data = _as_json(response)
+        libraries = _normalize_list(data, "codeTemplateLibrary")
+        # Normalize nested codeTemplate list on each library
+        for library in libraries:
+            templates = _normalize_list(library, "codeTemplate")
+            if not templates and "codeTemplates" in library:
+                wrapped = {"codeTemplate": library.get("codeTemplates")}
+                templates = _normalize_list(wrapped, "codeTemplate")
+            library["codeTemplates"] = templates
+        return libraries
+
+    async def get_configuration_map(self) -> dict[str, Any]:
+        response = await self.request("GET", ApiPaths.CONFIG_MAP, accept="application/json")
+        data = _as_json(response)
+        return data if isinstance(data, dict) else {"raw": data}
+
+    async def export_channel_xml(self, channel_id: str) -> bytes:
+        xml = await self.get_channel_xml(channel_id)
+        return xml.encode("utf-8")
+
+
+def _as_json(response: httpx.Response) -> Any:
+    text = (response.text or "").strip()
+    if response.status_code == 204 or not text:
+        return None
+    content_type = response.headers.get("content-type", "")
+    if "json" in content_type or text.startswith("{") or text.startswith("["):
+        try:
+            return response.json()
+        except ValueError:
+            return {"raw": text}
+    if text.startswith("<"):
+        root = fromstring_safe(text.encode("utf-8"))
+        return _element_to_plain(root)
+    if text.isdigit():
+        return int(text)
+    return {"raw": text}
+
+
+def _normalize_list(data: Any, singular_key: str) -> list[dict[str, Any]]:
+    if data is None:
+        return []
+    if isinstance(data, list):
+        return [item for item in data if isinstance(item, dict)]
+    if isinstance(data, dict):
+        if singular_key in data:
+            value = data[singular_key]
+            if value is None:
+                return []
+            if isinstance(value, list):
+                return [item for item in value if isinstance(item, dict)]
+            if isinstance(value, dict):
+                return [value]
+        if "list" in data:
+            return _normalize_list(data["list"], singular_key)
+    return []
+
+
+def _normalize_map(data: Any) -> dict[str, Any]:
+    if data is None:
+        return {}
+    if isinstance(data, dict) and "map" in data:
+        entries = data["map"]
+        if isinstance(entries, dict) and "entry" in entries:
+            entry_val = entries["entry"]
+            items = entry_val if isinstance(entry_val, list) else [entry_val]
+            result: dict[str, Any] = {}
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                if "string" in item:
+                    string_val = item["string"]
+                    if isinstance(string_val, list) and len(string_val) >= 2:
+                        result[str(string_val[0])] = string_val[1]
+                    elif isinstance(string_val, str):
+                        others = {k: v for k, v in item.items() if k != "string"}
+                        result[string_val] = next(iter(others.values()), None) if others else None
+            return result
+        if isinstance(entries, dict):
+            return {str(k): v for k, v in entries.items()}
+    if isinstance(data, dict):
+        return data
+    return {"raw": data}
+
+
+def _element_to_plain(elem: etree._Element) -> Any:
+    children = list(elem)
+    if not children:
+        return (elem.text or "").strip()
+    result: dict[str, Any] = {}
+    for child in children:
+        tag = local_name(child.tag)
+        value = _element_to_plain(child)
+        if tag in result:
+            existing = result[tag]
+            if not isinstance(existing, list):
+                result[tag] = [existing]
+            result[tag].append(value)
+        else:
+            result[tag] = value
+    return result

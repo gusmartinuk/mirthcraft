@@ -1,0 +1,39 @@
+# Antigravity agent guide
+
+Stamp identity: `Antigravity`.
+
+## Mission
+
+Same codebase standards as Cursor. Use this repo’s English docs as source of truth. You may implement or peer-review.
+
+## Required reads
+
+- [`../../AGENTS.md`](../../AGENTS.md)
+- [`../AI_ORCHESTRATION.md`](../AI_ORCHESTRATION.md)
+- [`../BACKLOG.md`](../BACKLOG.md)
+- [`../SPEC.md`](../SPEC.md)
+
+## Rules of engagement
+
+1. Do not wait for human micro-approvals inside a backlog item.
+2. After each item: `pytest`, docs update, stamp `Updated` footer / CHANGELOG.
+3. If reviewing Cursor/OpenHands work, file findings as new `MC-xxx` backlog rows.
+4. Do not commit secrets; do not use real PHI in fixtures.
+5. Prefer extending existing modules over new parallel frameworks.
+
+## Environment
+
+```bash
+cd /path/to/MirthCraft
+source .venv/bin/activate
+pip install -e ".[dev]"
+mirthcraft info --json
+pytest
+```
+
+For live DEV tests, start sibling oielab first (`../OpenIntegration` → `make up`).
+
+---
+Updated: 2026-12-05T15:44:13Z  
+AI: Composer (Cursor)  
+Change: Initial Antigravity agent guide.

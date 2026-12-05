@@ -1,0 +1,18 @@
+# Architecture Decision Records
+
+| ID | Title | Status | Date |
+| --- | --- | --- | --- |
+| [ADR-0001](adr/0001-python-fastmcp-stack.md) | Python + FastMCP stack over Java | Accepted | 2026-12-05 |
+| [ADR-0002](adr/0002-apache-license.md) | Apache-2.0 license | Accepted | 2026-12-05 |
+| [ADR-0003](adr/0003-sibling-oielab.md) | Sibling oielab integration (no submodule) | Accepted | 2026-12-05 |
+| [ADR-0004](adr/0004-multi-ai-orchestration.md) | Multi-AI orchestration model | Accepted | 2026-12-05 |
+| [ADR-0005](adr/0005-patch-xml-engine.md) | Patch-based XML engine | Accepted | 2026-12-05 |
+| [ADR-0006](adr/0006-mcp-sdk-v2.md) | MCP Python SDK v2 (`MCPServer`) | Accepted | 2026-12-05 |
+| [ADR-0007](adr/0007-phase1-gate-and-formats.md) | Phase 1 gate, formats, dual-lab, privacy | Accepted | 2026-12-05 |
+
+New decisions: copy [`templates/adr.md`](templates/adr.md), add a row here, stamp CHANGELOG.
+
+---
+Updated: 2026-12-05T16:03:16Z  
+AI: Composer (Cursor)  
+Change: Added ADR-0007 from Gus decisions after Antigravity audit.

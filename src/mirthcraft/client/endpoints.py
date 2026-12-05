@@ -1,0 +1,45 @@
+"""Mirth / OIE REST API path constants and compatibility helpers."""
+
+from __future__ import annotations
+
+from urllib.parse import quote
+
+
+class ApiPaths:
+    """Paths relative to the server base URL (no trailing slash on base)."""
+
+    LOGIN = "/api/users/_login"
+    LOGOUT = "/api/users/_logout"
+    SERVER_ABOUT = "/api/server/about"
+    SERVER_STATUS = "/api/server/status"
+    CHANNELS = "/api/channels"
+    CHANNEL = "/api/channels/{channel_id}"
+    CHANNELS_STATUSES = "/api/channels/statuses"
+    CHANNEL_STATISTICS = "/api/channels/{channel_id}/statistics"
+    MESSAGES = "/api/channels/{channel_id}/messages"
+    MESSAGE = "/api/channels/{channel_id}/messages/{message_id}"
+    CODE_TEMPLATES = "/api/codeTemplates"
+    CODE_TEMPLATE_LIBRARIES = "/api/codeTemplateLibraries"
+    CONFIG_MAP = "/api/server/configurationMap"
+    SYSTEM_INFO = "/api/system/info"
+    SYSTEM_STATS = "/api/system/stats"
+
+
+def _q(value: str) -> str:
+    return quote(str(value), safe="")
+
+
+def channel_path(channel_id: str) -> str:
+    return ApiPaths.CHANNEL.format(channel_id=_q(channel_id))
+
+
+def channel_statistics_path(channel_id: str) -> str:
+    return ApiPaths.CHANNEL_STATISTICS.format(channel_id=_q(channel_id))
+
+
+def messages_path(channel_id: str) -> str:
+    return ApiPaths.MESSAGES.format(channel_id=_q(channel_id))
+
+
+def message_path(channel_id: str, message_id: str) -> str:
+    return ApiPaths.MESSAGE.format(channel_id=_q(channel_id), message_id=_q(message_id))

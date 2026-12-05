@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to this project are recorded here.  
+Format: UTC timestamp · actor · summary.
+
+## Unreleased
+
+### 2026-12-05T16:06:12Z — Composer (Cursor)
+
+- **MC-016:** Per-step decompile (`steps.json` + `NN_*.js|json`), richer `connector.json`, topology external endpoints / `sourceConnector`.
+- **MC-017:** `mypy src/mirthcraft` clean; Makefile lint no longer ignores mypy.
+- **MC-018/011:** Tests for audit, CLI, oielab fixture decompile/topology, config security (33 passed).
+- **MC-010:** Added `tests/fixtures/oielab-hl7-adt-mllp.xml` + `oielab_adt_a01.hl7`.
+- **MC-012:** GitHub Actions CI (`ruff`, `mypy`, `pytest`) for Python 3.12/3.13.
+- **MC-009/050:** `scripts/smoke_oielab.py` + `docs/lab/PASSWORD_WIRING.md`.
+- **MC-019:** SPEC contracts expanded; FastMCP wording cleaned; Phase 1 gate items closed.
+- **Verification:** `pytest` 33 passed; `ruff` clean; `mypy` clean.
+
+### 2026-12-05T16:03:16Z — Composer (Cursor)
+
+- Accepted Antigravity Phase 1 audit; locked ADR-0007 (Phase 1 gate, step format A, dual-lab Mirth OSS, redaction always-on).
+- **MC-013:** Deep OIE message redaction, MLLP/HL7/XML hardening, XXE-safe parser, audit scrubbing.
+- **MC-014:** `dashboardStatus`, XStream config map, `includeCodeTemplates`, logout, RBAC 403 no-relogin, URL quoting, system info.
+- **MC-015:** Backup path sanitize, ENV/TARGET fail-closed, PROD password/TLS isolation, `PASSWORD_FILE`, registered vs allowed tools, `.dockerignore`.
+- `git init` on `main`; moved Turkish `spec1.md` to gitignored `scratch/`.
+- **Verification:** `pytest` 28 passed; `ruff` clean.
+
+### 2026-12-05T15:56:31Z — Antigravity
+
+- Completed full end-to-end Phase 1 peer review cross-checked against sibling OIE 4.7.0 Java models (`../OpenIntegration/src/engine`).
+- Recorded detailed findings and open design questions for Cursor and Gus in `docs/reviews/2026-12-05-phase1-audit.md`.
+- Filed peer-review backlog items `MC-013`–`MC-019` (`P0` redaction bypass, XStream API parsing, path traversal/security footguns; `P1` `mypy --strict` errors, topology/XML bugs, test coverage, governance/spec gaps).
+- **Verification:** `pytest` 15 passed; `ruff check src tests` clean; `mypy src tests` failed with 28 strict-mode errors in 5 files (currently masked by `|| true` in `Makefile`).
+
+### 2026-12-05T15:46:14Z — Composer (Cursor)
+
+- Migrated MCP integration to official SDK **mcp≥2.3** (`MCPServer`; FastMCP rename).
+- Added PROD/DEV tool-registration tests; Mirth client `respx` tests.
+- Docker image `mirthcraft:0.1.0` builds; `docker compose run … info --json` works.
+- Marked backlog MC-001–MC-008 done; `docs/spec1.md` marked superseded by SPEC.md.
+- **Verification:** `pytest` 15 passed; `ruff check` clean.
+
+### 2026-12-05T15:44:13Z — Composer (Cursor)
+
+- Initialized MirthCraft repository scaffold (Apache-2.0, pyproject, venv, Docker).
+- Wrote English governance docs: SPEC, ARCHITECTURE, ROADMAP, BACKLOG, ADRs, AI orchestration, agent guides, lab notes.
+- Implemented Phase 1 core: config/policy gate, redactor, XML decompile, topology, audit logger, Mirth API client, MCP server + CLI.
+- Added unit tests for redactor, XML pull, policy gate, topology.
+
+---
+Updated: 2026-12-05T16:06:12Z  
+AI: Composer (Cursor)  
+Change: Closed remaining Phase 1 P1 items MC-009–012, MC-016–019, MC-050.

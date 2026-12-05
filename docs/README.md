@@ -1,0 +1,51 @@
+# MirthCraft documentation index
+
+All committed project records are **English**. Local operator commands may be Turkish; AI agents must write docs, commits, PRs, backlog, and ADRs in English.
+
+## Document map
+
+| Path | Description |
+| --- | --- |
+| [SPEC.md](SPEC.md) | Normative specification (source of truth for behavior) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Component map and data flow |
+| [ROADMAP.md](ROADMAP.md) | Phased delivery plan |
+| [BACKLOG.md](BACKLOG.md) | Prioritized backlog (`MC-xxx`) |
+| [DECISIONS.md](DECISIONS.md) | ADR index |
+| [adr/](adr/) | Individual Architecture Decision Records |
+| [AI_ORCHESTRATION.md](AI_ORCHESTRATION.md) | Multi-agent operating model |
+| [agents/](agents/) | Per-agent instructions (Cursor, Antigravity, OpenHands) |
+| [lab/](lab/) | Lab integration notes (oielab, Mirth OSS, password wiring) |
+| [CHANGELOG.md](CHANGELOG.md) | Chronological changes |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and documentation standards |
+| [templates/](templates/) | Issue / session note templates |
+| [reviews/](reviews/) | Peer AI audit reports and handoff feedback |
+| [reviews/](reviews/) | Peer AI audit reports |
+| `scratch/spec1.md` (gitignored) | Historical Turkish draft; superseded by SPEC.md |
+
+## Documentation stamp rule (mandatory)
+
+Every material documentation update must append a footer (or CHANGELOG entry) with:
+
+1. **UTC timestamp** — ISO-8601 (`YYYY-MM-DDTHH:MM:SSZ`)
+2. **Acting AI name** — e.g. `Composer (Cursor)`, `Antigravity`, `OpenHands`
+3. **Short summary** of what changed
+
+Example:
+
+```text
+---
+Updated: 2026-05-12T15:45:00Z
+AI: Composer (Cursor)
+Change: Initial docs index and governance rules.
+```
+
+## Related root files
+
+- [`../AGENTS.md`](../AGENTS.md) — entrypoint for all coding agents
+- [`../.cursor/rules/`](../.cursor/rules/) — Cursor-specific rules
+- [`../README.md`](../README.md) — project overview
+
+---
+Updated: 2026-12-05T15:56:31Z  
+AI: Antigravity  
+Change: Added docs/reviews/ to document map after Phase 1 audit.

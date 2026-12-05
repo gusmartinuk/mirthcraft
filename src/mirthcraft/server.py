@@ -1,0 +1,242 @@
+"""MCP server with policy-gated tool registration (mcp SDK v2 MCPServer)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Awaitable
+from typing import Any, TypeVar
+
+from mcp.server.mcpserver import MCPServer
+
+from mirthcraft import __version__
+from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.config import (
+    Settings,
+    is_tool_allowed,
+    registered_tools_for_policy,
+    resolve_active_profile,
+)
+from mirthcraft.core.audit import AuditLogger
+from mirthcraft.core.redactor import Redactor
+from mirthcraft.tools import diagnostics, discovery, workspace
+
+T = TypeVar("T")
+
+
+def create_mcp_server(settings: Settings | None = None) -> MCPServer:
+    settings, profile, defaults = resolve_active_profile(settings)
+    settings.workspace.mkdir(parents=True, exist_ok=True)
+    settings.audit_dir.mkdir(parents=True, exist_ok=True)
+
+    mcp = MCPServer(
+        "mirthcraft",
+        version=__version__,
+        instructions=(
+            "MirthCraft MCP bridge for Mirth Connect / OIE. "
+            f"Active policy={profile.policy.value}; target={profile.key}."
+        ),
+    )
+    audit = AuditLogger(settings.audit_dir, enabled=defaults.audit_enabled)
+    redactor = Redactor.from_yaml(settings.redaction_rules_path())
+    registered = set(registered_tools_for_policy(profile.policy))
+
+    shared_client: MirthClient | None = None
+    client_lock = asyncio.Lock()
+
+    async def _get_client() -> MirthClient:
+        nonlocal shared_client
+        async with client_lock:
+            if shared_client is None:
+                # PROD must resolve only via profile password_env / password_file (no DEV bleed).
+                if profile.policy.value == "PROD":
+                    password = profile.resolve_password()
+                else:
+                    password = settings.password or profile.resolve_password()
+                shared_client = MirthClient(profile, defaults, password=password)
+            return shared_client
+
+    async def _run(tool_name: str, params: dict[str, Any], coro: Awaitable[T]) -> T:
+        scrubbed = redactor.scrub_for_audit(params)
+        if isinstance(scrubbed, dict):
+            safe_params: dict[str, Any] = scrubbed
+        else:
+            safe_params = {"value": scrubbed}
+        if not is_tool_allowed(tool_name, profile.policy) or tool_name not in registered:
+            audit.log(
+                tool=tool_name,
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="denied",
+                params_summary=safe_params,
+            )
+            raise PermissionError(
+                f"Tool {tool_name!r} is not available under policy {profile.policy.value}"
+            )
+        try:
+            result = await coro
+            audit.log(
+                tool=tool_name,
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="ok",
+                params_summary=safe_params,
+            )
+            return result
+        except Exception as exc:
+            audit.log(
+                tool=tool_name,
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="error",
+                params_summary=safe_params,
+                detail=str(redactor.scrub_for_audit(str(exc))),
+            )
+            raise
+
+    @mcp.resource("mirthcraft://env/active-profile")
+    def active_profile_resource() -> str:
+        payload = {
+            "key": profile.key,
+            "display_name": profile.display_name,
+            "policy": profile.policy.value,
+            "base_url": profile.base_url,
+            "registered_tools": sorted(registered),
+            "policy_allowed_tools": registered_tools_for_policy(profile.policy),
+            "notes": profile.notes,
+        }
+        return json.dumps(payload, indent=2)
+
+    @mcp.resource("mirthcraft://standards/coding-rules")
+    def coding_rules_resource() -> str:
+        return settings.coding_standards_path().read_text(encoding="utf-8")
+
+    @mcp.resource("mirthcraft://workspace/manifest")
+    def workspace_manifest_resource() -> str:
+        manifest = settings.workspace / "manifest.json"
+        if not manifest.exists():
+            return json.dumps({"channels": [], "note": "No pull yet"})
+        return manifest.read_text(encoding="utf-8")
+
+    if "get_server_info" in registered:
+
+        @mcp.tool()
+        async def get_server_info() -> dict[str, Any]:
+            """Return server version/status summary and channel count."""
+            client = await _get_client()
+            return await _run("get_server_info", {}, discovery.get_server_info(client))
+
+    if "list_channels" in registered:
+
+        @mcp.tool()
+        async def list_channels() -> list[dict[str, Any]]:
+            """List channels with id, name, revision, and state."""
+            client = await _get_client()
+            return await _run("list_channels", {}, discovery.list_channels(client))
+
+    if "get_channel_topology" in registered:
+
+        @mcp.tool()
+        async def get_channel_topology(channel_ids: list[str] | None = None) -> dict[str, Any]:
+            """Build a lightweight topology graph for selected channels."""
+            client = await _get_client()
+            return await _run(
+                "get_channel_topology",
+                {"channel_ids": channel_ids},
+                discovery.get_channel_topology(client, channel_ids),
+            )
+
+    if "list_code_templates" in registered:
+
+        @mcp.tool()
+        async def list_code_templates() -> list[dict[str, Any]]:
+            """List code template libraries."""
+            client = await _get_client()
+            return await _run(
+                "list_code_templates",
+                {},
+                client.list_code_templates(),
+            )
+
+    if "get_config_map_keys" in registered:
+
+        @mcp.tool()
+        async def get_config_map_keys() -> dict[str, Any]:
+            """List configuration map keys; sensitive values are masked."""
+            client = await _get_client()
+            return await _run(
+                "get_config_map_keys",
+                {},
+                discovery.get_config_map_keys(client, redactor),
+            )
+
+    if "get_channel_stats" in registered:
+
+        @mcp.tool()
+        async def get_channel_stats(channel_id: str) -> dict[str, Any]:
+            """Return received/filtered/queued/sent/errored stats for a channel."""
+            client = await _get_client()
+            return await _run(
+                "get_channel_stats",
+                {"channel_id": channel_id},
+                diagnostics.get_channel_stats(client, channel_id),
+            )
+
+    if "search_error_messages" in registered:
+
+        @mcp.tool()
+        async def search_error_messages(channel_id: str, limit: int = 20) -> list[dict[str, Any]]:
+            """Search ERROR messages; PHI/PII is redacted before return."""
+            client = await _get_client()
+            return await _run(
+                "search_error_messages",
+                {"channel_id": channel_id, "limit": limit},
+                diagnostics.search_error_messages(client, redactor, channel_id, limit=limit),
+            )
+
+    if "get_message_trace" in registered:
+
+        @mcp.tool()
+        async def get_message_trace(channel_id: str, message_id: str) -> dict[str, Any]:
+            """Get a single message trace with redacted content."""
+            client = await _get_client()
+            return await _run(
+                "get_message_trace",
+                {"channel_id": channel_id, "message_id": message_id},
+                diagnostics.get_message_trace(client, redactor, channel_id, message_id),
+            )
+
+    if "pull_channels" in registered:
+
+        @mcp.tool()
+        async def pull_channels(channel_ids: list[str] | None = None) -> dict[str, Any]:
+            """Decompile channels into the local workspace (JS/JSON + .mirth_base.xml)."""
+            client = await _get_client()
+            return await _run(
+                "pull_channels",
+                {"channel_ids": channel_ids},
+                workspace.pull_channels(client, settings.workspace, channel_ids=channel_ids),
+            )
+
+    if "export_backup" in registered:
+
+        @mcp.tool()
+        async def export_backup(channel_ids: list[str] | None = None) -> dict[str, Any]:
+            """Export timestamped channel XML backups under the workspace backups folder."""
+            client = await _get_client()
+            backup_root = settings.workspace / "backups"
+            return await _run(
+                "export_backup",
+                {"channel_ids": channel_ids},
+                workspace.export_backup(client, backup_root, channel_ids=channel_ids),
+            )
+
+    return mcp
+
+
+def main() -> None:
+    create_mcp_server().run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()

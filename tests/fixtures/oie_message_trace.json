@@ -1,0 +1,49 @@
+{
+  "message": {
+    "messageId": 42,
+    "serverId": "lab",
+    "channelId": "11111111-1111-1111-1111-111111111111",
+    "connectorMessages": {
+      "entry": [
+        {
+          "int": 0,
+          "connectorMessage": {
+            "status": "ERROR",
+            "raw": {
+              "content": "MSH|^~\\&|SEND|FAC|RECV|HOSP|20260101120000||ADT^A01|MSG1|P|2.5\rPID|1||999^^^HOSP^MR||DOE^JOHN^A||19800101|M|||1 MAIN ST^^CITY^ST^00000||555-1234\r",
+              "dataType": "HL7V2"
+            },
+            "processedRaw": {
+              "content": "MSH|^~\\&|SEND|FAC|RECV|HOSP|20260101120000||ADT^A01|MSG1|P|2.5\rPID|1||999^^^HOSP^MR||DOE^JOHN^A||19800101|M|||1 MAIN ST^^CITY^ST^00000||555-1234\r",
+              "dataType": "HL7V2"
+            },
+            "transformed": {
+              "content": "<patientName><first>John</first><last>Doe</last></patientName>",
+              "dataType": "XML"
+            },
+            "processingErrorContent": {
+              "content": "failed for patient DOE^JOHN email john.doe@example.com"
+            },
+            "channelMapContent": {
+              "content": {
+                "entry": {
+                  "string": ["mrn", "999"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "int": 1,
+          "connectorMessage": {
+            "status": "SENT",
+            "encoded": {
+              "content": "\u000bMSH|^~\\&|SEND|FAC|RECV|HOSP|20260101120000||ADT^A01|MSG1|P|2.5\rPID|1||999^^^HOSP^MR||DOE^JANE||19800101|F\r",
+              "dataType": "HL7V2"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

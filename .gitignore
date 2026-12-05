@@ -1,0 +1,43 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+*.cover
+
+# Environment and secrets
+.env
+.env.local
+secrets/
+*.pem
+*.key
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Runtime / workspace
+workspace/
+audit/
+*.jsonl
+.mirthcraft/
+
+# Docker
+docker-data/
+
+# Local lab notes (keep English docs; ignore private scratch)
+scratch/
