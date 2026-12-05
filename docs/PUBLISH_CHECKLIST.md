@@ -2,6 +2,8 @@
 
 Use this before the first public push of `mirthcraft` (or before flipping a private repo public). Agents **stop and ask Gus** before `git push` to a public remote.
 
+**Status (2026-12-05):** First public push completed → https://github.com/gusmartinuk/mirthcraft
+
 ## 1. Legal / license
 
 - [ ] `LICENSE` is Apache-2.0 and matches `pyproject.toml`
