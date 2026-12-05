@@ -43,9 +43,27 @@ def test_channel_map_key_pattern(linter: WorkspaceLinter) -> None:
     assert not any(f.rule == "channel_map_key_pattern" for f in ok)
 
 
-def test_brace_imbalance(linter: WorkspaceLinter) -> None:
+def test_brace_imbalance_is_warning(linter: WorkspaceLinter) -> None:
     findings = linter.lint_text("if (true) {\n")
-    assert any(f.rule == "js_brace_balance" for f in findings)
+    brace = [f for f in findings if f.rule == "js_brace_balance"]
+    assert brace and brace[0].severity == "warning"
+
+
+def test_paren_in_comment_does_not_warn(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text("// 1) validate PID\nlogger.info('ok :)');\n")
+    assert not any(f.rule in {"js_brace_balance", "js_paren_balance"} for f in findings)
+
+
+def test_skips_convenience_js(tmp_path: Path, linter: WorkspaceLinter) -> None:
+    channel = tmp_path / "channels" / "adt-inbound-abcd1234"
+    scripts = channel / "scripts"
+    step = scripts / "source_transformer"
+    step.mkdir(parents=True)
+    (step / "01_map.js").write_text("try { logger.info('ok'); } catch (e) {}\n", encoding="utf-8")
+    (scripts / "source_transformer.js").write_text("System.exit(1);\n", encoding="utf-8")
+    report = linter.lint_channel_dir(channel, workspace=tmp_path)
+    assert report.ok
+    assert report.files_scanned == 1
 
 
 def test_workspace_lint_clean_and_dirty(tmp_path: Path, linter: WorkspaceLinter) -> None:

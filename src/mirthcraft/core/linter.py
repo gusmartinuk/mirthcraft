@@ -64,7 +64,7 @@ _URL_ALLOWLIST_RE = re.compile(
     re.IGNORECASE,
 )
 # Avoid treating the // in https:// as a line comment.
-_JS_LINE_COMMENT_RE = re.compile(r"(?<!:)//.*?$")
+_JS_LINE_COMMENT_RE = re.compile(r"(?<!:)//.*?$", re.MULTILINE)
 _JS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 
@@ -90,19 +90,19 @@ class WorkspaceLinter:
         findings: list[LintFinding] = []
         files_scanned = 0
         channels_root = workspace / "channels"
-        if not channels_root.is_dir():
-            return LintReport(ok=True, findings=[], files_scanned=0)
+        if channels_root.is_dir():
+            for channel_dir in sorted(p for p in channels_root.iterdir() if p.is_dir()):
+                channel_report = self.lint_channel_dir(channel_dir, workspace=workspace)
+                findings.extend(channel_report.findings)
+                files_scanned += channel_report.files_scanned
 
-        for channel_dir in sorted(p for p in channels_root.iterdir() if p.is_dir()):
-            channel_report = self.lint_channel_dir(channel_dir, workspace=workspace)
-            findings.extend(channel_report.findings)
-            files_scanned += channel_report.files_scanned
-
-        # Also lint code template library scripts
+        # Lint code template libraries even when no channels/ tree exists.
         templates_root = workspace / "code_templates"
         if templates_root.is_dir():
             for lib_dir in sorted(p for p in templates_root.iterdir() if p.is_dir()):
                 for js_file in sorted(lib_dir.rglob("*.js")):
+                    if _is_convenience_js(js_file):
+                        continue
                     files_scanned += 1
                     findings.extend(self._lint_js_file(js_file, workspace))
 
@@ -116,6 +116,8 @@ class WorkspaceLinter:
         findings = self._lint_channel_dir(channel_dir, root)
         files_scanned = 0
         for js_file in sorted(channel_dir.rglob("*.js")):
+            if _is_convenience_js(js_file):
+                continue
             files_scanned += 1
             findings.extend(self._lint_js_file(js_file, root))
         errors = [f for f in findings if f.severity == "error"]
@@ -159,8 +161,11 @@ class WorkspaceLinter:
         text = path.read_text(encoding="utf-8")
         rel = _rel(path, workspace)
         findings = self._lint_js_content(text, rel)
-        posix = path.as_posix()
-        is_transformer = "transformer" in path.name or "/transformer/" in posix
+        is_transformer = path.parent.name in {
+            "source_transformer",
+            "transformer",
+            "response_transformer",
+        } or path.parent.name.endswith("_transformer")
         if (
             self.standards.rules.get("require_try_catch_in_transformers")
             and is_transformer
@@ -243,25 +248,58 @@ class WorkspaceLinter:
                                 ),
                             )
                         )
-        # Basic brace balance (Rhino-friendly heuristic, not a full parser)
-        if text.strip():
-            if text.count("{") != text.count("}"):
+        # Heuristic brace/paren balance on comment/string-stripped text (warning until MC-025).
+        stripped = _strip_js_noise(text)
+        if stripped.strip():
+            if stripped.count("{") != stripped.count("}"):
                 findings.append(
                     LintFinding(
                         path=path,
                         rule="js_brace_balance",
                         message="Unbalanced curly braces in script.",
+                        severity="warning",
                     )
                 )
-            if text.count("(") != text.count(")"):
+            if stripped.count("(") != stripped.count(")"):
                 findings.append(
                     LintFinding(
                         path=path,
                         rule="js_paren_balance",
                         message="Unbalanced parentheses in script.",
+                        severity="warning",
                     )
                 )
         return findings
+
+
+_CONVENIENCE_JS_NAMES = frozenset(
+    {
+        "source_filter.js",
+        "source_transformer.js",
+        "source_response_transformer.js",
+        "filter.js",
+        "transformer.js",
+        "response_transformer.js",
+    }
+)
+_JS_STRING_RE = re.compile(
+    r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`",
+    re.DOTALL,
+)
+_JS_REGEX_LIT_RE = re.compile(r"(?<![\w$])/((?:\\.|[^/\n\\])+)/[gimsuy]*")
+
+
+def _is_convenience_js(path: Path) -> bool:
+    """Legacy concatenated views (ADR-0008) — never authoritative for lint/compile."""
+    return path.name in _CONVENIENCE_JS_NAMES
+
+
+def _strip_js_noise(text: str) -> str:
+    scrubbed = _JS_BLOCK_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    scrubbed = _JS_LINE_COMMENT_RE.sub("", scrubbed)
+    scrubbed = _JS_STRING_RE.sub('""', scrubbed)
+    scrubbed = _JS_REGEX_LIT_RE.sub('""', scrubbed)
+    return scrubbed
 
 
 def _rel(path: Path, root: Path) -> str:

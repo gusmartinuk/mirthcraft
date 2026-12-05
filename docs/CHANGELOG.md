@@ -5,12 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
-### 2026-12-05T16:32:30Z — Composer (Cursor)
+### 2026-12-05T16:32:28Z — Composer (Cursor)
 
 - Locked Phase 2 audit questions in **ADR-0008** (`diff_channel` in MC-029; drop convenience `.js`; all mutations `dry_run=True`; separate `pull_code_templates`; defer `MC-025`).
 - **MC-026:** CLI `push --apply` policy gate + audit + `resolve_runtime_password`; `MirthClient` DEV-only mutation guard; workspace path containment; MLLP host allowlist; deploy/control default `dry_run=True`.
 - **MC-027:** XStream `<set><string>` multi-deploy; `list_code_templates` unwrap; `pull_code_templates`; single-`<codeTemplate>` push patch; MLLP recv loop; MCP lifespan `aclose` + login lock.
-- **Verification:** `pytest` 65 passed; `ruff`/`mypy` clean.
+- **MC-028:** Stop convenience `.js` generation; skip legacy views in linter; comment/string-aware brace warnings; transformer path match; empty `<script/>` + stale step cleanup.
+- **Verification:** `pytest` 67 passed; `ruff`/`mypy` clean.
 
 ### 2026-12-05T16:27:39Z — Antigravity
 
@@ -91,6 +92,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:32:30Z  
+Updated: 2026-12-05T16:32:28Z  
 AI: Composer (Cursor)  
-Change: ADR-0008 + MC-026/MC-027 P0 fixes.
+Change: ADR-0008 + MC-026–028 P0 fixes.

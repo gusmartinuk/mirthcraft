@@ -327,7 +327,7 @@ class XmlEngine:
         section: str,
         prefix: str,
     ) -> list[dict[str, Any]]:
-        """Write per-step files + steps.json (ADR-0007) and a combined .js file."""
+        """Write per-step files + steps.json (ADR-0007 / ADR-0008: no convenience .js)."""
         steps = self._extract_steps(connector, section)
         section_dir_name = {
             "filter": "filter",
@@ -341,8 +341,17 @@ class XmlEngine:
             section_dir = out_dir / section_dir_name
             combined_name = f"{section_dir_name}.js"
 
+        # Replace section dir contents so removed steps/destinations do not linger.
+        if section_dir.exists():
+            for stale in section_dir.iterdir():
+                if stale.is_file():
+                    stale.unlink()
         section_dir.mkdir(parents=True, exist_ok=True)
-        combined_parts: list[str] = []
+        # Remove legacy convenience concatenations (ADR-0008).
+        legacy = out_dir / combined_name
+        if legacy.is_file():
+            legacy.unlink()
+
         manifest: list[dict[str, Any]] = []
         for index, step in enumerate(steps, start=1):
             step_slug = slugify(str(step.get("name") or f"step-{index}"))
@@ -358,7 +367,6 @@ class XmlEngine:
                 filename = f"{index:02d}_{step_slug}.js"
                 (section_dir / filename).write_text(str(step["script"]), encoding="utf-8")
                 entry["file"] = filename
-                combined_parts.append(str(step["script"]))
             else:
                 filename = f"{index:02d}_{step_slug}.json"
                 payload = {k: v for k, v in step.items() if k != "script"}
@@ -373,7 +381,6 @@ class XmlEngine:
             json.dumps({"section": section, "steps": manifest}, indent=2) + "\n",
             encoding="utf-8",
         )
-        (out_dir / combined_name).write_text("\n\n".join(combined_parts), encoding="utf-8")
         return manifest
 
     def _section_step_nodes(
@@ -403,14 +410,15 @@ class XmlEngine:
             script_node = _find_child(child, "script")
             if script_node is None:
                 script_node = _find_child(child, "code")
-            if script_node is not None and script_node.text is not None:
+            if script_node is not None:
+                # Empty <script/> stays javascript so recompile patches the node.
                 steps.append(
                     {
                         "name": name,
                         "type": tag,
                         "enabled": enabled,
                         "kind": "javascript",
-                        "script": script_node.text,
+                        "script": script_node.text or "",
                         "element_index": element_index,
                     }
                 )
