@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:51:50Z — Composer (Cursor)
+
+- Public repo follow-up: Dependabot (pip + Actions), bug/PR templates; publish checklist marked complete.
+- **OPS-001/002:** Closed — https://github.com/gusmartinuk/mirthcraft is public; mirthoss test password remains `admin`.
+
 ### 2026-12-05T16:50:58Z — Composer (Cursor)
 
 - **OPS-001:** Public GitHub publish to `gusmartinuk/mirthcraft` (URLs updated from provisional `gusmartin/…`).
