@@ -1,0 +1,69 @@
+# Deterministic PHI/PII redaction rules for MirthCraft diagnostics tools.
+# Real patient data must never appear in fixtures or audit logs.
+
+hl7_v2:
+  # Segment -> field indexes (1-based HL7 field numbers after segment ID)
+  PID:
+    - { field: 2, token: "[REDACTED_ID]" }
+    - { field: 3, token: "[REDACTED_ID]" }
+    - { field: 4, token: "[REDACTED_ID]" }
+    - { field: 5, token: "[REDACTED_NAME]" }
+    - { field: 6, token: "[REDACTED_NAME]" }
+    - { field: 7, token: "19000101" }
+    - { field: 8, token: "U" }
+    - { field: 9, token: "[REDACTED_NAME]" }
+    - { field: 11, token: "[REDACTED_ADDRESS]" }
+    - { field: 13, token: "[REDACTED_PHONE]" }
+    - { field: 14, token: "[REDACTED_PHONE]" }
+    - { field: 18, token: "[REDACTED_ACCOUNT]" }
+    - { field: 19, token: "[REDACTED_SSN]" }
+  NK1:
+    - { field: 2, token: "[REDACTED_NAME]" }
+    - { field: 4, token: "[REDACTED_ADDRESS]" }
+    - { field: 5, token: "[REDACTED_PHONE]" }
+    - { field: 7, token: "[REDACTED_CONTACT]" }
+  GT1:
+    - { field: 3, token: "[REDACTED_NAME]" }
+    - { field: 5, token: "[REDACTED_ADDRESS]" }
+    - { field: 6, token: "[REDACTED_PHONE]" }
+    - { field: 12, token: "[REDACTED_SSN]" }
+  IN1:
+    - { field: 16, token: "[REDACTED_NAME]" }
+    - { field: 19, token: "[REDACTED_ADDRESS]" }
+    - { field: 36, token: "[REDACTED_POLICY]" }
+  MRG:
+    - { field: 1, token: "[REDACTED_ID]" }
+    - { field: 3, token: "[REDACTED_ACCOUNT]" }
+    - { field: 5, token: "[REDACTED_ID]" }
+    - { field: 7, token: "[REDACTED_NAME]" }
+
+json_xml_text:
+  field_name_patterns:
+    - "(?i)nhsNumber"
+    - "(?i)ssn"
+    - "(?i)dob"
+    - "(?i)dateOfBirth"
+    - "(?i)email"
+    - "(?i)phone"
+    - "(?i)password"
+    - "(?i)authorization"
+    - "(?i)api[_-]?key"
+    - "(?i)secret"
+    - "(?i)token"
+    - "(?i)patientName"
+    - "(?i)givenName"
+    - "(?i)familyName"
+    - "(?i)address"
+  value_regexes:
+    - { pattern: "(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", token: "[REDACTED_EMAIL]" }
+    - { pattern: "\\b\\d{3}-\\d{2}-\\d{4}\\b", token: "[REDACTED_SSN]" }
+
+config_map:
+  sensitive_key_substrings:
+    - pass
+    - secret
+    - token
+    - key
+    - pwd
+    - auth
+    - credential

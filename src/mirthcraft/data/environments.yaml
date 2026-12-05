@@ -1,0 +1,68 @@
+# MirthCraft environment profiles.
+# Sibling OpenIntegration lab (oielab) is the default DEV target.
+# A future open-source Mirth Connect lab can be added as another profile.
+
+defaults:
+  request_timeout_seconds: 30
+  csrf_header_name: X-Requested-With
+  csrf_header_value: OpenAPI
+  audit_enabled: true
+
+profiles:
+  dev:
+    display_name: Local OIE Lab (OpenIntegration / oielab)
+    base_url: https://127.0.0.1:18443
+    username: admin
+    # Prefer MIRTHCRAFT_PASSWORD or secrets file over committing passwords.
+    password_env: MIRTHCRAFT_PASSWORD
+    verify_ssl: false
+    policy: DEV
+    allowed_test_hosts:
+      - 127.0.0.1
+      - localhost
+      - "::1"
+    notes: >
+      Sibling project at ../OpenIntegration. Start with `make up` there.
+      Admin HTTPS on 127.0.0.1:18443. Password from OpenIntegration/secrets/admin_password.
+
+  test:
+    display_name: Isolated TEST instance
+    base_url: https://127.0.0.1:18443
+    username: admin
+    password_env: MIRTHCRAFT_PASSWORD
+    verify_ssl: false
+    policy: TEST
+    allowed_test_hosts:
+      - 127.0.0.1
+      - localhost
+      - "::1"
+    notes: Use a non-production OIE/Mirth instance. Write tools limited; dry-run preferred.
+
+  prod:
+    display_name: Production (read-only)
+    base_url: https://mirth.example.invalid
+    username: readonly
+    password_env: MIRTHCRAFT_PROD_PASSWORD
+    password_file_env: MIRTHCRAFT_PROD_PASSWORD_FILE
+    verify_ssl: true
+    ca_bundle_path: null
+    policy: PROD
+    notes: Writing, deploy, undeploy, reprocess, and test injection tools are not registered.
+
+  # Open-source Mirth Connect lab (ADR-0009). Enable locally after `labs/mirthoss` is up.
+  mirth_oss:
+    display_name: Open-source Mirth Connect lab
+    base_url: https://127.0.0.1:19443
+    username: admin
+    password_env: MIRTHCRAFT_MIRTH_PASSWORD
+    password_file_env: MIRTHCRAFT_MIRTH_PASSWORD_FILE
+    verify_ssl: false
+    policy: DEV
+    enabled: true
+    allowed_test_hosts:
+      - 127.0.0.1
+      - localhost
+      - "::1"
+    notes: >
+      labs/mirthoss (nextgenhealthcare/connect:4.5.2) on 127.0.0.1:19443.
+      Password via MIRTHCRAFT_MIRTH_PASSWORD_FILE (labs/mirthoss/secrets/admin_password).

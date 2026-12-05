@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:57:35Z — Composer (Cursor)
+
+- **v0.1.1:** Ship default YAML under `mirthcraft/data/` so installed wheels resolve `mirthcraft info` without a checkout.
+- **Verification:** local wheel build + `mirthcraft info` OK from `/tmp`.
+
 ### 2026-12-05T16:56:23Z — Composer (Cursor)
 
 - **v0.1.0 release prep:** GitHub Release notes (`docs/releases/v0.1.0.md`), PyPI Trusted Publishing workflow + `docs/PYPI.md`.

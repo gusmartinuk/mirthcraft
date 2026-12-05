@@ -171,6 +171,15 @@ class Settings(BaseSettings):
         return self.config_dir() / "coding_standards.yaml"
 
 
+def bundled_config_dir() -> Path:
+    """Directory of YAML defaults shipped inside the installed package."""
+    return Path(__file__).resolve().parent / "data"
+
+
+def bundled_environments_path() -> Path:
+    return bundled_config_dir() / "environments.yaml"
+
+
 def load_environments(path: Path) -> EnvironmentsFile:
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     defaults = AppDefaults.model_validate(raw.get("defaults") or {})
@@ -230,12 +239,16 @@ def resolve_active_profile(
     if not config_path.is_absolute():
         config_path = Path.cwd() / config_path
     if not config_path.exists():
-        # Fall back to package-relative default when launched from foreign CWD
-        pkg_root = Path(__file__).resolve().parents[2]
-        alt = pkg_root / "config" / "environments.yaml"
-        if alt.exists():
-            config_path = alt
-            settings = settings.model_copy(update={"config": alt})
+        # Installed wheel: packaged defaults. Editable checkout: repo ./config.
+        candidates = [
+            bundled_environments_path(),
+            Path(__file__).resolve().parents[2] / "config" / "environments.yaml",
+        ]
+        for alt in candidates:
+            if alt.exists():
+                config_path = alt
+                settings = settings.model_copy(update={"config": alt})
+                break
         else:
             raise FileNotFoundError(f"Config not found: {settings.config}")
 

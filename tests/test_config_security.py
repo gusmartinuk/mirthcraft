@@ -7,6 +7,7 @@ import pytest
 from mirthcraft.config import (
     EnvironmentProfile,
     PolicyProfile,
+    bundled_environments_path,
     resolve_active_profile,
     resolve_runtime_password,
 )
@@ -89,3 +90,21 @@ def test_prod_refuses_verify_ssl_false(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MIRTHCRAFT_VERIFY_SSL", "false")
     with pytest.raises(RuntimeError, match="TLS"):
         resolve_active_profile(TestSettings())
+
+
+def test_bundled_environments_shipped() -> None:
+    path = bundled_environments_path()
+    assert path.is_file()
+    assert path.name == "environments.yaml"
+
+
+def test_resolve_falls_back_to_bundled_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
+    settings, profile, _defaults = resolve_active_profile(
+        TestSettings(config=Path("config/environments.yaml"))
+    )
+    assert settings.config == bundled_environments_path()
+    assert profile.key == "dev"

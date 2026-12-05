@@ -85,11 +85,11 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | OPS-002 | P2 | done | mirthoss test lab keeps first-boot `admin` (+ gitignored `labs/mirthoss/secrets/admin_password`); rotation not required for local test |
 | OPS-003 | P2 | done | Seed synthetic `mirthoss-sample-adt` via `scripts/seed_mirthoss.py` / `make seed-mirthoss` |
 | OPS-004 | P2 | done | mirthoss realistic MLLP ADT channel + `make e2e-mirthoss-mllp` |
-| OPS-005 | P2 | done | GitHub Release `v0.1.0` |
+| OPS-005 | P2 | done | GitHub Release `v0.1.0` (+ patch `v0.1.1` bundled config) |
 | OPS-006 | P2 | blocked | PyPI publish — Trusted Publisher needs one-time PyPI account login ([PYPI.md](PYPI.md)) |
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 
 ---
-Updated: 2026-12-05T16:56:23Z  
+Updated: 2026-12-05T16:57:35Z  
 AI: Composer (Cursor)  
-Change: Release/MLLP/MCP done; PyPI blocked on login.
+Change: v0.1.1 bundled config; PyPI still blocked on login.

@@ -1,26 +1,28 @@
 # Publishing `mirthcraft` to PyPI
 
 Package name: **`mirthcraft`** (available on PyPI as of 2026-12-05).  
-Version: **`0.1.0`** (matches `pyproject.toml`).
+Target version: **`0.1.1`** (matches `pyproject.toml`).
+
+GitHub environment **`pypi`** already exists. Publish workflows for `v0.1.0` failed until a Trusted Publisher is linked.
 
 ## Automated path (Trusted Publishing)
 
 Workflow: [`.github/workflows/publish.yml`](../.github/workflows/publish.yml) runs on GitHub Release `published` (OIDC, no long-lived token in the repo).
 
-One-time PyPI setup (human or agent with PyPI login):
+One-time PyPI setup (**requires your PyPI login** — agents cannot complete this without credentials):
 
-1. Create account at https://pypi.org (if needed).
-2. Create project **mirthcraft** → Publishing → **Add a new pending publisher**:
+1. Sign in at https://pypi.org/account/login/
+2. Open https://pypi.org/manage/account/publishing/ → **Add a new pending publisher**:
+   - PyPI Project Name: `mirthcraft`
    - Owner: `gusmartinuk`
    - Repository: `mirthcraft`
-   - Workflow: `publish.yml`
-   - Environment: `pypi`
-3. In GitHub: Settings → Environments → create **`pypi`** (no secrets required for OIDC).
-4. Publish/republish the GitHub Release `v0.1.0` (or run workflow_dispatch after the pending publisher exists).
+   - Workflow name: `publish.yml`
+   - Environment name: `pypi`
+3. After saving, publish/republish the GitHub Release or dispatch:
 
 ```bash
-gh release edit v0.1.0 --draft=false   # if needed
-gh workflow run publish.yml
+gh workflow run publish.yml --ref v0.1.1
+# or: create/publish release tag v0.1.1
 ```
 
 ## Manual path (API token)
@@ -36,16 +38,16 @@ Never commit the token. Prefer Trusted Publishing.
 ## Install once published
 
 ```bash
-pip install mirthcraft==0.1.0
+pip install mirthcraft==0.1.1
 ```
 
 Until then:
 
 ```bash
-pip install "git+https://github.com/gusmartinuk/mirthcraft.git@v0.1.0"
+pip install "git+https://github.com/gusmartinuk/mirthcraft.git@v0.1.1"
 ```
 
 ---
-Updated: 2026-12-05T16:56:00Z  
+Updated: 2026-12-05T16:57:35Z  
 AI: Composer (Cursor)  
-Change: Document PyPI Trusted Publishing for v0.1.0.
+Change: Point docs at v0.1.1; clarify human PyPI login gate.
