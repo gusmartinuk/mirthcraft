@@ -153,6 +153,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-103 | P1 | done | Add NextGen / Eclipse trademark non-affiliation section to `README.md` |
 | MC-104 | P1 | done | Remove all em dashes (U+2014) across tracked files and CLI strings; lock decision in [ADR-0011](adr/0011-no-em-dash-writing-style.md), `AGENTS.md`, `.cursor/rules/mirthcraft.mdc`, `CONTRIBUTING.md`, and `tests/test_style_no_em_dash.py` |
 | MC-105 | P2 | todo | Embed 30 to 45s demo GIF / video preview near the top of `README.md` from the Step 2 recording ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
+| MC-106 | P1 | done | Add built-in read-only `document_channel` MCP prompt (works on DEV/TEST/PROD; generates Markdown + Mermaid flow + connector/configMap tables) |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -169,11 +170,11 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-009 | P1 | done | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish ([releases/v0.3.0.md](releases/v0.3.0.md)); MC-090–MC-099 closed |
 | OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
 | OPS-011 | P1 | done | Cut `v0.3.1` patch release + PyPI Trusted Publish ([releases/v0.3.1.md](releases/v0.3.1.md)); MC-100–MC-104 closed |
-| OPS-012 | P1 | todo | Produce 3 to 4 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
+| OPS-012 | P1 | todo | Produce 4 to 5 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md), [youtube-script.md](outreach/youtube-script.md)) |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-05T19:12:00Z  
+Updated: 2026-12-05T19:25:00Z  
 AI: Composer (Cursor)  
-Change: OPS-011 done: v0.3.1 GitHub Release + PyPI.
+Change: Reviewed MC-106 + outreach drafts; aligned OPS-012 duration with youtube-script.

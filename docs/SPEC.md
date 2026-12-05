@@ -78,7 +78,7 @@ Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profi
 ### Phase 3
 
 - DEV + PROD: `prepare_prod_release` (offline compare of active workspace to a PROD `pull_channels` tree or `export_backup` directory; no second live Mirth session).
-- MCP prompts (all profiles): `full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review`.
+- MCP prompts (all profiles): `full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review`, `document_channel`.
 - Streamable HTTP: `mirthcraft serve --transport http --host 127.0.0.1 --port 8080` (alias for MCP `streamable-http`, path `/mcp`). Compose profile `http` publishes `127.0.0.1:18090→8080` via `mirthcraft-http`.
 
 ### Phase 4
@@ -167,6 +167,6 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T18:20:00Z  
-AI: Composer (Cursor)  
-Change: Phase 6 zero-friction onboarding surface (MC-090–MC-094).
+Updated: 2026-12-05T19:16:49Z  
+AI: Antigravity  
+Change: Added built-in read-only document_channel MCP prompt (MC-106).

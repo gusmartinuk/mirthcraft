@@ -33,18 +33,21 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [x] `MC-103`: trademark non-affiliation section added to `README.md`.
 - [x] `MC-104`: repo-wide em dash removal + `ADR-0011` + `tests/test_style_no_em_dash.py` guard test.
 - [x] `OPS-011`: commit, tag `v0.3.1`, publish GitHub Release + PyPI Trusted Publish so the live PyPI page reflects the clean `README.md` and `0.3.1` onboarding fixes.
+- [x] `MC-106`: built-in read-only `document_channel` MCP prompt (works on `DEV`, `TEST`, and `PROD`).
 
 ### Step 2: YouTube Demo Video + LinkedIn Native Clip (`OPS-012`)
 
-- **Target length:** 3 to 4 minutes (tight, zero filler).
+- **Format:** Split-screen live demo (Left: Cursor with MirthCraft MCP, Right: live Open Integration Engine 4.7.0 Web / Administrator Dashboard).
+- **Target length:** 4 to 5 minutes (tight, zero filler).
 - **Working angle:** *"Safe AI for Mirth Connect & Open Integration Engine (OIE): Building an MCP Bridge Without PHI Leaks or Broken XML"*.
-- **Outline:**
-  1. `0:00–0:30` **The problem:** why pasting raw Mirth XML or HL7/PHI into an LLM breaks production and violates privacy.
-  2. `0:30–1:45` **Live Cursor + Mirth/OIE demo:** pull an ADT channel, inspect `.js`/`.json` + `.mirth_base.xml`, edit a transformer step, run `validate` (linter + Rhino E4X), `diff`, and dry-run `push`.
-  3. `1:45–2:45` **Safety gates:** show `PROD` profile omitting write/deploy tools from `list_tools`, and show a redacted HL7 error trace where PID/patient fields are masked before reaching the model.
-  4. `2:45–3:30` **Try it in 30 seconds:** `uvx mirthcraft demo` / `uvx mirthcraft init`, plus links to GitHub, PyPI, and Gus's personal site.
-- **Derivative clip:** cut a 45 to 60 second highlight (pull + redaction + PROD gate) for native LinkedIn video upload.
-- **Next deliverable:** full spoken script + shot list (to be drafted in `docs/outreach/youtube-script.md`).
+- **Full script & shot list:** [youtube-script.md](youtube-script.md)
+  1. `0:00–0:30` **The problem:** fragile XStream XML, PHI risk, PROD blast radius.
+  2. `0:30–1:30` **Pull, edit, lint, push & deploy live:** OIE Dashboard refresh shows updated revision and JS.
+  3. `1:30–2:10` **New channel without writing XML:** `scaffold_channel` clones a verified base and deploys live into OIE Dashboard.
+  4. `2:10–2:50` **Auto-generate channel documentation:** built-in `document_channel` prompt generates Markdown + Mermaid flow diagram + connector/configMap tables (works on read-only `PROD`).
+  5. `2:50–3:45` **Live MLLP HL7 test + PHI redaction:** OIE counters jump `Received: 1, Sent: 1`; error trace reaches Cursor with `[REDACTED]` patient fields.
+  6. `3:45–4:30` **Zero-trust `PROD` gate + 30-second try:** `PROD` `list_tools`, offline `prepare_prod_release`, and `uvx mirthcraft demo`.
+- **Derivative clip:** cut a 45 to 60 second highlight for native LinkedIn video upload (markers in [youtube-script.md](youtube-script.md)).
 
 ### Step 3: README Demo GIF / Visual Preview (`MC-105`)
 
@@ -55,13 +58,13 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - **Format:** 1-page architectural case study on Gus's personal site (e.g., `/projects/mirthcraft`).
 - **Working title:** *"Designing a Zero-Trust MCP Bridge for Mirth Connect and Open Integration Engine (OIE)"*.
 - **Sections:** Context & healthcare constraints, 4 core architectural principles (with architecture diagram), dual-engine validation (OIE 4.7.0 + Mirth Connect 4.5.2), embedded YouTube demo, 30-second quickstart, GitHub/PyPI links, trademark disclaimer.
-- **Next deliverable:** full draft (to be written in `docs/outreach/case-study.md`).
+- **Full draft:** [case-study.md](case-study.md)
 
 ### Step 5: LinkedIn Two-Post Series (`OPS-014`)
 
 - **Post 1 (Launch + 45s native video):** concise problem framing, 3 concrete safety decisions, Mirth Connect + Eclipse OIE compatibility, open-source Apache-2.0 release, links to GitHub/PyPI/case study/YouTube.
 - **Post 2 (1 week later, engineering deep dive):** why deterministic XML patching beats LLM XML generation, plus lessons from running an independent multi-AI peer-review loop (catching PHI nesting redaction and Rhino E4X edge cases).
-- **Next deliverable:** final post drafts (to be written in `docs/outreach/linkedin-posts.md`).
+- **Full drafts:** [linkedin-posts.md](linkedin-posts.md)
 
 ---
 
@@ -75,6 +78,6 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [ ] LinkedIn Post 1 and Post 2 published (`OPS-014`)
 
 ---
-Updated: 2026-12-05T19:12:00Z  
-AI: Composer (Cursor)  
-Change: Checked off OPS-011 after v0.3.1 GitHub + PyPI publish.
+Updated: 2026-12-05T19:22:21Z  
+AI: Antigravity  
+Change: Linked case-study.md (OPS-013) and linkedin-posts.md (OPS-014) drafts.

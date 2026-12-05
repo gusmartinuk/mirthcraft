@@ -110,3 +110,50 @@ def register_prompts(mcp: MCPServer[Any]) -> None:
             "4. For each mismatch, map to workspace files and recommend merge/rollback steps.\n"
             "5. Do not push/deploy to PROD from this session.\n"
         )
+
+    @mcp.prompt(
+        name="document_channel",
+        title="Generate channel technical documentation",
+        description=(
+            "Read-only workflow (works on DEV, TEST, and PROD) to produce Markdown "
+            "documentation and a Mermaid flow diagram for pulled Mirth/OIE channels."
+        ),
+    )
+    def document_channel(channel_dir: str = "", output_path: str = "") -> str:
+        scope_line = (
+            f"Target channel directory / slug: `{channel_dir}`.\n"
+            if channel_dir.strip()
+            else "Scope: document all pulled channels under `workspace/channels/`.\n"
+        )
+        out_line = (
+            f"Write the Markdown output to `{output_path}`.\n"
+            if output_path.strip()
+            else "Write one Markdown file per channel under `docs/channels/<slug>.md` "
+            "(or return Markdown directly if the operator prefers preview only).\n"
+        )
+        return (
+            "Generate accurate technical documentation for Mirth Connect / OIE channels "
+            "using MirthCraft read-only discovery and pulled workspace files.\n\n"
+            f"{scope_line}"
+            f"{out_line}\n"
+            "Steps (read-only; safe on DEV, TEST, and PROD):\n"
+            "1. If the workspace is empty, call `pull_channels` (and `pull_code_templates` / "
+            "`pull_global_scripts` when relevant).\n"
+            "2. Call `get_channel_topology` and `get_config_map_keys` (values are masked).\n"
+            "3. Inspect `channel.meta.json`, `source_connector.json`, "
+            "`destinations/*/connector.json`, `steps.json`, and per-step `.js` scripts "
+            "(do not rely on `.mirth_base.xml` raw dumps).\n"
+            "4. Produce a concise Markdown specification containing:\n"
+            "   - Overview: channel name, UUID, revision, state, and message data types.\n"
+            "   - Mermaid `flowchart LR` diagram: source connector -> filters/transformers -> "
+            "destinations and downstream channel routes.\n"
+            "   - Connector & endpoint table: transport, host/port, paths (mask any credentials).\n"
+            "   - Business logic summary: filter rules, HL7/JSON/XML field mappings, and "
+            "channelMap/globalMap usage.\n"
+            "   - Dependencies: `configurationMap` keys, code template libraries, "
+            "and global scripts.\n"
+            "   - Operations: error handling (`try/catch`, `logger.*`) "
+            "and synthetic test scenarios.\n\n"
+            "Rules: never include real PHI or secret values; cite exact workspace script paths; "
+            "do not use em dash characters (U+2014)."
+        )

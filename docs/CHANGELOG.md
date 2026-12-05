@@ -5,6 +5,19 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T19:25:00Z · Composer (Cursor)
+
+- **Review:** Accepted Antigravity `MC-106` + Phase 7 outreach drafts; `make check` **176** passed. Commit on `main` held for Gus push confirmation.
+
+### 2026-12-05T19:22:21Z · Antigravity
+
+- **OPS-013 & OPS-014 (outreach drafts):** Created English engineering case study draft in [docs/outreach/case-study.md](outreach/case-study.md) and LinkedIn two-post series draft in [docs/outreach/linkedin-posts.md](outreach/linkedin-posts.md); linked both in [docs/outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md).
+
+### 2026-12-05T19:16:49Z · Antigravity
+
+- **MC-106:** Added built-in read-only `document_channel` MCP prompt (`src/mirthcraft/prompts/__init__.py`, `tests/test_prompts.py`, `docs/SPEC.md`) to generate Markdown + Mermaid channel documentation on `DEV`, `TEST`, and `PROD`.
+- **OPS-012 (script draft):** Drafted split-screen OIE + Cursor YouTube demo script and 45 to 60s LinkedIn clip markers in [docs/outreach/youtube-script.md](outreach/youtube-script.md); updated [docs/outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md).
+
 ## [0.3.1] - 2026-12-05
 
 ### 2026-12-05T19:12:00Z · Composer (Cursor)
@@ -320,6 +333,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T19:01:52Z  
-AI: Antigravity  
-Change: Removed em dashes (ADR-0011, MC-104), added README trademarks (MC-103), and recorded Phase 7 launch plan.
+Updated: 2026-12-05T19:25:00Z  
+AI: Composer (Cursor)  
+Change: Reviewed MC-106 + outreach drafts; make check 176; commit held for push.
