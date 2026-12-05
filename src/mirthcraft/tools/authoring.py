@@ -627,17 +627,22 @@ async def push_code_template(
 
 
 async def push_global_scripts(
-    client: MirthClient,
+    client: MirthClient | None,
     workspace: Path,
     *,
     standards_path: Path,
     dry_run: bool = True,
+    target: str | None = None,
 ) -> PushResult:
-    """Lint + patch ``workspace/global_scripts/`` and PUT ``/api/server/globalScripts``."""
+    """Lint + patch ``workspace/global_scripts/`` and PUT ``/api/server/globalScripts``.
+
+    Dry-run may omit ``client`` (offline). Apply requires a DEV ``MirthClient``.
+    """
     root = ensure_under(workspace / "global_scripts", workspace, label="global_scripts")
     if not root.is_dir():
         raise FileNotFoundError(f"Missing global_scripts workspace dir: {root}")
 
+    active_target = target or (client.profile.key if client is not None else None)
     linter = WorkspaceLinter.from_yaml(standards_path)
     findings = []
     files_scanned = 0
@@ -665,7 +670,7 @@ async def push_global_scripts(
             path=str(root),
             lint=lint,
             detail="No *.js scripts under global_scripts/; pull first",
-            target=client.profile.key,
+            target=active_target,
         )
     if not lint.ok:
         return PushResult(
@@ -675,7 +680,7 @@ async def push_global_scripts(
             path=str(root),
             lint=lint,
             detail="Lint errors must be fixed before push",
-            target=client.profile.key,
+            target=active_target,
         )
 
     base_path = root / ".mirth_base.xml"
@@ -684,6 +689,19 @@ async def push_global_scripts(
 
     # Only patch keys that exist in the base map (ignore unknown slugs).
     known = {slug: body for slug, body in scripts_by_slug.items() if slug in SLUG_TO_SCRIPT_KEY}
+    if not known:
+        return PushResult(
+            ok=False,
+            action="blocked",
+            dry_run=dry_run,
+            path=str(root),
+            lint=lint,
+            detail=(
+                "No recognized global script files "
+                "(expected deploy.js / undeploy.js / preprocessor.js / postprocessor.js)"
+            ),
+            target=active_target,
+        )
     compiled = patch_global_scripts_map(base_path.read_bytes(), known)
 
     if dry_run:
@@ -691,11 +709,23 @@ async def push_global_scripts(
             ok=True,
             action="dry_run",
             dry_run=True,
-            target=client.profile.key,
+            target=active_target,
             path=str(root),
             compiled_bytes=len(compiled),
             lint=lint,
             detail="Dry-run only; server not modified",
+        )
+
+    if client is None:
+        return PushResult(
+            ok=False,
+            action="error",
+            dry_run=False,
+            target=active_target,
+            path=str(root),
+            compiled_bytes=len(compiled),
+            lint=lint,
+            detail="MirthClient required when dry_run=false",
         )
 
     try:

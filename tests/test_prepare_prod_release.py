@@ -185,6 +185,25 @@ def test_prepare_prod_release_missing_tree(tmp_path: Path) -> None:
     assert result.identical is False
 
 
+def test_prepare_prod_release_global_scripts_drift(tmp_path: Path) -> None:
+    dev = tmp_path / "dev"
+    prod = tmp_path / "prod"
+    _seed_workspace(dev)
+    shutil.copytree(dev / "channels", prod / "channels")
+    for root in (dev, prod):
+        gs = root / "global_scripts"
+        gs.mkdir(parents=True)
+        (gs / "deploy.js").write_text("return;\n", encoding="utf-8")
+    (dev / "global_scripts" / "deploy.js").write_text(
+        "logger.info('drift');\nreturn;\n", encoding="utf-8"
+    )
+    result = prepare_prod_release(dev, prod)
+    assert result.ok is True
+    assert result.identical is False
+    assert result.global_scripts is not None
+    assert result.global_scripts.identical is False
+
+
 def test_prepare_prod_release_empty_trees_not_ok(tmp_path: Path) -> None:
     dev = tmp_path / "dev"
     prod = tmp_path / "prod"

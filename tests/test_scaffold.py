@@ -66,6 +66,30 @@ def test_scaffold_from_channel_dir(tmp_path: Path) -> None:
     assert meta["id"] == "33333333-3333-3333-3333-333333333333"
 
 
+def test_scaffold_refuses_overwrite_by_default(tmp_path: Path) -> None:
+    first = scaffold_channel(
+        tmp_path,
+        name="Same Name",
+        from_xml=SAMPLE,
+        channel_id="55555555-5555-5555-5555-555555555555",
+    )
+    with pytest.raises(FileExistsError):
+        scaffold_channel(
+            tmp_path,
+            name="Same Name",
+            from_xml=SAMPLE,
+            channel_id="55555555-5555-5555-5555-555555555555",
+        )
+    again = scaffold_channel(
+        tmp_path,
+        name="Same Name",
+        from_xml=SAMPLE,
+        channel_id="55555555-5555-5555-5555-555555555555",
+        overwrite=True,
+    )
+    assert again["path"] == first["path"]
+
+
 def test_cli_scaffold_from_fixture(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

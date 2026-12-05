@@ -461,15 +461,22 @@ class MirthClient:
             "removedLibraryIds": (None, removed_library_ids_xml, "application/xml"),
             "removedCodeTemplateIds": (None, removed_code_template_ids_xml, "application/xml"),
         }
-        response = await self._client.post(
-            f"{ApiPaths.CODE_TEMPLATE_LIBRARIES}/_bulkUpdate",
-            files=files,
-            params={"override": "true" if override else "false"},
-            headers={
-                self.defaults.csrf_header_name: self.defaults.csrf_header_value,
-                "Accept": "application/json, application/xml, */*",
-            },
-        )
+        path = f"{ApiPaths.CODE_TEMPLATE_LIBRARIES}/_bulkUpdate"
+        params = {"override": "true" if override else "false"}
+        headers = {
+            self.defaults.csrf_header_name: self.defaults.csrf_header_value,
+            "Accept": "application/json, application/xml, */*",
+        }
+        session_gen = self._session_generation
+        response = await self._client.post(path, files=files, params=params, headers=headers)
+        if self._should_relogin(response):
+            async with self._login_lock:
+                if self._session_generation == session_gen:
+                    self._logged_in = False
+                    await self._login_unlocked()
+            response = await self._client.post(
+                path, files=files, params=params, headers=headers
+            )
         if response.status_code >= 400:
             raise MirthApiError(
                 f"bulk_update_code_templates failed: {response.text[:300]}",

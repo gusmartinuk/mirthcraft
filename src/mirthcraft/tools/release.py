@@ -32,6 +32,13 @@ class TemplateReleaseDiff(BaseModel):
     detail: str | None = None
 
 
+class GlobalScriptsReleaseDiff(BaseModel):
+    presence: Literal["both", "dev_only", "prod_only", "absent"]
+    identical: bool
+    script_changes: list[ScriptDiff] = Field(default_factory=list)
+    detail: str | None = None
+
+
 class PrepareProdReleaseResult(BaseModel):
     ok: bool
     identical: bool
@@ -41,11 +48,21 @@ class PrepareProdReleaseResult(BaseModel):
     prod_tree: str
     channels: list[ChannelReleaseDiff] = Field(default_factory=list)
     code_templates: list[TemplateReleaseDiff] = Field(default_factory=list)
+    global_scripts: GlobalScriptsReleaseDiff | None = None
     notes: list[str] = Field(default_factory=list)
     detail: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return self.model_dump()
+
+
+def _collect_global_scripts(root: Path) -> dict[str, str]:
+    scripts: dict[str, str] = {}
+    if not root.is_dir():
+        return scripts
+    for path in sorted(root.glob("*.js")):
+        scripts[path.name] = path.read_text(encoding="utf-8")
+    return scripts
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -179,6 +196,7 @@ def prepare_prod_release(
     *,
     channel_ids: list[str] | None = None,
     include_code_templates: bool = True,
+    include_global_scripts: bool = True,
 ) -> PrepareProdReleaseResult:
     """
     Compare active workspace (DEV authoring tree) to an offline PROD pull/backup.
@@ -339,14 +357,72 @@ def prepare_prod_release(
                         )
                     )
 
-        identical = all(c.identical for c in channel_diffs) and all(
-            t.identical for t in template_diffs
+        global_diff: GlobalScriptsReleaseDiff | None = None
+        if not include_global_scripts:
+            notes.append(
+                "Global scripts compare disabled "
+                "(include_global_scripts=false)"
+            )
+        else:
+            prod_gs = compare_root / "global_scripts"
+            dev_gs = workspace / "global_scripts"
+            if layout == "backup" and not prod_gs.is_dir():
+                notes.append(
+                    "Skipped global scripts compare: PROD backup has no global_scripts/ "
+                    "(older channel-only export)."
+                )
+            else:
+                dev_scripts = _collect_global_scripts(dev_gs)
+                prod_scripts = _collect_global_scripts(prod_gs)
+                if not dev_scripts and not prod_scripts:
+                    global_diff = GlobalScriptsReleaseDiff(
+                        presence="absent",
+                        identical=True,
+                        detail="No global_scripts/ on either side",
+                    )
+                    notes.append(
+                        "No global_scripts/ on either side; channel/template compare only."
+                    )
+                elif not dev_scripts:
+                    global_diff = GlobalScriptsReleaseDiff(
+                        presence="prod_only",
+                        identical=False,
+                        detail="Present only in PROD tree",
+                    )
+                elif not prod_scripts:
+                    global_diff = GlobalScriptsReleaseDiff(
+                        presence="dev_only",
+                        identical=False,
+                        detail="Present only in DEV workspace",
+                    )
+                else:
+                    changes = _script_changes(dev_scripts, prod_scripts)
+                    global_diff = GlobalScriptsReleaseDiff(
+                        presence="both",
+                        identical=len(changes) == 0,
+                        script_changes=changes,
+                        detail=(
+                            None
+                            if not changes
+                            else f"{len(changes)} global script difference(s)"
+                        ),
+                    )
+
+        gs_ok = global_diff is None or global_diff.identical
+        identical = (
+            all(c.identical for c in channel_diffs)
+            and all(t.identical for t in template_diffs)
+            and gs_ok
         )
-        empty_compare = not channel_diffs and not template_diffs
+        empty_compare = (
+            not channel_diffs
+            and not template_diffs
+            and (global_diff is None or global_diff.presence == "absent")
+        )
         if empty_compare:
             detail = (
-                "Nothing to compare: no overlapping channel/template artifacts. "
-                "Pull channels into the workspace and pass a PROD pull root or "
+                "Nothing to compare: no overlapping channel/template/global-script "
+                "artifacts. Pull into the workspace and pass a PROD pull root or "
                 "export_backup directory via --prod-tree."
             )
             identical = False
@@ -361,6 +437,8 @@ def prepare_prod_release(
             mismatched = sum(1 for c in channel_diffs if not c.identical) + sum(
                 1 for t in template_diffs if not t.identical
             )
+            if global_diff is not None and not global_diff.identical:
+                mismatched += 1
             detail = f"{mismatched} artifact(s) differ between DEV workspace and PROD tree"
             ok = True
         if notes and not empty_compare:
@@ -376,6 +454,7 @@ def prepare_prod_release(
             prod_tree=str(prod_root),
             channels=channel_diffs,
             code_templates=template_diffs,
+            global_scripts=global_diff,
             notes=notes,
             detail=detail,
         )

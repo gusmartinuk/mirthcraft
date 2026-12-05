@@ -75,6 +75,37 @@ def test_rhino_e4x_does_not_hard_fail(linter: WorkspaceLinter, snippet: str) -> 
     assert not any(f.rule == "js_syntax" and f.severity == "error" for f in findings)
 
 
+def test_e4x_string_literal_dot_paren_not_false_positive(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text('var s = "v1.(draft";\nvar y = 1;\n')
+    assert not any(f.rule == "js_syntax" for f in findings)
+
+
+def test_e4x_unclosed_filter_still_reports_syntax(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text(
+        "var x = msg.OBX.(OBX.2 == 1;\nfunction broken( { return;; }\n"
+    )
+    assert any(f.rule == "js_syntax" for f in findings)
+
+
+def test_e4x_filter_paren_in_string_and_bracket_attr(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text(
+        'var a = msg.OBX.(OBX.5 == "a)b");\nvar b = msg.@["id"];\n'
+    )
+    assert not any(f.rule == "js_syntax" for f in findings)
+
+
+def test_e4x_multiline_filter_preserves_error_line(linter: WorkspaceLinter) -> None:
+    from mirthcraft.core.js_syntax import check_js_syntax
+
+    findings = check_js_syntax(
+        'var x = msg.OBX.(\n  OBX.2 == "NM"\n);\nfunction bad( { }\n',
+        path="t.js",
+    )
+    assert findings
+    line = findings[0].line
+    assert line is not None and line >= 4
+
+
 def test_paren_in_comment_does_not_warn(linter: WorkspaceLinter) -> None:
     findings = linter.lint_text("// 1) validate PID\nlogger.info('ok :)');\n")
     assert not any(f.rule in {"js_brace_balance", "js_paren_balance"} for f in findings)

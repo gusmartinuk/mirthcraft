@@ -288,6 +288,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             from_channel_dir: str | None = None,
             from_xml: str | None = None,
             channel_id: str | None = None,
+            overwrite: bool = False,
         ) -> dict[str, Any]:
             """Clone a channel workspace from a pulled base or fixture (no invented XML)."""
             from mirthcraft.tools.scaffold import scaffold_channel as _scaffold
@@ -299,6 +300,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     from_channel_dir=from_channel_dir,
                     from_xml=from_xml,
                     channel_id=channel_id,
+                    overwrite=overwrite,
                 )
 
             return await _run(
@@ -308,6 +310,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "from_channel_dir": from_channel_dir,
                     "from_xml": from_xml,
                     "channel_id": channel_id,
+                    "overwrite": overwrite,
                 },
                 _run_scaffold(),
             )
@@ -538,8 +541,9 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             channel_ids: list[str] | None = None,
             library_ids: list[str] | None = None,
             include_code_templates: bool = True,
+            include_global_scripts: bool = True,
         ) -> dict[str, Any]:
-            """Export timestamped channel XML + code template backups under workspace/backups/."""
+            """Export channels, code templates, and/or global scripts under workspace/backups/."""
             client = await _get_client()
             backup_root = settings.workspace / "backups"
             return await _run(
@@ -548,6 +552,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "channel_ids": channel_ids,
                     "library_ids": library_ids,
                     "include_code_templates": include_code_templates,
+                    "include_global_scripts": include_global_scripts,
                 },
                 workspace.export_backup(
                     client,
@@ -555,6 +560,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     channel_ids=channel_ids,
                     library_ids=library_ids,
                     include_code_templates=include_code_templates,
+                    include_global_scripts=include_global_scripts,
                 ),
             )
 
@@ -565,6 +571,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             prod_tree: str,
             channel_ids: list[str] | None = None,
             include_code_templates: bool = True,
+            include_global_scripts: bool = True,
         ) -> dict[str, Any]:
             """Offline compare DEV workspace to a PROD pull/backup tree (no live PROD session)."""
 
@@ -574,6 +581,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     prod_tree,
                     channel_ids=channel_ids,
                     include_code_templates=include_code_templates,
+                    include_global_scripts=include_global_scripts,
                 )
                 return result.as_dict()
 
@@ -583,6 +591,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "prod_tree": prod_tree,
                     "channel_ids": channel_ids,
                     "include_code_templates": include_code_templates,
+                    "include_global_scripts": include_global_scripts,
                 },
                 _prepare(),
             )

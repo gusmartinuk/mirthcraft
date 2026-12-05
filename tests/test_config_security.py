@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 
 import pytest
+from pydantic_settings import SettingsConfigDict
 
 from mirthcraft.config import (
     EnvironmentProfile,
@@ -42,6 +45,44 @@ def test_explicit_target_kwarg_wins_over_env(
     monkeypatch.setenv("MIRTHCRAFT_ENV", "dev")
     settings = TestSettings(target="prod", workspace=tmp_path / "w", audit_dir=tmp_path / "a")
     assert settings.target == "prod"
+
+
+def test_dotenv_env_target_conflict_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`.env` ENV/TARGET mismatch must raise (not silent via model_fields_set)."""
+    monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
+    monkeypatch.delenv("MIRTHCRAFT_TARGET", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "MIRTHCRAFT_ENV=dev\nMIRTHCRAFT_TARGET=prod\n",
+        encoding="utf-8",
+    )
+
+    class DotEnvSettings(Settings):
+        model_config = SettingsConfigDict(
+            env_prefix="MIRTHCRAFT_",
+            env_file=env_file,
+            env_file_encoding="utf-8",
+            extra="ignore",
+        )
+
+    with pytest.raises(ValueError, match="conflicts"):
+        DotEnvSettings()
+
+
+def test_cli_target_overrides_env_without_mutating_process(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from mirthcraft.cli import main
+
+    monkeypatch.delenv("MIRTHCRAFT_TARGET", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_ENV", "dev")
+    code = main(["--target", "mirth_oss", "info", "--json"])
+    assert code == 0
+    assert "MIRTHCRAFT_TARGET" not in os.environ
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["target"] == "mirth_oss"
 
 
 def test_prod_password_does_not_fall_back_to_dev(monkeypatch: pytest.MonkeyPatch) -> None:

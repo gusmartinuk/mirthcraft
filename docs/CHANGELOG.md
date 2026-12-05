@@ -5,9 +5,17 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
-_(empty — `0.2.0` tree prepared; tag/PyPI = OPS-008)_
+### 2026-12-05T17:55:52Z — Composer (Cursor)
+
+- **MC-081–MC-085:** Pre-tag audit fixes — Settings ENV/TARGET + CLI `--target` without env mutation; CLI audit for deploy/control/push-global-scripts; scaffold overwrite guard; global scripts in `prepare_prod_release` + MCP `export_backup` toggle; E4X normalizer hardening; CHANGELOG `0.1.2` header; unconditional publish version check; bulk_update re-login retry.
+- **Verification:** `make check` 138 passed.
 
 ## [0.2.0] — 2026-12-05 (pre-tag)
+
+### 2026-12-05T17:51:50Z — Antigravity
+
+- **v0.2.0 pre-tag audit:** Completed peer review against `HEAD` `1117c00` ([`docs/reviews/2026-12-05-v0.2.0-pretag-audit.md`](reviews/2026-12-05-v0.2.0-pretag-audit.md)); filed `MC-081` (`P0`), `MC-082`–`MC-083` (`P1`), and `MC-084`–`MC-085` (`P2`); recommended holding `OPS-008` until `MC-081`–`MC-083` are resolved.
+- **Verification:** `make check` 129 passed (`ruff` + `mypy` clean); `make smoke-labs` OK (`oielab`, `oielab-db`, `mirth_oss`); `--target prod` tool omission, XML patching, redaction, and packaging verified.
 
 ### 2026-12-05T17:45:21Z — Composer (Cursor)
 
@@ -71,6 +79,8 @@ _(empty — `0.2.0` tree prepared; tag/PyPI = OPS-008)_
 - **v0.2.0 backlog:** opened Phase 5 items `MC-070`–`MC-080` (CLI parity, complete backup, template fixtures, PyPI MCP, db-mcp wiring, …).
 - **MC-070:** Fix `run_test_scenario` fixture allowlist for relative escapes; E2E copies HL7 beside scenarios; scoped login password-file error text; PyPI-first Cursor snippets draft.
 - **Verification:** `make check` 103 passed; `make e2e-phase2` MLLP ACK AA; `make e2e-mirthoss-mllp` ACK AA.
+
+## [0.1.2] — 2026-12-05
 
 ### 2026-12-05T17:14:38Z — Composer (Cursor)
 
@@ -247,6 +257,6 @@ _(empty — `0.2.0` tree prepared; tag/PyPI = OPS-008)_
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T17:14:38Z  
-AI: Composer (Cursor)  
-Change: Implemented MC-060–MC-063; prepared v0.1.2.
+Updated: 2026-12-05T17:51:50Z  
+AI: Antigravity  
+Change: Recorded v0.2.0 pre-tag audit findings MC-081–MC-085.

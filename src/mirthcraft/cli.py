@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import sys
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -49,6 +48,13 @@ def _run_with_client[T](
             return await fn(client)
 
     return asyncio.run(_run())
+
+
+def _cli_settings(args: argparse.Namespace) -> Settings:
+    """Build Settings for this invocation without mutating process env."""
+    if getattr(args, "target", None):
+        return Settings(target=args.target)
+    return Settings()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -101,12 +107,21 @@ def main(argv: list[str] | None = None) -> int:
     scaffold_cmd.add_argument(
         "--from-xml",
         default=None,
-        help="Fixture or channel XML path (e.g. sample_channel.xml under tests/fixtures)",
+        help=(
+            "Channel XML path under workspace (or absolute). "
+            "Editable checkouts may also use tests/fixtures/*.xml; PyPI wheels should use "
+            "--from-channel-dir or a local XML copy"
+        ),
     )
     scaffold_cmd.add_argument(
         "--channel-id",
         default=None,
         help="Optional UUID (default: random)",
+    )
+    scaffold_cmd.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Replace an existing workspace/channels/<slug> directory",
     )
     scaffold_cmd.add_argument("--json", action="store_true")
 
@@ -376,13 +391,11 @@ def main(argv: list[str] | None = None) -> int:
     control_cmd.add_argument("--json", action="store_true")
 
     args = parser.parse_args(argv)
-    if args.target:
-        os.environ["MIRTHCRAFT_TARGET"] = args.target
 
     if args.command == "list-channels":
         from mirthcraft.tools.discovery import list_channels
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
         if not is_tool_allowed("list_channels", profile.policy):
             return _refuse_policy("list-channels", profile, hint="Not allowed for this policy.")
 
@@ -404,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "pull":
         from mirthcraft.tools import workspace as workspace_tools
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
         exclusives = sum(
             1
             for flag in (
@@ -485,7 +498,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "backup":
         from mirthcraft.tools import workspace as workspace_tools
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
         if not is_tool_allowed("export_backup", profile.policy):
             return _refuse_policy("backup", profile, hint="export_backup not allowed.")
         backup_root = Path(args.out) if args.out else settings.workspace / "backups"
@@ -526,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
         from mirthcraft.core.topology import TopologyBuilder
         from mirthcraft.tools.discovery import get_channel_topology
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
         if args.channel_dir:
             from mirthcraft.tools.authoring import resolve_channel_dir
 
@@ -570,12 +583,32 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "deploy":
+        from mirthcraft.core.audit import AuditLogger
         from mirthcraft.tools.lifecycle import LifecycleResult, deploy_channels
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
+        audit = AuditLogger(settings.audit_dir, enabled=defaults.audit_enabled)
         if not is_tool_allowed("deploy_channels", profile.policy):
+            audit.log(
+                tool="deploy_channels",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="denied",
+                params_summary={"channel_ids": list(args.channel_ids), "apply": args.apply},
+                detail="CLI deploy denied by policy",
+                actor="cli",
+            )
             return _refuse_policy("deploy", profile, hint="DEV only.")
         if args.apply and profile.policy != PolicyProfile.DEV:
+            audit.log(
+                tool="deploy_channels",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="denied",
+                params_summary={"channel_ids": list(args.channel_ids), "apply": True},
+                detail="CLI deploy --apply denied by policy",
+                actor="cli",
+            )
             return _refuse_policy("deploy --apply", profile, hint="DEV only.")
 
         if not args.apply:
@@ -587,6 +620,19 @@ def main(argv: list[str] | None = None) -> int:
                 dry_run=True,
                 detail="Dry-run only; server not modified",
             ).as_dict()
+            audit.log(
+                tool="deploy_channels",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="ok",
+                params_summary={
+                    "channel_ids": list(args.channel_ids),
+                    "undeploy": args.undeploy,
+                    "dry_run": True,
+                },
+                detail=str(payload.get("detail")),
+                actor="cli",
+            )
         else:
 
             async def _deploy(client: MirthClient) -> dict[str, Any]:
@@ -598,7 +644,32 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 return result.as_dict()
 
-            payload = _run_with_client(settings, profile, defaults, _deploy)
+            try:
+                payload = _run_with_client(settings, profile, defaults, _deploy)
+                audit.log(
+                    tool="deploy_channels",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="ok" if payload.get("ok") else "error",
+                    params_summary={
+                        "channel_ids": list(args.channel_ids),
+                        "undeploy": args.undeploy,
+                        "dry_run": False,
+                    },
+                    detail=str(payload.get("detail") or payload.get("action")),
+                    actor="cli",
+                )
+            except Exception as exc:
+                audit.log(
+                    tool="deploy_channels",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="error",
+                    params_summary={"channel_ids": list(args.channel_ids), "dry_run": False},
+                    detail=str(exc),
+                    actor="cli",
+                )
+                raise
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
@@ -612,12 +683,36 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if payload.get("ok") else 1
 
     if args.command == "control":
+        from mirthcraft.core.audit import AuditLogger
         from mirthcraft.tools.lifecycle import LifecycleResult, control_channel
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
+        audit = AuditLogger(settings.audit_dir, enabled=defaults.audit_enabled)
         if not is_tool_allowed("control_channel", profile.policy):
+            audit.log(
+                tool="control_channel",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="denied",
+                params_summary={"channel_id": args.channel_id, "action": args.action},
+                detail="CLI control denied by policy",
+                actor="cli",
+            )
             return _refuse_policy("control", profile, hint="DEV only.")
         if args.apply and profile.policy != PolicyProfile.DEV:
+            audit.log(
+                tool="control_channel",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="denied",
+                params_summary={
+                    "channel_id": args.channel_id,
+                    "action": args.action,
+                    "apply": True,
+                },
+                detail="CLI control --apply denied by policy",
+                actor="cli",
+            )
             return _refuse_policy("control --apply", profile, hint="DEV only.")
 
         if not args.apply:
@@ -629,6 +724,19 @@ def main(argv: list[str] | None = None) -> int:
                 dry_run=True,
                 detail="Dry-run only; server not modified",
             ).as_dict()
+            audit.log(
+                tool="control_channel",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="ok",
+                params_summary={
+                    "channel_id": args.channel_id,
+                    "action": args.action,
+                    "dry_run": True,
+                },
+                detail=str(payload.get("detail")),
+                actor="cli",
+            )
         else:
 
             async def _control(client: MirthClient) -> dict[str, Any]:
@@ -640,7 +748,36 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 return result.as_dict()
 
-            payload = _run_with_client(settings, profile, defaults, _control)
+            try:
+                payload = _run_with_client(settings, profile, defaults, _control)
+                audit.log(
+                    tool="control_channel",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="ok" if payload.get("ok") else "error",
+                    params_summary={
+                        "channel_id": args.channel_id,
+                        "action": args.action,
+                        "dry_run": False,
+                    },
+                    detail=str(payload.get("detail") or payload.get("action")),
+                    actor="cli",
+                )
+            except Exception as exc:
+                audit.log(
+                    tool="control_channel",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="error",
+                    params_summary={
+                        "channel_id": args.channel_id,
+                        "action": args.action,
+                        "dry_run": False,
+                    },
+                    detail=str(exc),
+                    actor="cli",
+                )
+                raise
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
@@ -656,7 +793,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "scaffold":
         from mirthcraft.tools.scaffold import scaffold_channel
 
-        settings, profile, _defaults = resolve_active_profile(Settings())
+        settings, profile, _defaults = resolve_active_profile(_cli_settings(args))
         if not is_tool_allowed("scaffold_channel", profile.policy):
             return _refuse_policy("scaffold", profile, hint="scaffold_channel not allowed.")
         if bool(args.from_channel_dir) == bool(args.from_xml):
@@ -669,8 +806,9 @@ def main(argv: list[str] | None = None) -> int:
                 from_channel_dir=args.from_channel_dir,
                 from_xml=args.from_xml,
                 channel_id=args.channel_id,
+                overwrite=args.overwrite,
             )
-        except (FileNotFoundError, ValueError, PermissionError) as exc:
+        except (FileNotFoundError, ValueError, PermissionError, FileExistsError) as exc:
             print(str(exc), file=sys.stderr)
             return 1
         if args.json:
@@ -695,7 +833,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "validate":
         from mirthcraft.tools.workspace import validate_workspace
 
-        settings, _profile, _defaults = resolve_active_profile(Settings())
+        settings, _profile, _defaults = resolve_active_profile(_cli_settings(args))
         root = Path(args.workspace) if args.workspace else settings.workspace
         report = validate_workspace(root, standards_path=settings.coding_standards_path())
         if args.json:
@@ -727,7 +865,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "diff":
         from mirthcraft.tools.authoring import diff_channel
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
         against_server = not args.base
 
         if against_server:
@@ -774,7 +912,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "prepare-prod-release":
         from mirthcraft.tools.release import prepare_prod_release
 
-        settings, profile, _defaults = resolve_active_profile(Settings())
+        settings, profile, _defaults = resolve_active_profile(_cli_settings(args))
         if not is_tool_allowed("prepare_prod_release", profile.policy):
             print(
                 f"Refusing prepare-prod-release under policy={profile.policy.value} "
@@ -879,26 +1017,83 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "push-global-scripts":
+        from mirthcraft.core.audit import AuditLogger
         from mirthcraft.tools.authoring import push_global_scripts
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
+        audit = AuditLogger(settings.audit_dir, enabled=defaults.audit_enabled)
         if not is_tool_allowed("push_global_scripts", profile.policy):
+            audit.log(
+                tool="push_global_scripts",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="denied",
+                params_summary={"apply": args.apply},
+                detail="CLI push-global-scripts denied by policy",
+                actor="cli",
+            )
             return _refuse_policy(
                 "push-global-scripts",
                 profile,
                 hint="push_global_scripts is DEV-only.",
             )
 
-        async def _push_gs(client: MirthClient) -> dict[str, Any]:
-            result = await push_global_scripts(
-                client,
-                settings.workspace,
-                standards_path=settings.coding_standards_path(),
-                dry_run=not args.apply,
-            )
-            return result.as_dict()
+        if not args.apply:
 
-        payload = _run_with_client(settings, profile, defaults, _push_gs)
+            async def _dry() -> dict[str, Any]:
+                result = await push_global_scripts(
+                    None,
+                    settings.workspace,
+                    standards_path=settings.coding_standards_path(),
+                    dry_run=True,
+                    target=profile.key,
+                )
+                return result.as_dict()
+
+            payload = asyncio.run(_dry())
+            audit.log(
+                tool="push_global_scripts",
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="ok" if payload.get("ok") else "blocked",
+                params_summary={"dry_run": True},
+                detail=str(payload.get("detail") or payload.get("action")),
+                actor="cli",
+            )
+        else:
+
+            async def _push_gs(client: MirthClient) -> dict[str, Any]:
+                result = await push_global_scripts(
+                    client,
+                    settings.workspace,
+                    standards_path=settings.coding_standards_path(),
+                    dry_run=False,
+                    target=profile.key,
+                )
+                return result.as_dict()
+
+            try:
+                payload = _run_with_client(settings, profile, defaults, _push_gs)
+                audit.log(
+                    tool="push_global_scripts",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="ok" if payload.get("ok") else "error",
+                    params_summary={"dry_run": False},
+                    detail=str(payload.get("detail") or payload.get("action")),
+                    actor="cli",
+                )
+            except Exception as exc:
+                audit.log(
+                    tool="push_global_scripts",
+                    environment=profile.key,
+                    policy=profile.policy.value,
+                    status="error",
+                    params_summary={"dry_run": False},
+                    detail=str(exc),
+                    actor="cli",
+                )
+                raise
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
@@ -914,7 +1109,7 @@ def main(argv: list[str] | None = None) -> int:
         from mirthcraft.core.audit import AuditLogger
         from mirthcraft.tools.authoring import prepare_channel_push, push_channel
 
-        settings, profile, defaults = resolve_active_profile(Settings())
+        settings, profile, defaults = resolve_active_profile(_cli_settings(args))
         audit = AuditLogger(settings.audit_dir, enabled=defaults.audit_enabled)
         if not args.apply:
             result, _compiled = prepare_channel_push(
@@ -1019,7 +1214,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if payload.get("ok") else 1
 
     if args.command == "info":
-        settings, profile, _defaults = resolve_active_profile(Settings())
+        settings, profile, _defaults = resolve_active_profile(_cli_settings(args))
         registered = registered_tools_for_policy(profile.policy)
         info_payload: dict[str, Any] = {
             "version": __version__,
@@ -1044,17 +1239,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "serve":
         transport = args.transport
+        server = create_mcp_server(_cli_settings(args))
         if transport == "http":
             transport = "streamable-http"
         if transport == "streamable-http":
-            create_mcp_server().run(
+            server.run(
                 transport="streamable-http",
                 host=args.host,
                 port=args.port,
                 streamable_http_path=args.path,
             )
         else:
-            create_mcp_server().run(transport="stdio")
+            server.run(transport="stdio")
         return 0
 
     return 1

@@ -82,6 +82,25 @@ async def test_push_global_scripts_dry_run(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_push_global_scripts_blocks_unknown_only(tmp_path: Path) -> None:
+    client = _GlobalClient()
+    await pull_global_scripts(client, tmp_path)  # type: ignore[arg-type]
+    root = tmp_path / "global_scripts"
+    for path in root.glob("*.js"):
+        path.unlink()
+    (root / "helper.js").write_text("function x(){}\n", encoding="utf-8")
+    result = await push_global_scripts(
+        client,  # type: ignore[arg-type]
+        tmp_path,
+        standards_path=STANDARDS,
+        dry_run=True,
+    )
+    assert result.ok is False
+    assert result.action == "blocked"
+    assert client.put_payload is None
+
+
+@pytest.mark.asyncio
 async def test_push_global_scripts_apply(tmp_path: Path) -> None:
     client = _GlobalClient()
     await pull_global_scripts(client, tmp_path)  # type: ignore[arg-type]

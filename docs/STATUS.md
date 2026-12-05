@@ -1,27 +1,24 @@
 # Project status snapshot
 
-Captured: 2026-12-05T17:45:21Z · AI: Composer (Cursor)
+Captured: 2026-12-05T17:55:52Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- Phases 1–5 **complete** (`MC-070`–`MC-080` done).
-- Tree version **`0.2.0`** (pyproject / `__version__` / Compose). **Not tagged / not on PyPI yet** → **OPS-008**.
-- Antigravity brief: [reviews/2026-12-05-v0.2.0-antigravity-brief.md](reviews/2026-12-05-v0.2.0-antigravity-brief.md).
-- Offline gates: `make check` → **129** pytest; `make smoke-labs` green.
+- Phases 1–5 complete; pre-tag audit **MC-081–MC-085 closed**.
+- Tree version **`0.2.0`**. Tag/PyPI still **OPS-008** (awaiting Gus).
+- Offline gates: `make check` → **138** pytest passed.
 
-## Live labs (this host)
+## Live labs
 
-| Lab | Status | Notes |
-| --- | --- | --- |
-| oielab | Up | Smoke + API + `smoke-oielab-db` |
-| mirthoss | Up | Smoke + E2E + global scripts |
+| Lab | Status |
+| --- | --- |
+| oielab / mirthoss | Available for smoke |
 
 ## Next
 
-1. **Antigravity full check** (Gus will request).
-2. After sign-off: **OPS-008** — tag `v0.2.0` + GitHub Release / Trusted Publish.
+**OPS-008** — tag `v0.2.0` + GitHub Release / Trusted Publish when Gus approves.
 
 ---
-Updated: 2026-12-05T17:45:21Z  
+Updated: 2026-12-05T17:55:52Z  
 AI: Composer (Cursor)  
-Change: v0.2.0 tree ready for Antigravity; OPS-008 pending.
+Change: MC-081–MC-085 fixed; ready for OPS-008.

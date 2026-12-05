@@ -104,6 +104,16 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | MC-079 | P2 | done | Dual-lab MCP ergonomics: document dual-server recipe polish and/or multi-profile serve mode |
 | MC-080 | P2 | done | `prepare-prod-release` UX: `--prod-tree` alias, clearer messaging when templates skipped / trees empty |
 
+### Phase 5 — Pre-tag Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-v0.2.0-pretag-audit.md))
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-081 | P0 | done | Fix `Settings._env_matches_target()` silent `.env` `ENV`/`TARGET` conflict bypass and CLI `--target` crash/env-leak when `MIRTHCRAFT_ENV` is set (`config.py`, `cli.py`) ([V2-01](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
+| MC-082 | P1 | done | Add `AuditLogger` entries (`actor="cli"`) to CLI `deploy`, `control`, and `push-global-scripts` (offline dry-run), plus `scaffold_channel` overwrite guard and PyPI `--from-xml` help clarity ([V2-02](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
+| MC-083 | P1 | done | Close global-scripts parity gaps: compare `global_scripts/` in `prepare_prod_release` (or remove dead staging copy + add note), expose `include_global_scripts` on MCP `export_backup`, reject empty-known `push_global_scripts` ([V2-03](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
+| MC-084 | P2 | done | Harden Rhino E4X normalizer in `js_syntax.py` (skip strings/comments, don't swallow unclosed `.(...)`, support `.@[...]`, preserve newlines) ([V2-04](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
+| MC-085 | P2 | done | Release/CI hygiene: restore `## [0.1.2]` header in `CHANGELOG.md`, run `pyproject == __version__` unconditionally in `publish.yml`, route `bulk_update_code_templates` through re-login retry ([V2-05](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
+
 ## Human / ops follow-ups (not blocking agents)
 
 | ID | Priority | Status | Item |
@@ -115,9 +125,9 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | OPS-005 | P2 | done | GitHub Release `v0.1.0` (+ patch `v0.1.1` bundled config) |
 | OPS-006 | P2 | done | PyPI `mirthcraft==0.1.1` / `0.1.2` via Trusted Publishing ([PYPI.md](PYPI.md)) |
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
-| OPS-008 | P1 | todo | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Antigravity full check ([releases/v0.2.0.md](releases/v0.2.0.md)) |
+| OPS-008 | P1 | todo | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
 
 ---
-Updated: 2026-12-05T17:45:00Z  
+Updated: 2026-12-05T17:55:52Z  
 AI: Composer (Cursor)  
-Change: Version tree 0.2.0; OPS-008 await Antigravity + Gus publish.
+Change: Closed MC-081–MC-085 from pre-tag audit; OPS-008 awaits Gus.

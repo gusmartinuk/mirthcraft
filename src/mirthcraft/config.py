@@ -134,6 +134,8 @@ class Settings(BaseSettings):
 
     env: str | None = None
     target: str = "dev"
+    # Set True only via Settings(target=...) / CLI --target (not from .env).
+    target_kwarg: bool = Field(default=False, exclude=True, repr=False)
     config: Path = Path("config/environments.yaml")
     workspace: Path = Path("./workspace")
     audit_dir: Path = Path("./audit")
@@ -149,23 +151,36 @@ class Settings(BaseSettings):
     def _lower(cls, value: Any) -> Any:
         return value.lower() if isinstance(value, str) else value
 
+    def __init__(self, **data: Any) -> None:
+        # Pydantic BaseSettings puts .env keys into model_fields_set, so track
+        # explicit Python kwargs via an injected flag (not loaded from MIRTHCRAFT_*).
+        if "target" in data:
+            data = {**data, "target_kwarg": True}
+        super().__init__(**data)
+
     @model_validator(mode="after")
     def _env_matches_target(self) -> Settings:
-        # Prefer explicit TARGET (env var or constructor kwarg). If only ENV is provided,
-        # alias it to TARGET. Constructor `target=` wins over MIRTHCRAFT_ENV from .env.
-        target_from_kwargs = "target" in self.model_fields_set
-        target_from_env = "MIRTHCRAFT_TARGET" in os.environ
-        if self.env is not None and not target_from_kwargs and not target_from_env:
+        """Resolve MIRTHCRAFT_ENV vs MIRTHCRAFT_TARGET.
+
+        - Explicit ``Settings(target=...)`` (CLI ``--target``) always wins.
+        - ``MIRTHCRAFT_ENV`` alone (no TARGET from process env or .env) aliases to target.
+        - Conflicting ENV/TARGET from process env or ``.env`` always raises.
+        """
+        if self.target_kwarg:
+            return self
+
+        target_from_process = "MIRTHCRAFT_TARGET" in os.environ
+        target_was_set = "target" in self.model_fields_set or target_from_process
+
+        if self.env is not None and not target_was_set:
             self.target = self.env
             return self
-        if (
-            self.env is not None
-            and self.env != self.target
-            and not (target_from_kwargs and not target_from_env)
-        ):
+
+        if self.env is not None and self.env != self.target:
             raise ValueError(
                 f"MIRTHCRAFT_ENV={self.env!r} conflicts with MIRTHCRAFT_TARGET={self.target!r}. "
-                "Set them to the same profile key, or omit MIRTHCRAFT_ENV and use TARGET only."
+                "Set them to the same profile key, omit MIRTHCRAFT_ENV and use TARGET only, "
+                "or pass Settings(target=...) / mirthcraft --target to override."
             )
         return self
 

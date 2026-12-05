@@ -92,8 +92,11 @@ def scaffold_channel(
     from_channel_dir: str | None = None,
     from_xml: str | Path | None = None,
     channel_id: str | None = None,
+    overwrite: bool = False,
 ) -> dict[str, Any]:
     """Create a new channel workspace directory by cloning a known-good base XML."""
+    from mirthcraft.core.xml_engine import slugify
+
     workspace = workspace.expanduser().resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     source = resolve_scaffold_source(
@@ -103,6 +106,12 @@ def scaffold_channel(
     ensure_under(workspace / "channels", workspace, label="channels")
 
     new_id = channel_id or str(uuid.uuid4())
+    expected = workspace / "channels" / f"{slugify(name)}-{slugify(new_id)[:8]}"
+    if expected.exists() and not overwrite:
+        raise FileExistsError(
+            f"Channel workspace already exists: {expected} "
+            "(pass overwrite=True / --overwrite to replace)"
+        )
     compiled = retarget_channel_xml(
         source.read_bytes(), name=name, channel_id=new_id
     )
