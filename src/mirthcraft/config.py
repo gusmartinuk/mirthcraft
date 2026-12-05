@@ -28,6 +28,7 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "push_code_template",
         "deploy_channels",
         "control_channel",
+        "run_test_scenario",
         "export_backup",
     }
 )

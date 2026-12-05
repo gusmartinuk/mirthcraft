@@ -135,7 +135,18 @@ class XmlEngine:
         scenarios = tests_dir / "scenarios.yaml"
         if not scenarios.exists():
             scenarios.write_text(
-                "# Synthetic test scenarios for this channel (no real PHI).\nscenarios: []\n",
+                (
+                    "# Synthetic test scenarios for this channel (no real PHI).\n"
+                    "# Example:\n"
+                    "# scenarios:\n"
+                    "#   - name: adt_a01_smoke\n"
+                    "#     transport: mllp\n"
+                    "#     host: 127.0.0.1\n"
+                    "#     port: 16661\n"
+                    "#     message_file: ../../../../tests/fixtures/oielab_adt_a01.hl7\n"
+                    "#     expect_ack: true\n"
+                    "scenarios: []\n"
+                ),
                 encoding="utf-8",
             )
         return channel_dir

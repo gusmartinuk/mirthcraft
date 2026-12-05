@@ -53,6 +53,8 @@ mirthcraft info --json
 
 OpenIntegration ships `samples/channels/oielab-hl7-adt-mllp.xml` (synthetic lab channel). Prefer copying anonymized exports into `tests/fixtures/` for CI (backlog `MC-010`).
 
+MirthCraft `run_test_scenario` defaults to MLLP `127.0.0.1:16661` (host mapping for container port `6661`).
+
 ## Safety
 
 - Do not run `make reset` unless Gus explicitly asks.
@@ -60,6 +62,6 @@ OpenIntegration ships `samples/channels/oielab-hl7-adt-mllp.xml` (synthetic lab 
 - No real PHI.
 
 ---
-Updated: 2026-12-05T16:05:00Z  
+Updated: 2026-12-05T16:23:13Z  
 AI: Composer (Cursor)  
-Change: Removed absolute home path; documented PASSWORD_FILE (no shell subst in .env).
+Change: Note `run_test_scenario` MLLP default port 16661 for oielab.

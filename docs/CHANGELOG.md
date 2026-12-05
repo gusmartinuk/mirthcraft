@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:23:13Z — Composer (Cursor)
+
+- **MC-024:** MLLP client + `run_test_scenario` (DEV/TEST) reading `tests/scenarios.yaml`; optional channel stats before/after; ACK AA/CA check.
+- **Verification:** `pytest` 57 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:22:28Z — Composer (Cursor)
 
 - **MC-023:** `deploy_channels` / `control_channel` (start/stop/pause/resume/halt) via Mirth engine/status APIs; DEV MCP registration + dry-run.
@@ -72,6 +77,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:22:28Z  
+Updated: 2026-12-05T16:23:13Z  
 AI: Composer (Cursor)  
-Change: MC-023 deploy/control lifecycle tools.
+Change: MC-024 synthetic MLLP test scenario runner.

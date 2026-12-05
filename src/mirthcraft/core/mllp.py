@@ -1,0 +1,69 @@
+"""Minimal HL7 v2 MLLP (MLP) client for synthetic lab traffic."""
+
+from __future__ import annotations
+
+import socket
+from dataclasses import dataclass
+
+VT = b"\x0b"
+FS = b"\x1c"
+CR = b"\x0d"
+
+
+@dataclass(frozen=True)
+class MllpSendResult:
+    bytes_sent: int
+    ack_raw: bytes
+    ack_body: str
+
+
+def normalize_hl7_bytes(raw: bytes) -> bytes:
+    text = raw.replace(b"\n", b"\r").replace(b"\r\r", b"\r")
+    if not text.endswith(b"\r"):
+        text += b"\r"
+    return text
+
+
+def frame_mllp(hl7: bytes) -> bytes:
+    return VT + normalize_hl7_bytes(hl7) + FS + CR
+
+
+def strip_mllp(payload: bytes) -> bytes:
+    body = payload
+    if body.startswith(VT):
+        body = body[1:]
+    if FS in body:
+        body = body.split(FS, 1)[0]
+    return body
+
+
+def send_hl7_mllp(
+    host: str,
+    port: int,
+    hl7: bytes | str,
+    *,
+    timeout_seconds: float = 10.0,
+    ack_timeout_seconds: float = 5.0,
+) -> MllpSendResult:
+    payload = hl7.encode("utf-8") if isinstance(hl7, str) else hl7
+    normalized = normalize_hl7_bytes(payload)
+    frame = frame_mllp(normalized)
+    with socket.create_connection((host, port), timeout=timeout_seconds) as sock:
+        sock.sendall(frame)
+        sock.settimeout(ack_timeout_seconds)
+        try:
+            ack = sock.recv(8192)
+        except TimeoutError:
+            ack = b""
+    body = strip_mllp(ack).decode("utf-8", errors="replace")
+    return MllpSendResult(bytes_sent=len(normalized), ack_raw=ack, ack_body=body)
+
+
+def ack_is_accept(ack_body: str) -> bool:
+    """True when MSA-1 is AA or CA (accept / commit accept)."""
+    for segment in ack_body.replace("\n", "\r").split("\r"):
+        if segment.startswith("MSA"):
+            fields = segment.split("|")
+            if len(fields) > 1 and fields[1] in {"AA", "CA"}:
+                return True
+    return False

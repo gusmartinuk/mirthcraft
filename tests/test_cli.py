@@ -15,4 +15,4 @@ def test_cli_info_json(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.M
     registered_block = out.split('"registered_tools"')[1].split("]")[0]
     assert "push_channel" in registered_block
     assert "deploy_channels" in registered_block
-    assert "run_test_scenario" not in registered_block
+    assert "run_test_scenario" in registered_block

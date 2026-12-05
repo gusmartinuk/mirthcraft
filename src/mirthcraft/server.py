@@ -19,7 +19,7 @@ from mirthcraft.config import (
 )
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.redactor import Redactor
-from mirthcraft.tools import authoring, diagnostics, discovery, lifecycle, workspace
+from mirthcraft.tools import authoring, diagnostics, discovery, lifecycle, testing, workspace
 
 T = TypeVar("T")
 
@@ -357,6 +357,44 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 "control_channel",
                 {"channel_id": channel_id, "action": action, "dry_run": dry_run},
                 _control(),
+            )
+
+    if "run_test_scenario" in registered:
+
+        @mcp.tool()
+        async def run_test_scenario(
+            scenario_name: str,
+            channel_dir: str | None = None,
+            scenarios_path: str | None = None,
+            host: str | None = None,
+            port: int | None = None,
+        ) -> dict[str, Any]:
+            """Send a synthetic HL7 scenario over MLLP and optionally compare channel stats."""
+            client = await _get_client()
+
+            async def _run_scenario() -> dict[str, Any]:
+                result = await testing.run_test_scenario(
+                    client,
+                    settings.workspace,
+                    scenario_name=scenario_name,
+                    channel_dir=channel_dir,
+                    scenarios_path=scenarios_path,
+                    host=host,
+                    port=port,
+                    redactor=redactor,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "run_test_scenario",
+                {
+                    "scenario_name": scenario_name,
+                    "channel_dir": channel_dir,
+                    "scenarios_path": scenarios_path,
+                    "host": host,
+                    "port": port,
+                },
+                _run_scenario(),
             )
 
     if "export_backup" in registered:

@@ -42,7 +42,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-021 | P1 | done | `linter.py` + coding_standards validation gate (`validate_workspace` MCP + `mirthcraft validate`) |
 | MC-022 | P1 | done | `push_channel` / `push_code_template` with dry-run + lint gate |
 | MC-023 | P1 | done | `deploy_channels` / `control_channel` (DEV) |
-| MC-024 | P1 | todo | `run_test_scenario` against oielab HL7 listener |
+| MC-024 | P1 | done | `run_test_scenario` against oielab HL7 listener (MLLP) |
 | MC-025 | P2 | todo | tree-sitter JS syntax checks |
 
 ## Phase 3 — Release + HTTP
@@ -69,6 +69,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:22:28Z  
+Updated: 2026-12-05T16:23:13Z  
 AI: Composer (Cursor)  
-Change: MC-023 deploy_channels / control_channel done.
+Change: MC-024 run_test_scenario (MLLP) done.

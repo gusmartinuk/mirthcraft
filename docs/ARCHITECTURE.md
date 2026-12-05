@@ -35,6 +35,7 @@ flowchart LR
 | `core/linter.py` | Coding-standards gate (`validate_workspace`) |
 | `tools/authoring.py` | Compile + lint + push (dry-run default) |
 | `tools/lifecycle.py` | Deploy / undeploy / start-stop-pause-resume-halt |
+| `core/mllp.py` / `tools/testing.py` | Synthetic HL7 MLLP scenario runner |
 | `core/redactor.py` | HL7 / JSON / XML PHI-PII masking |
 | `core/topology.py` | Channel dependency graph |
 | `core/audit.py` | JSONL audit trail (no raw payloads) |
@@ -55,6 +56,6 @@ flowchart LR
 | Streamable HTTP | Phase 3 | Docker shared service |
 
 ---
-Updated: 2026-12-05T16:22:28Z  
+Updated: 2026-12-05T16:23:13Z  
 AI: Composer (Cursor)  
-Change: Added lifecycle deploy/control module.
+Change: Added MLLP test scenario modules.
