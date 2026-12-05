@@ -5,8 +5,8 @@ Captured: 2026-12-05T17:27:38Z · AI: Composer (Cursor)
 ## Code / backlog
 
 - Phases 1–4 + post-PyPI hardening `MC-060`–`MC-063` **done**; **`v0.1.2`** on GitHub + PyPI.
-- Phase 5 / **v0.2.0** opened: `MC-070` done (live-tour hotfix); `MC-071`–`MC-080` todo.
-- Offline gates: `make check` → **103** pytest passed.
+- Phase 5 / **v0.2.0**: `MC-070`–`MC-071` done; next **MC-072** (`export_backup` templates).
+- Offline gates: `make check` → **109** pytest passed.
 
 ## Live labs (this host)
 
@@ -19,9 +19,9 @@ Tour notes: [reviews/2026-12-05-live-dual-lab-tour.md](reviews/2026-12-05-live-d
 
 ## Next
 
-Highest open: **MC-071** (CLI parity for pull/backup/list/topology/deploy).
+Highest open: **MC-072** (`export_backup` include code templates).
 
 ---
-Updated: 2026-12-05T17:27:38Z  
+Updated: 2026-12-05T17:33:59Z  
 AI: Composer (Cursor)  
-Change: Live dual-lab tour + v0.2.0 backlog opened.
+Change: MC-071 CLI parity shipped.

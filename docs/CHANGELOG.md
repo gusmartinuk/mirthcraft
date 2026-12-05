@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:33:59Z — Composer (Cursor)
+
+- **MC-071:** CLI parity — `list-channels`, `pull`, `backup`, `topology`, `deploy`, `control` (PROD-safe; deploy/control default dry-run / `--apply`).
+- **Verification:** `make check` 109 passed; live oielab `list-channels`/`pull`/`backup`/`topology` OK.
+
 ### 2026-12-05T17:27:38Z — Composer (Cursor)
 
 - **Live dual-lab tour** (oielab + mirthoss): recorded in `docs/reviews/2026-12-05-live-dual-lab-tour.md`.

@@ -85,6 +85,14 @@ docker compose run --rm mirthcraft info --json
 make smoke-labs                 # skip-friendly if a lab is down
 make e2e-phase2                 # oielab pull→lint→diff→dry-run→MLLP
 make e2e-mirthoss-mllp          # mirthoss ADT ACK
+
+# CLI parity (also available as MCP tools)
+mirthcraft list-channels
+mirthcraft pull
+mirthcraft backup
+mirthcraft topology --channel-dir workspace/channels/<slug>
+mirthcraft deploy <channel-uuid>          # dry-run; add --apply for real
+mirthcraft control <channel-uuid> start   # dry-run; add --apply for real
 ```
 
 ## Documentation

@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import sys
+from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 from mirthcraft import __version__
+from mirthcraft.client.mirth_api import MirthClient
 from mirthcraft.config import (
+    AppDefaults,
+    EnvironmentProfile,
+    PolicyProfile,
     Settings,
     allowed_tools,
     is_tool_allowed,
@@ -17,6 +24,30 @@ from mirthcraft.config import (
     resolve_runtime_password,
 )
 from mirthcraft.server import create_mcp_server
+
+
+def _refuse_policy(tool: str, profile: EnvironmentProfile, *, hint: str) -> int:
+    print(
+        f"Refusing {tool} under policy={profile.policy.value} "
+        f"(target={profile.key}). {hint}",
+        file=sys.stderr,
+    )
+    return 2
+
+
+def _run_with_client[T](
+    settings: Settings,
+    profile: EnvironmentProfile,
+    defaults: AppDefaults,
+    fn: Callable[[MirthClient], Awaitable[T]],
+) -> T:
+    password = resolve_runtime_password(settings, profile)
+
+    async def _run() -> T:
+        async with MirthClient(profile, defaults, password=password) as client:
+            return await fn(client)
+
+    return asyncio.run(_run())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -164,11 +195,347 @@ def main(argv: list[str] | None = None) -> int:
     )
     map_cmd.add_argument("--json", action="store_true", help="Print JSON mapping/result")
 
+    list_cmd = sub.add_parser(
+        "list-channels",
+        help="List channels on the active Mirth/OIE target (with dashboard state)",
+    )
+    list_cmd.add_argument("--json", action="store_true")
+
+    pull_cmd = sub.add_parser(
+        "pull",
+        help="Pull channels and/or code templates into the local workspace",
+    )
+    pull_cmd.add_argument(
+        "--channel-id",
+        action="append",
+        dest="channel_ids",
+        default=None,
+        help="Limit channel pull to id (repeatable)",
+    )
+    pull_cmd.add_argument(
+        "--library-id",
+        action="append",
+        dest="library_ids",
+        default=None,
+        help="Limit code-template pull to library id (repeatable)",
+    )
+    pull_cmd.add_argument(
+        "--channels-only",
+        action="store_true",
+        help="Skip code template libraries",
+    )
+    pull_cmd.add_argument(
+        "--templates-only",
+        action="store_true",
+        help="Skip channels (pull code templates only)",
+    )
+    pull_cmd.add_argument("--json", action="store_true")
+
+    backup_cmd = sub.add_parser(
+        "backup",
+        help="Export timestamped channel XML backup under workspace/backups/",
+    )
+    backup_cmd.add_argument(
+        "--channel-id",
+        action="append",
+        dest="channel_ids",
+        default=None,
+        help="Limit backup to channel id (repeatable)",
+    )
+    backup_cmd.add_argument(
+        "--out",
+        default=None,
+        help="Backup root directory (default: <workspace>/backups)",
+    )
+    backup_cmd.add_argument("--json", action="store_true")
+
+    topology_cmd = sub.add_parser(
+        "topology",
+        help="Build channel topology from live server XML (or local --channel-dir)",
+    )
+    topology_cmd.add_argument(
+        "--channel-id",
+        action="append",
+        dest="channel_ids",
+        default=None,
+        help="Limit to channel id (repeatable; live mode)",
+    )
+    topology_cmd.add_argument(
+        "--channel-dir",
+        default=None,
+        help="Offline: build topology from a pulled channel directory (.mirth_base.xml)",
+    )
+    topology_cmd.add_argument("--json", action="store_true")
+
+    deploy_cmd = sub.add_parser(
+        "deploy",
+        help="Deploy or undeploy channels (DEV only; default dry-run)",
+    )
+    deploy_cmd.add_argument(
+        "channel_ids",
+        nargs="+",
+        help="One or more channel UUIDs",
+    )
+    deploy_cmd.add_argument(
+        "--undeploy",
+        action="store_true",
+        help="Undeploy instead of deploy",
+    )
+    deploy_cmd.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually call the server (omit for dry-run)",
+    )
+    deploy_cmd.add_argument("--json", action="store_true")
+
+    control_cmd = sub.add_parser(
+        "control",
+        help="Start/stop/pause/resume/halt a channel (DEV only; default dry-run)",
+    )
+    control_cmd.add_argument("channel_id", help="Channel UUID")
+    control_cmd.add_argument(
+        "action",
+        choices=("start", "stop", "pause", "resume", "halt"),
+        help="Lifecycle action",
+    )
+    control_cmd.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually call the server (omit for dry-run)",
+    )
+    control_cmd.add_argument("--json", action="store_true")
+
     args = parser.parse_args(argv)
 
-    if args.command == "compile":
-        from pathlib import Path
+    if args.command == "list-channels":
+        from mirthcraft.tools.discovery import list_channels
 
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if not is_tool_allowed("list_channels", profile.policy):
+            return _refuse_policy("list-channels", profile, hint="Not allowed for this policy.")
+
+        def _list(client: MirthClient) -> Awaitable[list[dict[str, Any]]]:
+            return list_channels(client)
+
+        rows = _run_with_client(settings, profile, defaults, _list)
+        if args.json:
+            print(json.dumps(rows, indent=2))
+        else:
+            print(f"channels={len(rows)} target={profile.key}")
+            for row in rows:
+                print(
+                    f"  {row.get('state') or '-':<10} "
+                    f"{row.get('id')}  {row.get('name')}"
+                )
+        return 0
+
+    if args.command == "pull":
+        from mirthcraft.tools import workspace as workspace_tools
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if args.templates_only and args.channels_only:
+            print("Choose at most one of --channels-only / --templates-only", file=sys.stderr)
+            return 2
+        pull_channels = not args.templates_only
+        pull_templates = not args.channels_only
+        if pull_channels and not is_tool_allowed("pull_channels", profile.policy):
+            return _refuse_policy("pull", profile, hint="pull_channels not allowed.")
+        if pull_templates and not is_tool_allowed("pull_code_templates", profile.policy):
+            return _refuse_policy("pull", profile, hint="pull_code_templates not allowed.")
+
+        async def _pull(client: MirthClient) -> dict[str, Any]:
+            payload: dict[str, Any] = {"workspace": str(settings.workspace)}
+            if pull_channels:
+                payload["channels"] = await workspace_tools.pull_channels(
+                    client,
+                    settings.workspace,
+                    channel_ids=args.channel_ids,
+                )
+            if pull_templates:
+                payload["code_templates"] = await workspace_tools.pull_code_templates(
+                    client,
+                    settings.workspace,
+                    library_ids=args.library_ids,
+                )
+            return payload
+
+        pulled = _run_with_client(settings, profile, defaults, _pull)
+        if args.json:
+            print(json.dumps(pulled, indent=2))
+        else:
+            ch = pulled.get("channels") or {}
+            tm = pulled.get("code_templates") or {}
+            print(
+                f"pull workspace={pulled.get('workspace')} "
+                f"channels={len(ch.get('channels') or [])} "
+                f"libraries={len(tm.get('libraries') or [])}"
+            )
+            for item in ch.get("channels") or []:
+                if isinstance(item, dict):
+                    print(f"  channel {item.get('id')} -> {item.get('path')}")
+            for item in tm.get("libraries") or []:
+                if isinstance(item, dict):
+                    print(f"  library {item.get('id')} -> {item.get('path')}")
+        return 0
+
+    if args.command == "backup":
+        from mirthcraft.tools import workspace as workspace_tools
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if not is_tool_allowed("export_backup", profile.policy):
+            return _refuse_policy("backup", profile, hint="export_backup not allowed.")
+        backup_root = Path(args.out) if args.out else settings.workspace / "backups"
+
+        async def _backup(client: MirthClient) -> dict[str, Any]:
+            return await workspace_tools.export_backup(
+                client, backup_root, channel_ids=args.channel_ids
+            )
+
+        meta = _run_with_client(settings, profile, defaults, _backup)
+        if args.json:
+            print(json.dumps(meta, indent=2))
+        else:
+            print(
+                f"backup target={meta.get('target')} "
+                f"files={len(meta.get('files') or [])} "
+                f"created_at={meta.get('created_at')}"
+            )
+            for path in meta.get("files") or []:
+                print(f"  {path}")
+        return 0
+
+    if args.command == "topology":
+        from mirthcraft.core.topology import TopologyBuilder
+        from mirthcraft.tools.discovery import get_channel_topology
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if args.channel_dir:
+            from mirthcraft.tools.authoring import resolve_channel_dir
+
+            channel_path = resolve_channel_dir(
+                settings.workspace, channel_dir=args.channel_dir
+            )
+            base = channel_path / ".mirth_base.xml"
+            if not base.is_file():
+                print(f"Missing {base}", file=sys.stderr)
+                return 1
+            meta_id = None
+            meta_path = channel_path / "channel.meta.json"
+            if meta_path.is_file():
+                meta_id = json.loads(meta_path.read_text(encoding="utf-8")).get("id")
+            cid = str(meta_id or channel_path.name)
+            topo = TopologyBuilder().build_from_channel_xml({cid: base.read_text(encoding="utf-8")})
+        else:
+            if not is_tool_allowed("get_channel_topology", profile.policy):
+                return _refuse_policy(
+                    "topology", profile, hint="get_channel_topology not allowed."
+                )
+
+            def _topo(client: MirthClient) -> Awaitable[dict[str, Any]]:
+                return get_channel_topology(client, channel_ids=args.channel_ids)
+
+            topo = _run_with_client(settings, profile, defaults, _topo)
+        if args.json:
+            print(json.dumps(topo, indent=2))
+        else:
+            nodes = topo.get("nodes") or []
+            edges = topo.get("edges") or []
+            print(f"topology nodes={len(nodes)} edges={len(edges)}")
+            for node in nodes[:50]:
+                if isinstance(node, dict):
+                    print(
+                        f"  [{node.get('kind') or node.get('type') or 'node'}] "
+                        f"{node.get('id') or node.get('name')}"
+                    )
+            if len(nodes) > 50:
+                print(f"  … {len(nodes) - 50} more")
+        return 0
+
+    if args.command == "deploy":
+        from mirthcraft.tools.lifecycle import LifecycleResult, deploy_channels
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if not is_tool_allowed("deploy_channels", profile.policy):
+            return _refuse_policy("deploy", profile, hint="DEV only.")
+        if args.apply and profile.policy != PolicyProfile.DEV:
+            return _refuse_policy("deploy --apply", profile, hint="DEV only.")
+
+        if not args.apply:
+            payload = LifecycleResult(
+                ok=True,
+                action="undeploy" if args.undeploy else "deploy",
+                channel_ids=list(args.channel_ids),
+                target=profile.key,
+                dry_run=True,
+                detail="Dry-run only; server not modified",
+            ).as_dict()
+        else:
+
+            async def _deploy(client: MirthClient) -> dict[str, Any]:
+                result = await deploy_channels(
+                    client,
+                    list(args.channel_ids),
+                    undeploy=args.undeploy,
+                    dry_run=False,
+                )
+                return result.as_dict()
+
+            payload = _run_with_client(settings, profile, defaults, _deploy)
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"deploy action={payload.get('action')} ok={payload.get('ok')} "
+                f"dry_run={payload.get('dry_run')} "
+                f"channels={len(payload.get('channel_ids') or [])}"
+            )
+            if payload.get("detail"):
+                print(payload["detail"])
+        return 0 if payload.get("ok") else 1
+
+    if args.command == "control":
+        from mirthcraft.tools.lifecycle import LifecycleResult, control_channel
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        if not is_tool_allowed("control_channel", profile.policy):
+            return _refuse_policy("control", profile, hint="DEV only.")
+        if args.apply and profile.policy != PolicyProfile.DEV:
+            return _refuse_policy("control --apply", profile, hint="DEV only.")
+
+        if not args.apply:
+            payload = LifecycleResult(
+                ok=True,
+                action=args.action,
+                channel_ids=[args.channel_id],
+                target=profile.key,
+                dry_run=True,
+                detail="Dry-run only; server not modified",
+            ).as_dict()
+        else:
+
+            async def _control(client: MirthClient) -> dict[str, Any]:
+                result = await control_channel(
+                    client,
+                    args.channel_id,
+                    args.action,
+                    dry_run=False,
+                )
+                return result.as_dict()
+
+            payload = _run_with_client(settings, profile, defaults, _control)
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"control action={payload.get('action')} ok={payload.get('ok')} "
+                f"dry_run={payload.get('dry_run')} "
+                f"channel_id={args.channel_id}"
+            )
+            if payload.get("detail"):
+                print(payload["detail"])
+        return 0 if payload.get("ok") else 1
+
+    if args.command == "compile":
         from mirthcraft.core.xml_engine import XmlEngine
 
         channel_dir = Path(args.channel_dir)
@@ -179,8 +546,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "validate":
-        from pathlib import Path
-
         from mirthcraft.tools.workspace import validate_workspace
 
         settings, _profile, _defaults = resolve_active_profile(Settings())
@@ -208,34 +573,35 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if report.get("ok") else 1
 
     if args.command == "diff":
-        import asyncio
-
-        from mirthcraft.client.mirth_api import MirthClient
         from mirthcraft.tools.authoring import diff_channel
 
         settings, profile, defaults = resolve_active_profile(Settings())
         against_server = not args.base
 
-        async def _diff() -> dict[str, Any]:
-            if against_server:
-                password = resolve_runtime_password(settings, profile)
-                async with MirthClient(profile, defaults, password=password) as client:
-                    result = await diff_channel(
-                        client,
-                        settings.workspace,
-                        channel_dir=args.channel_dir,
-                        against_server=True,
-                    )
-            else:
+        if against_server:
+
+            async def _diff_live(client: MirthClient) -> dict[str, Any]:
+                result = await diff_channel(
+                    client,
+                    settings.workspace,
+                    channel_dir=args.channel_dir,
+                    against_server=True,
+                )
+                return result.as_dict()
+
+            payload = _run_with_client(settings, profile, defaults, _diff_live)
+        else:
+
+            async def _diff_base() -> dict[str, Any]:
                 result = await diff_channel(
                     None,
                     settings.workspace,
                     channel_dir=args.channel_dir,
                     against_server=False,
                 )
-            return result.as_dict()
+                return result.as_dict()
 
-        payload: dict[str, Any] = asyncio.run(_diff())
+            payload = asyncio.run(_diff_base())
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
@@ -304,8 +670,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if release_payload.get("ok") and release_payload.get("identical") else 1
 
     if args.command == "map-channel-ids":
-        from pathlib import Path
-
         from mirthcraft.tools.db_bridge import (
             load_channel_id_map,
             resolve_channel_id,
@@ -350,9 +714,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "push":
-        import asyncio
-
-        from mirthcraft.client.mirth_api import MirthClient
         from mirthcraft.core.audit import AuditLogger
         from mirthcraft.tools.authoring import prepare_channel_push, push_channel
 

@@ -93,7 +93,7 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
 | MC-070 | P0 | done | Fix `run_test_scenario` fixture allowlist for relative `../` paths + copy HL7 beside E2E scenarios; scoped login password-file error text ([live tour](reviews/2026-12-05-live-dual-lab-tour.md)) |
-| MC-071 | P0 | todo | CLI parity for agent/shell workflows: `pull`, `backup`, `list-channels`, `topology`, `deploy`/`control` (mirror MCP tools; keep PROD registration rules) |
+| MC-071 | P0 | done | CLI parity for agent/shell workflows: `pull`, `backup`, `list-channels`, `topology`, `deploy`/`control` (mirror MCP tools; keep PROD registration rules) |
 | MC-072 | P1 | todo | `export_backup` include code template libraries (+ global scripts when API exposes them) per SPEC §9 |
 | MC-073 | P1 | todo | Seed synthetic code-template library on oielab + mirthoss; E2E pull → edit → dry-run push |
 | MC-074 | P1 | todo | `validate_workspace` / CLI `validate`: warn or non-ok when zero script files scanned (avoid empty-workspace false confidence) |
@@ -117,6 +117,6 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 
 ---
-Updated: 2026-12-05T17:27:38Z  
+Updated: 2026-12-05T17:33:59Z  
 AI: Composer (Cursor)  
-Change: Opened Phase 5 / v0.2.0 backlog MC-070–MC-080 from live dual-lab tour; MC-070 done.
+Change: Closed MC-071 CLI parity (pull/backup/list/topology/deploy/control).
