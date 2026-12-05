@@ -123,7 +123,7 @@ async def seed_target(target: str, *, strict: bool) -> int:
                     payload = example.json()
                     if isinstance(payload, dict) and payload.get("value"):
                         tmpl_xml = str(payload["value"])
-            except Exception:  # noqa: BLE001 — fixture fallback
+            except Exception:  # noqa: BLE001 - fixture fallback
                 pass
             tmpl_xml = _rewrite_ids(tmpl_xml, entity_id=template_id, name=SAMPLE_TMPL_NAME)
             # Keep synthetic helper body from the fixture when using apiexample shell.

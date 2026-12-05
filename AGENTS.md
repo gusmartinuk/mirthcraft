@@ -1,4 +1,4 @@
-# AGENTS.md — MirthCraft
+# AGENTS.md: MirthCraft
 
 Entry point for **Cursor**, **Antigravity**, and **OpenHands**.
 
@@ -13,9 +13,10 @@ Build a production-grade MCP bridge for Mirth Connect / OIE with safe XML author
 3. Run **pytest** before claiming done; fix failures you caused.
 4. **PROD** must not register write/deploy/test-inject tools (`tests/test_policy_gate.py`).
 5. Never return unredacted message payloads; never commit real PHI or secrets.
-6. Patch XML via `.mirth_base.xml` — do not synthesize Mirth XStream XML from scratch.
+6. Patch XML via `.mirth_base.xml`; do not synthesize Mirth XStream XML from scratch.
 7. Prefer autonomous progress; ask the human only for push/publish, destructive lab resets, or secret materialization into git.
 8. Labs: sibling oielab + `labs/mirthoss` (no submodule).
+9. No em dash characters (U+2014) in committed text or user-facing output ([ADR-0011](docs/adr/0011-no-em-dash-writing-style.md)); enforced by `tests/test_style_no_em_dash.py`.
 
 ## Read next
 
@@ -35,6 +36,6 @@ make smoke-labs    # optional live labs
 ```
 
 ---
-Updated: 2026-12-05T16:49:06Z  
-AI: Composer (Cursor)  
-Change: Quick commands → make check; dual labs noted.
+Updated: 2026-12-05T19:01:52Z  
+AI: Antigravity  
+Change: Added non-negotiable #9 (no em dashes, ADR-0011).

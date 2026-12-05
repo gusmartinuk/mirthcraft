@@ -13,7 +13,7 @@ CONFIG_MAP_GET_RE = re.compile(
     r"configurationMap\.get\(['\"]([^'\"]+)['\"]\)|\$cfg\(['\"]([^'\"]+)['\"]\)",
     re.IGNORECASE,
 )
-# Only treat ${cfg_...} / ${configurationMap...} style — not ${message.rawData}
+# Only treat ${cfg_...} / ${configurationMap...} style: not ${message.rawData}
 CONFIG_MAP_DOLLAR_RE = re.compile(
     r"\$\{((?:cfg_|config_|configurationMap)[^}]*)\}",
     re.IGNORECASE,

@@ -31,7 +31,7 @@ mirthcraft info --json
 # or: python -m mirthcraft info --json
 ```
 
-Wire MCP with absolute `mirthcraft` / `python -m mirthcraft` + `PASSWORD_FILE` — see [MCP.md](../MCP.md).
+Wire MCP with absolute `mirthcraft` / `python -m mirthcraft` + `PASSWORD_FILE`; see [MCP.md](../MCP.md).
 
 **Contributors (editable clone):**
 

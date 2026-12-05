@@ -110,7 +110,7 @@ def run_demo(
 
 def format_demo_text(result: dict[str, Any]) -> str:
     lines = [
-        "mirthcraft demo — offline walkthrough",
+        "mirthcraft demo: offline walkthrough",
         f"  out:         {result.get('out')}",
         f"  channel_dir: {result.get('channel_dir')}",
         f"  validate_ok: {(result.get('validate') or {}).get('ok')}",

@@ -48,11 +48,11 @@ flowchart LR
 
 ## Trust boundaries
 
-1. **Policy boundary** — tools absent from `list_tools` under `PROD` / `TEST` restrictions.
-2. **Redaction boundary** — every message-content tool return path calls `Redactor`.
-3. **XML fidelity boundary** — `.mirth_base.xml` is the only compile base; never synthesize XStream class graphs from scratch.
-4. **Secret boundary** — passwords via env / secrets files; profile-scoped env names (no OIE→mirthoss bleed).
-5. **DB boundary** — SQL forensics stay in out-of-process `db-mcp` ([db-mcp.md](db-mcp.md)).
+1. **Policy boundary**: tools absent from `list_tools` under `PROD` / `TEST` restrictions.
+2. **Redaction boundary**: every message-content tool return path calls `Redactor`.
+3. **XML fidelity boundary**: `.mirth_base.xml` is the only compile base; never synthesize XStream class graphs from scratch.
+4. **Secret boundary**: passwords via env / secrets files; profile-scoped env names (no OIE→mirthoss bleed).
+5. **DB boundary**: SQL forensics stay in out-of-process `db-mcp` ([db-mcp.md](db-mcp.md)).
 
 ## Transports
 

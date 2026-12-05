@@ -10,7 +10,7 @@ Antigravity Phase 1 audit (`docs/reviews/2026-12-05-phase1-audit.md`) found P0 P
 ## Decision
 
 1. **Phase 1 gate:** Do not start Phase 2 (`MC-020+`) until `MC-013`–`MC-019`, remaining Phase 1 items `MC-009`–`MC-012` / `MC-050`, and a live oielab smoke pass are complete. Fix order: security (`MC-013` → `MC-014` → `MC-015`) before live smoke.
-2. **Multi-step disk format (for `MC-020`):** Option A — per-step files under connector folders (`NN_<slug>.js` / mapper JSON) plus `steps.json` manifest. No single-file `@mirthcraft-step` markers as the primary representation.
+2. **Multi-step disk format (for `MC-020`):** Option A: per-step files under connector folders (`NN_<slug>.js` / mapper JSON) plus `steps.json` manifest. No single-file `@mirthcraft-step` markers as the primary representation.
 3. **Code template workspace:** `workspace/code_templates/<library_slug>/.mirth_base.xml`, `<template_slug>.js`, and `library.meta.json`.
 4. **`prepare_prod_release` (Phase 3):** Offline compare of a PROD read-only pull/backup tree against the DEV workspace. Do not open a second live PROD session inside a DEV-locked MCP process.
 5. **Redaction:** Mandatory and non-disableable on **all** profiles including `DEV`. No “raw PHI to LLM” escape hatch.

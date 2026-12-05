@@ -5,7 +5,7 @@ Priority: `P0` (now) · `P1` (next) · `P2` (later)
 
 Agents must update this file when starting/finishing an item, with stamp in [CHANGELOG.md](CHANGELOG.md).
 
-## Phase 1 — MVP
+## Phase 1: MVP
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-011 | P1 | done | Audit logger coverage tests |
 | MC-012 | P1 | done | CI workflow (ruff, mypy, pytest) on GitHub |
 
-### Phase 1 — Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-phase1-audit.md))
+### Phase 1: Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-phase1-audit.md))
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-018 | P1 | done | Expanded tests: diagnostics/OIE payload, audit, cli, backup sanitize, oielab fixture, config security |
 | MC-019 | P1 | done | SPEC contracts, FastMCP wording cleanup, OIELAB relative paths, spec1→scratch, git init |
 
-## Phase 2 — Authoring
+## Phase 2: Authoring
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-024 | P1 | done | `run_test_scenario` against oielab HL7 listener (MLLP) |
 | MC-025 | P2 | done | tree-sitter JS syntax checks (`js_syntax` errors; brace heuristics remain warnings) |
 
-### Phase 2 — Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-phase2-audit.md))
+### Phase 2: Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-phase2-audit.md))
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-028 | P0 | done | Fix `linter.py` stale convenience `.js` trap, comment/string-aware brace check, `is_transformer` path match, `code_templates/` scan, plus `xml_engine.py` empty `<script/>` & stale-dir cleanup ([P2-05, P2-08](reviews/2026-12-05-phase2-audit.md)) |
 | MC-029 | P1 | done | Implement Phase 2 `diff_channel`, return structured error results on `MirthApiError`, fix `config.py`/`server.py:105`/`smoke_oielab.py`, fix 7 `mypy src tests` errors, add Phase 2/XStream tests, align `SPEC.md` ([P2-07, P2-09, P2-10](reviews/2026-12-05-phase2-audit.md)) |
 
-## Phase 3 — Release + HTTP
+## Phase 3: Release + HTTP
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-031 | P2 | done | MCP prompts (`full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review`) |
 | MC-032 | P2 | done | Streamable HTTP transport (`serve --transport http`) + Compose `http` profile port `127.0.0.1:18090` |
 
-## Phase 4 — DB companion
+## Phase 4: DB companion
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-051 | P2 | done | Mirth OSS lab scaffold (`labs/mirthoss`, ADR-0009) + skip-friendly `smoke_mirth_oss.py` dual-lab hook |
 | MC-052 | P2 | done | Public GitHub repo publish checklist ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
 
-## Post-v0.1.1 Hardening (v0.1.2 — [Antigravity Audit](reviews/2026-12-05-v0.1.1-release-audit.md))
+## Post-v0.1.1 Hardening (v0.1.2: [Antigravity Audit](reviews/2026-12-05-v0.1.1-release-audit.md))
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-062 | P1 | done | Fix `prepare_prod_release` false `dev_only` template drift on `backup` layout, `MirthClient` atomic `_session_generation` re-login, `mllp.py` total deadline + buffer cap, `paths.py` basename/wheel root, `pull/push_code_template` edge cases ([R-03–R-07](reviews/2026-12-05-v0.1.1-release-audit.md)) |
 | MC-063 | P1 | done | Refresh PyPI `README.md` (remove `0.1.0` / optional publish text), gate `publish.yml` on tests + version match, clean `CHANGELOG.md` release headers, align `SPEC.md`/`ROADMAP.md`/`docker-compose.yml`/`pyproject.toml` `[http]` ([R-08–R-10](reviews/2026-12-05-v0.1.1-release-audit.md)) |
 
-## Phase 5 / v0.2.0 — Ergonomics + completeness
+## Phase 5 / v0.2.0: Ergonomics + completeness
 
 Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md) (2026-12-05).
 
@@ -104,7 +104,7 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | MC-079 | P2 | done | Dual-lab MCP ergonomics: document dual-server recipe polish and/or multi-profile serve mode |
 | MC-080 | P2 | done | `prepare-prod-release` UX: `--prod-tree` alias, clearer messaging when templates skipped / trees empty |
 
-### Phase 5 — Pre-tag Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-v0.2.0-pretag-audit.md))
+### Phase 5: Pre-tag Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-v0.2.0-pretag-audit.md))
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | MC-084 | P2 | done | Harden Rhino E4X normalizer in `js_syntax.py` (skip strings/comments, don't swallow unclosed `.(...)`, support `.@[...]`, preserve newlines) ([V2-04](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
 | MC-085 | P2 | done | Release/CI hygiene: restore `## [0.1.2]` header in `CHANGELOG.md`, run `pyproject == __version__` unconditionally in `publish.yml`, route `bulk_update_code_templates` through re-login retry ([V2-05](reviews/2026-12-05-v0.2.0-pretag-audit.md)) |
 
-## Phase 6 / v0.3.0 — Zero-Friction Onboarding
+## Phase 6 / v0.3.0: Zero-Friction Onboarding
 
 Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation details in [onboarding handoff](reviews/2026-12-05-v0.3.0-onboarding-handoff.md).
 
@@ -127,7 +127,7 @@ Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation detai
 | MC-094 | P1 | done | Create single-page `docs/QUICKSTART.md`, add Cursor MCP one-click deep-link to `README.md` (`uvx mirthcraft serve`), update `docs/MCP.md`, `SPEC.md`, and `docs/README.md` |
 | MC-095 | P1 | done | Add clean-room wheel & foreign-CWD onboarding verification test/script (`build` wheel → tmp venv → `/tmp` + isolated `MIRTHCRAFT_HOME` → `demo`/`init`/`doctor`/`scaffold`/`info`) |
 
-### Phase 6 — Pre-tag Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-v0.3.0-pretag-audit.md))
+### Phase 6: Pre-tag Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-v0.3.0-pretag-audit.md))
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -144,6 +144,16 @@ Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation detai
 | MC-101 | P1 | done | Fix `build_mcp_snippet()` in `init_wizard.py` to detect `shutil.which("uvx")` (using full path for GUI PATH safety) and fall back to `shutil.which("mirthcraft")` or `sys.executable -m mirthcraft` when `uvx` is not installed (prevents `spawn uvx ENOENT` for `pip`/`pipx` users) |
 | MC-102 | P2 | done | Polish onboarding UX: interactive `init` prompt to auto-write Cursor `mcp.json` (`Y/n`), match `(Y/n)` vs `(y/N)` casing to preset default, list `Standard :8443` + `Custom URL` before lab presets, print engine version & channel count in `format_doctor_text()`, and add Windows PowerShell `uv` install command to `docs/QUICKSTART.md` |
 
+## Launch & Outreach (Phase 7)
+
+Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em dashes).
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-103 | P1 | done | Add NextGen / Eclipse trademark non-affiliation section to `README.md` |
+| MC-104 | P1 | done | Remove all em dashes (U+2014) across tracked files and CLI strings; lock decision in [ADR-0011](adr/0011-no-em-dash-writing-style.md), `AGENTS.md`, `.cursor/rules/mirthcraft.mdc`, `CONTRIBUTING.md`, and `tests/test_style_no_em_dash.py` |
+| MC-105 | P2 | todo | Embed 30 to 45s demo GIF / video preview near the top of `README.md` from the Step 2 recording ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
+
 ## Human / ops follow-ups (not blocking agents)
 
 | ID | Priority | Status | Item |
@@ -158,9 +168,12 @@ Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation detai
 | OPS-008 | P1 | done | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
 | OPS-009 | P1 | done | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish ([releases/v0.3.0.md](releases/v0.3.0.md)); MC-090–MC-099 closed |
 | OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
-| OPS-011 | P2 | todo | Cut `v0.3.1` patch release + PyPI Trusted Publish after `MC-100`–`MC-102` + Gus approval ([releases/v0.3.1.md](releases/v0.3.1.md)) |
+| OPS-011 | P1 | todo | Cut `v0.3.1` patch release + PyPI Trusted Publish after `MC-100`–`MC-104` + Gus approval ([releases/v0.3.1.md](releases/v0.3.1.md)) |
+| OPS-012 | P1 | todo | Produce 3 to 4 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
+| OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
+| OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-05T18:55:00Z  
-AI: Composer (Cursor)  
-Change: Closed MC-100–MC-102; package 0.3.1 ready for OPS-011.
+Updated: 2026-12-05T19:01:52Z  
+AI: Antigravity  
+Change: Added Phase 7 launch/outreach items MC-103–MC-105 and OPS-012–OPS-014; closed MC-103–MC-104.

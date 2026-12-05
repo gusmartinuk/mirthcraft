@@ -7,7 +7,7 @@ Run **oielab** and **mirthoss** side-by-side in Cursor / Antigravity without a m
 | Approach | Status |
 | --- | --- |
 | Two MCP server entries (separate `env` / workspace) | **Supported** (v0.2) |
-| Single `mirthcraft serve` hosting multiple profiles | **Not implemented** — would blur policy/password isolation |
+| Single `mirthcraft serve` hosting multiple profiles | **Not implemented** (would blur policy/password isolation) |
 
 Each `mcpServers` child is one MirthCraft process with one `MIRTHCRAFT_TARGET`. Prefer that over inventing a multi-profile serve mode.
 
@@ -40,10 +40,10 @@ Each `mcpServers` child is one MirthCraft process with one `MIRTHCRAFT_TARGET`. 
 
 ### Rules of thumb
 
-1. **Separate workspaces** — never share one `MIRTHCRAFT_WORKSPACE` across labs (slug collisions / wrong push target).
-2. **Scoped passwords** — oielab uses `MIRTHCRAFT_PASSWORD_FILE`; mirthoss uses `MIRTHCRAFT_MIRTH_PASSWORD_FILE` (no bleed).
-3. **Distinct MCP names** — agents pick `mirthcraft-oielab` vs `mirthcraft-mirthoss` explicitly.
-4. **Absolute paths** — IDE cwd is unreliable for `command` and password files.
+1. **Separate workspaces**: never share one `MIRTHCRAFT_WORKSPACE` across labs (slug collisions / wrong push target).
+2. **Scoped passwords**: oielab uses `MIRTHCRAFT_PASSWORD_FILE`; mirthoss uses `MIRTHCRAFT_MIRTH_PASSWORD_FILE` (no bleed).
+3. **Distinct MCP names**: agents pick `mirthcraft-oielab` vs `mirthcraft-mirthoss` explicitly.
+4. **Absolute paths**: IDE cwd is unreliable for `command` and password files.
 
 Base snippets: [MCP.md](../MCP.md). Labs: [OIELAB.md](OIELAB.md), [MIRTH_OSS.md](MIRTH_OSS.md).
 

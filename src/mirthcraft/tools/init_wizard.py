@@ -298,12 +298,12 @@ def run_init(
 
     # Explicit TLS override: only --insecure (non-interactive) or interactive answer.
     # Non-interactive without --insecure leaves tls_answer=None so preset verify_ssl wins
-    # (oielab/mirth_oss stay verify_ssl=false — MC-100).
+    # (oielab/mirth_oss stay verify_ssl=false; MC-100).
     tls_answer: bool | None = True if (non_interactive and insecure) else None
     ask_write_cursor = False
 
     if not non_interactive and sys.stdin.isatty() and interactive_in is None:
-        print("MirthCraft init — create ~/.mirthcraft config (no secrets in mcp.json)")
+        print("MirthCraft init: create ~/.mirthcraft config (no secrets in mcp.json)")
         profile = _prompt("Profile key", profile) or profile
         print("Presets:")
         print("  1) Standard Mirth/OIE https://localhost:8443")

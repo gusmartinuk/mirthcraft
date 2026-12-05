@@ -3,7 +3,7 @@
   <id>11111111-1111-1111-1111-111111111111</id>
   <nextMetaDataId>2</nextMetaDataId>
   <name>Sample ADT Inbound</name>
-  <description>Synthetic fixture — no PHI</description>
+  <description>Synthetic fixture, no PHI</description>
   <revision>1</revision>
   <sourceConnector version="4.7.0">
     <metaDataId>0</metaDataId>

@@ -72,7 +72,7 @@ class MirthClient:
         if self._logged_in:
             try:
                 await self.logout()
-            except Exception:  # noqa: BLE001 — best-effort logout on close
+            except Exception:  # noqa: BLE001 - best-effort logout on close
                 logger.debug("Logout during aclose failed", exc_info=True)
         await self._client.aclose()
 

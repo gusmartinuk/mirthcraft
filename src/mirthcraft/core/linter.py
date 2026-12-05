@@ -327,7 +327,7 @@ _JS_REGEX_LIT_RE = re.compile(r"(?<![\w$])/((?:\\.|[^/\n\\])+)/[gimsuy]*")
 
 
 def _is_convenience_js(path: Path) -> bool:
-    """Legacy concatenated views (ADR-0008) — never authoritative for lint/compile."""
+    """Legacy concatenated views (ADR-0008); never authoritative for lint/compile."""
     return path.name in _CONVENIENCE_JS_NAMES
 
 

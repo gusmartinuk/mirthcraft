@@ -24,12 +24,12 @@ At the same time, introducing a one-command experience must **not** weaken any c
 2. **User configuration home: `~/.mirthcraft/` (overridable via `MIRTHCRAFT_HOME`)**
    - Default operator home directory is `Path.home() / ".mirthcraft"` (or `MIRTHCRAFT_HOME` when set, enabling isolated testing and portable installs).
    - Standard layout:
-     - `~/.mirthcraft/environments.yaml` — operator profiles & defaults (never plaintext passwords)
-     - `~/.mirthcraft/secrets/<profile>.pass` — password file written with `0600` POSIX permissions
-     - `~/.mirthcraft/workspace/` and `~/.mirthcraft/audit/` — default anchored paths when created by `init`
+     - `~/.mirthcraft/environments.yaml`: operator profiles & defaults (never plaintext passwords)
+     - `~/.mirthcraft/secrets/<profile>.pass`: password file written with `0600` POSIX permissions
+     - `~/.mirthcraft/workspace/` and `~/.mirthcraft/audit/`: default anchored paths when created by `init`
 
 3. **Config & path resolution precedence (IDE CWD safety)**
-   - **Explicit `MIRTHCRAFT_CONFIG` / `Settings(config=...)` must fail loudly** (`FileNotFoundError`) if the specified path does not exist — never silently fall back to bundled defaults.
+   - **Explicit `MIRTHCRAFT_CONFIG` / `Settings(config=...)` must fail loudly** (`FileNotFoundError`) if the specified path does not exist; never silently fall back to bundled defaults.
    - **Default config discovery order** (when `config` is not explicitly set):
      1. `./config/environments.yaml` (project-local override)
      2. `~/.mirthcraft/environments.yaml` (user-global config created by `mirthcraft init`)

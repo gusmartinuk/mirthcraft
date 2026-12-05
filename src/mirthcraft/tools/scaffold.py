@@ -1,6 +1,6 @@
 """Clone a channel workspace from an existing pulled base or fixture XML.
 
-Never invents Mirth XStream graphs — only retargets ``<id>`` / ``<name>`` on a
+Never invents Mirth XStream graphs; it only retargets ``<id>`` / ``<name>`` on a
 known-good ``.mirth_base.xml`` (or fixture) and decompiles.
 """
 

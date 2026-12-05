@@ -5,7 +5,7 @@ Stamp identity: `Composer (Cursor)` or `<Model> (Cursor)`.
 ## Before coding
 
 1. Read [`../../AGENTS.md`](../../AGENTS.md), [`../SPEC.md`](../SPEC.md), [`../BACKLOG.md`](../BACKLOG.md).
-2. Prefer `.cursor/rules/*.mdc` — they encode non-negotiables.
+2. Prefer `.cursor/rules/*.mdc`: they encode non-negotiables.
 3. Take the highest `P0`/`P1` backlog item that is `todo` or continue `doing`.
 
 ## While coding
@@ -15,6 +15,7 @@ Stamp identity: `Composer (Cursor)` or `<Model> (Cursor)`.
 - Never register write tools under `PROD`.
 - Never bypass `Redactor` on message content.
 - English only in committed files.
+- No em dash characters (U+2014) in committed files or user-facing output ([ADR-0011](../adr/0011-no-em-dash-writing-style.md)).
 
 ## After coding
 
@@ -39,6 +40,6 @@ pip install -U "mirthcraft==0.2.0"
 Editable clone is for hacking this repo only (`pip install -e ".[dev]"` → `.venv/bin/mirthcraft`).
 
 ---
-Updated: 2026-12-05T17:45:00Z  
-AI: Composer (Cursor)  
-Change: Pin MCP install to 0.2.0.
+Updated: 2026-12-05T19:01:52Z  
+AI: Antigravity  
+Change: Added ADR-0011 no-em-dash rule under While coding.

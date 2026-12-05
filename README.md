@@ -1,9 +1,9 @@
 # MirthCraft
 
-MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring — with environment policy gates and PHI/PII redaction.
+MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring, with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha — Phases 1–6 complete; **`mirthcraft==0.3.1`** (tag/PyPI via OPS-011)  
+**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.3.1`** (tag/PyPI via OPS-011)  
 **Python:** 3.12+
 
 ## Quick start
@@ -19,7 +19,7 @@ uvx mirthcraft init
 uvx mirthcraft doctor
 ```
 
-Cursor MCP (after `init`) — zero secrets, CWD-safe:
+Cursor MCP (after `init`; zero secrets, CWD-safe):
 
 ```json
 {
@@ -34,16 +34,16 @@ Cursor MCP (after `init`) — zero secrets, CWD-safe:
 
 [Add MirthCraft MCP to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=mirthcraft&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtaXJ0aGNyYWZ0Iiwic2VydmUiXX0=)
 
-Fallbacks: `pipx install mirthcraft` or `pip install mirthcraft` — see [docs/MCP.md](docs/MCP.md).
+Fallbacks: `pipx install mirthcraft` or `pip install mirthcraft`. See [docs/MCP.md](docs/MCP.md).
 
 ## Why MirthCraft
 
 This is not a 1:1 REST wrapper. Design principles:
 
-1. **Token economy + deterministic XML** — LLMs edit `.js` / `.json`; MirthCraft patches `.mirth_base.xml`.
-2. **Zero-trust by environment** — `PROD` never registers write/deploy tools.
-3. **Privacy by design** — message content is redacted before it reaches the model.
-4. **Git-friendly workspace** — develop locally; MCP syncs, validates, and prepares releases.
+1. **Token economy + deterministic XML**: LLMs edit `.js` / `.json`; MirthCraft patches `.mirth_base.xml`.
+2. **Zero-trust by environment**: `PROD` never registers write/deploy tools.
+3. **Privacy by design**: message content is redacted before it reaches the model.
+4. **Git-friendly workspace**: develop locally; MCP syncs, validates, and prepares releases.
 
 ## Install
 
@@ -87,7 +87,7 @@ uvx mirthcraft serve
 # or: python -m mirthcraft serve --transport stdio
 ```
 
-Streamable HTTP (loopback / team server — not the primary desktop install):
+Streamable HTTP (loopback / team server; not the primary desktop install):
 
 ```bash
 mirthcraft serve --transport http --host 127.0.0.1 --port 8080
@@ -107,8 +107,8 @@ docker compose run --rm mirthcraft info --json
 
 | Lab | Role | Docs |
 | --- | --- | --- |
-| Sibling **OpenIntegration** (`oielab`) | Primary DEV (`dev`) — OIE 4.7.0 | [docs/lab/OIELAB.md](docs/lab/OIELAB.md) |
-| **mirthoss** (`labs/mirthoss`) | Second DEV (`mirth_oss`) — Connect 4.5.2 | [docs/lab/MIRTH_OSS.md](docs/lab/MIRTH_OSS.md) |
+| Sibling **OpenIntegration** (`oielab`) | Primary DEV (`dev`), OIE 4.7.0 | [docs/lab/OIELAB.md](docs/lab/OIELAB.md) |
+| **mirthoss** (`labs/mirthoss`) | Second DEV (`mirth_oss`), Connect 4.5.2 | [docs/lab/MIRTH_OSS.md](docs/lab/MIRTH_OSS.md) |
 
 ```bash
 make smoke-labs                 # skip-friendly if a lab is down
@@ -149,6 +149,10 @@ All project records live under [`docs/`](docs/README.md) and are written in **En
 | Resource URI scheme | `mirthcraft://…` |
 | Env prefix | `MIRTHCRAFT_` |
 | User home | `~/.mirthcraft` (`MIRTHCRAFT_HOME`) |
+
+## Trademarks
+
+Mirth® and Mirth Connect® are registered trademarks of NextGen Healthcare. MirthCraft is an independent Apache-2.0 open-source project and is not affiliated with, endorsed by, or sponsored by NextGen Healthcare or the Eclipse Foundation. Open Integration Engine (OIE) and BridgeLink names are used solely to describe compatibility.
 
 ## Safety
 

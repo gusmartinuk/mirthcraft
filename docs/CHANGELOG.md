@@ -5,222 +5,228 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
-### 2026-12-05T18:55:00Z — Composer (Cursor)
+### 2026-12-05T19:01:52Z · Antigravity
 
-- **MC-100–MC-102:** Onboarding polish — non-interactive oielab/mirth_oss keep `verify_ssl: false`; MCP snippet absolute `uvx` / `mirthcraft` / `python -m` fallback; interactive Cursor write prompt; TLS `(Y/n)`/`(y/N)`; Standard+Custom before labs; doctor engine/channel lines; Windows PowerShell `uv` in Quickstart.
+- **MC-104 (`ADR-0011`):** Removed all 290 em dashes (U+2014) across 56 tracked files and user-facing CLI strings; locked rule in [ADR-0011](adr/0011-no-em-dash-writing-style.md), `AGENTS.md`, `.cursor/rules/mirthcraft.mdc`, `CONTRIBUTING.md`, `docs/README.md`, `docs/agents/CURSOR.md`, and `tests/test_style_no_em_dash.py`.
+- **MC-103:** Added NextGen / Eclipse trademark non-affiliation section to `README.md`.
+- **Phase 7 launch plan:** Created [docs/outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md) and added `MC-105`, `OPS-012`–`OPS-014` to `BACKLOG.md`, `ROADMAP.md`, and `STATUS.md`.
+
+### 2026-12-05T18:55:00Z · Composer (Cursor)
+
+- **MC-100–MC-102:** Onboarding polish: non-interactive oielab/mirth_oss keep `verify_ssl: false`; MCP snippet absolute `uvx` / `mirthcraft` / `python -m` fallback; interactive Cursor write prompt; TLS `(Y/n)`/`(y/N)`; Standard+Custom before labs; doctor engine/channel lines; Windows PowerShell `uv` in Quickstart.
 - **Version:** Bump to `0.3.1` (tag/PyPI via **OPS-011** after Gus approval).
 - **Verification:** `make check` **174** passed; `make verify-onboarding` OK (`mirthcraft-0.3.1` wheel).
 
-### 2026-12-05T18:49:15Z — Antigravity
+### 2026-12-05T18:49:15Z · Antigravity
 
 - **Live outside-user trial (`mirthcraft==0.3.0`):** Verified end-to-end foreign-`/tmp` onboarding (`demo`, interactive TTY `init`, `doctor`, `list-channels`, `pull`, `validate`, `diff`, `push --dry-run`, `scaffold`, `backup`, `prepare-prod-release`, and live MCP `stdio` handshake against both Mirth 4.5.2 and OIE 4.7.0).
 - **Backlog (`v0.3.1` queued):** Filed `MC-101` (`P1` `build_mcp_snippet()` fallback when `uvx` absent + GUI full path), `MC-102` (`P2` interactive `--write-cursor` prompt, TLS prompt casing, preset ordering, `doctor` version/channel output, Windows PowerShell `uv` command in `QUICKSTART.md`), and `OPS-011`.
 
-### 2026-12-05T18:37:45Z — Antigravity
+### 2026-12-05T18:37:45Z · Antigravity
 
 - **MC-100 (`v0.3.1` queued):** Filed minor `init_wizard.py:279` (`tls_answer`) follow-up so `--non-interactive --preset oielab|mirth_oss` (without `--insecure`) preserves preset `verify_ssl: false` default (`docs/QUICKSTART.md`).
 
-## [0.3.0] — 2026-12-05
+## [0.3.0] - 2026-12-05
 
-### 2026-12-05T18:35:00Z — Composer (Cursor)
+### 2026-12-05T18:35:00Z · Composer (Cursor)
 
 - **OPS-009:** Tag + GitHub Release `v0.3.0` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47554327870)).
 - **Verification:** `make check` 168 passed; `pip install mirthcraft==0.3.0` → `0.3.0`.
 
-### 2026-12-05T18:40:00Z — Composer (Cursor)
+### 2026-12-05T18:40:00Z · Composer (Cursor)
 
-- **MC-096–MC-099:** Pre-tag audit fixes — `init` profile sanitize/`ensure_under`/atomic `0600` + `0700` secrets dir; post-init `doctor` uses written config; `format_init_text` wraps `mcpServers` + profile args; interactive TLS skip for PROD; `doctor` unwraps TLS in `ConnectError`, no CWD mkdir, file-mode only for resolved secret; `demo` uses bundled coding standards; docker/PYPI/`releases/v0.3.0.md` + verify assertions.
+- **MC-096–MC-099:** Pre-tag audit fixes: `init` profile sanitize/`ensure_under`/atomic `0600` + `0700` secrets dir; post-init `doctor` uses written config; `format_init_text` wraps `mcpServers` + profile args; interactive TLS skip for PROD; `doctor` unwraps TLS in `ConnectError`, no CWD mkdir, file-mode only for resolved secret; `demo` uses bundled coding standards; docker/PYPI/`releases/v0.3.0.md` + verify assertions.
 - **Verification:** `make check` **168** passed; `make verify-onboarding` OK.
 
-### 2026-12-05T18:28:52Z — Antigravity
+### 2026-12-05T18:28:52Z · Antigravity
 
 - **v0.3.0 pre-tag audit:** Reviewed Phase 6 (`MC-090`–`MC-095`, [audit report](reviews/2026-12-05-v0.3.0-pretag-audit.md)); filed `MC-096` (`P0` `init --profile` path traversal + case mismatch + secret mode), `MC-097`–`MC-098` (`P1` `init`/`doctor`/`demo` fixes), and `MC-099` (`P2` release/verify hygiene); hold `OPS-009` until resolved + committed.
 - **Verification:** `make check` **157** passed (`ruff` + `mypy` 69 files clean); `make verify-onboarding` OK; foreign-CWD `PROD` isolation verified.
 
-### 2026-12-05T18:20:00Z — Composer (Cursor)
+### 2026-12-05T18:20:00Z · Composer (Cursor)
 
-- **MC-090–MC-095 (Phase 6):** Zero-friction onboarding — `~/.mirthcraft/` discovery + YAML `password_file`/`workspace`; `mirthcraft doctor` / `init` / `demo`; bundled wheel demo fixtures; `docs/QUICKSTART.md` + Cursor `uvx` deep-link; `scripts/verify_wheel_onboarding.py` / `make verify-onboarding`.
+- **MC-090–MC-095 (Phase 6):** Zero-friction onboarding: `~/.mirthcraft/` discovery + YAML `password_file`/`workspace`; `mirthcraft doctor` / `init` / `demo`; bundled wheel demo fixtures; `docs/QUICKSTART.md` + Cursor `uvx` deep-link; `scripts/verify_wheel_onboarding.py` / `make verify-onboarding`.
 - **Version:** Bump package to `0.3.0` (tag/PyPI held for Antigravity audit → **OPS-009**).
 - **Invariants:** `PROD` TLS/tool omission + no plaintext passwords in YAML/`mcp.json` unchanged.
 - **Verification:** `make check` **157** passed; `make verify-onboarding` OK (`mirthcraft-0.3.0` wheel clean-room).
 - **Handoff:** [reviews/2026-12-05-v0.3.0-implementation-complete.md](reviews/2026-12-05-v0.3.0-implementation-complete.md).
 
-### 2026-12-05T18:11:37Z — Antigravity
+### 2026-12-05T18:11:37Z · Antigravity
 
 - **Phase 6 / v0.3.0 plan:** Accepted [ADR-0010](adr/0010-zero-friction-onboarding.md) locking `uvx`, `~/.mirthcraft/` (`MIRTHCRAFT_HOME`), CWD-safe YAML path/secret precedence, `init`/`doctor`/`demo`, and Docker scope (HTTP server/CI + optional sandbox only; not desktop stdio).
 - **Backlog & handoff:** Opened `MC-090`–`MC-095` and `OPS-009`–`OPS-010` in [BACKLOG.md](BACKLOG.md) + [ROADMAP.md](ROADMAP.md) with Cursor implementation brief ([2026-12-05-v0.3.0-onboarding-handoff.md](reviews/2026-12-05-v0.3.0-onboarding-handoff.md)).
 
-## [0.2.0] — 2026-12-05
+## [0.2.0] - 2026-12-05
 
-### 2026-12-05T17:58:00Z — Composer (Cursor)
+### 2026-12-05T17:58:00Z · Composer (Cursor)
 
 - **OPS-008:** Tag + GitHub Release `v0.2.0` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47550771211)).
 - **Verification:** `make check` 138 passed; `pip install mirthcraft==0.2.0` → `mirthcraft 0.2.0`.
 
-### 2026-12-05T17:55:52Z — Composer (Cursor)
+### 2026-12-05T17:55:52Z · Composer (Cursor)
 
-- **MC-081–MC-085:** Pre-tag audit fixes — Settings ENV/TARGET + CLI `--target` without env mutation; CLI audit for deploy/control/push-global-scripts; scaffold overwrite guard; global scripts in `prepare_prod_release` + MCP `export_backup` toggle; E4X normalizer hardening; CHANGELOG `0.1.2` header; unconditional publish version check; bulk_update re-login retry.
+- **MC-081–MC-085:** Pre-tag audit fixes: Settings ENV/TARGET + CLI `--target` without env mutation; CLI audit for deploy/control/push-global-scripts; scaffold overwrite guard; global scripts in `prepare_prod_release` + MCP `export_backup` toggle; E4X normalizer hardening; CHANGELOG `0.1.2` header; unconditional publish version check; bulk_update re-login retry.
 - **Verification:** `make check` 138 passed.
 
-### 2026-12-05T17:51:50Z — Antigravity
+### 2026-12-05T17:51:50Z · Antigravity
 
 - **v0.2.0 pre-tag audit:** Completed peer review against `HEAD` `1117c00` ([`docs/reviews/2026-12-05-v0.2.0-pretag-audit.md`](reviews/2026-12-05-v0.2.0-pretag-audit.md)); filed `MC-081` (`P0`), `MC-082`–`MC-083` (`P1`), and `MC-084`–`MC-085` (`P2`); recommended holding `OPS-008` until `MC-081`–`MC-083` are resolved.
 - **Verification:** `make check` 129 passed (`ruff` + `mypy` clean); `make smoke-labs` OK (`oielab`, `oielab-db`, `mirth_oss`); `--target prod` tool omission, XML patching, redaction, and packaging verified.
 
-### 2026-12-05T17:45:21Z — Composer (Cursor)
+### 2026-12-05T17:45:21Z · Composer (Cursor)
 
 - **v0.2.0 prep:** Bump `pyproject` / `__version__` / Compose image to `0.2.0`; release notes + Antigravity brief. Do not tag until Antigravity full check + Gus (OPS-008).
 - **Verification:** `make check` 129 passed; `make smoke-labs` OK (oielab + db + mirthoss).
 
-### 2026-12-05T17:43:16Z — Composer (Cursor)
+### 2026-12-05T17:43:16Z · Composer (Cursor)
 
 - **MC-080:** `prepare-prod-release --prod-tree` alias; `notes[]` + clearer empty/skipped-template messaging (empty compare is not ok).
 - **Phase 5:** `MC-070`–`MC-080` closed for v0.2.0 prep.
 - **Verification:** `make check` 129 passed.
 
-### 2026-12-05T17:42:47Z — Composer (Cursor)
+### 2026-12-05T17:42:47Z · Composer (Cursor)
 
 - **MC-079:** Dual-lab MCP recipe (`docs/lab/DUAL_LAB_MCP.md`); CLI `--target` override; multi-profile single `serve` deferred by design.
 - **Verification:** `make check` 127 passed.
 
-### 2026-12-05T17:42:22Z — Composer (Cursor)
+### 2026-12-05T17:42:22Z · Composer (Cursor)
 
 - **MC-078:** Live oielab `db-mcp` wiring (`docs/lab/DB_MCP.md`) + skip-friendly `make smoke-oielab-db` (`d_channels` → map-channel-ids).
 - **Verification:** `make check` 126 passed; live smoke OK against `oielab-db`.
 
-### 2026-12-05T17:41:53Z — Composer (Cursor)
+### 2026-12-05T17:41:53Z · Composer (Cursor)
 
 - **MC-077:** `scaffold_channel` / CLI `scaffold` clones a pulled `.mirth_base.xml` or fixture (retarget id/name only; no invented XStream).
 - **Verification:** `make check` 126 passed.
 
-### 2026-12-05T17:41:17Z — Composer (Cursor)
+### 2026-12-05T17:41:17Z · Composer (Cursor)
 
 - **MC-076:** Server global scripts via `GET`/`PUT /api/server/globalScripts`; workspace `global_scripts/` layout; MCP/CLI pull + push (dry-run default); export_backup + lint coverage.
 - **Verification:** `make check` 122 passed; mirthoss pull + dry-run push OK.
 
-### 2026-12-05T17:39:16Z — Composer (Cursor)
+### 2026-12-05T17:39:16Z · Composer (Cursor)
 
 - **MC-075:** `docs/MCP.md` PyPI-first Cursor/Antigravity snippets; `python -m mirthcraft` via `__main__.py`; agent/README/PYPI links.
 - **Verification:** `make check` 117 passed.
 
-### 2026-12-05T17:38:40Z — Composer (Cursor)
+### 2026-12-05T17:38:40Z · Composer (Cursor)
 
 - **MC-074:** Empty workspace `validate` now returns `ok=False` + `no_scripts_scanned` warning (CLI exit 1 + hint).
 - **Verification:** `make check` 116 passed.
 
-### 2026-12-05T17:37:10Z — Composer (Cursor)
+### 2026-12-05T17:37:10Z · Composer (Cursor)
 
 - **MC-073:** Seed synthetic `mirthcraft-sample-helpers` / `mcSampleHelper` on oielab + mirthoss; `MirthClient` create/bulk template APIs; `make seed-code-templates` / `make e2e-code-templates`.
 - **Verification:** `make check` 114 passed; dual-lab E2E pull→edit→dry-run push OK.
 
-### 2026-12-05T17:34:41Z — Composer (Cursor)
+### 2026-12-05T17:34:41Z · Composer (Cursor)
 
 - **MC-072:** `export_backup` writes pull-shaped `code_templates/` (+ meta); `prepare_prod_release` materializes them from backup trees; CLI `--channels-only` / `--library-id`.
 - **Verification:** `make check` 112 passed.
 
-### 2026-12-05T17:33:59Z — Composer (Cursor)
+### 2026-12-05T17:33:59Z · Composer (Cursor)
 
-- **MC-071:** CLI parity — `list-channels`, `pull`, `backup`, `topology`, `deploy`, `control` (PROD-safe; deploy/control default dry-run / `--apply`).
+- **MC-071:** CLI parity: `list-channels`, `pull`, `backup`, `topology`, `deploy`, `control` (PROD-safe; deploy/control default dry-run / `--apply`).
 - **Verification:** `make check` 109 passed; live oielab `list-channels`/`pull`/`backup`/`topology` OK.
 
-### 2026-12-05T17:27:38Z — Composer (Cursor)
+### 2026-12-05T17:27:38Z · Composer (Cursor)
 
 - **Live dual-lab tour** (oielab + mirthoss): recorded in `docs/reviews/2026-12-05-live-dual-lab-tour.md`.
 - **v0.2.0 backlog:** opened Phase 5 items `MC-070`–`MC-080` (CLI parity, complete backup, template fixtures, PyPI MCP, db-mcp wiring, …).
 - **MC-070:** Fix `run_test_scenario` fixture allowlist for relative escapes; E2E copies HL7 beside scenarios; scoped login password-file error text; PyPI-first Cursor snippets draft.
 - **Verification:** `make check` 103 passed; `make e2e-phase2` MLLP ACK AA; `make e2e-mirthoss-mllp` ACK AA.
 
-## [0.1.2] — 2026-12-05
+## [0.1.2] - 2026-12-05
 
-### 2026-12-05T17:14:38Z — Composer (Cursor)
+### 2026-12-05T17:14:38Z · Composer (Cursor)
 
 - **MC-060–MC-063 / v0.1.2:** Bundled sidecar YAML fallback; Rhino E4X-aware `js_syntax`; backup template compare skip; atomic Mirth re-login; MLLP deadline/cap; safer `paths.py`; code-template pull/push edges; README + gated `publish.yml`; doc/version align.
-- **Verification:** `make check` — pytest **102** passed; ruff/mypy clean.
+- **Verification:** `make check`: pytest **102** passed; ruff/mypy clean.
 
-### 2026-12-05T17:12:08Z — Antigravity
+### 2026-12-05T17:12:08Z · Antigravity
 
 - Completed post-PyPI (`v0.1.1`) end-to-end release audit (`docs/reviews/2026-12-05-v0.1.1-release-audit.md`); filed `MC-060`–`MC-063`.
 
-## [0.1.1] — 2026-12-05
+## [0.1.1] - 2026-12-05
 
-### 2026-12-05T17:06:53Z — Composer (Cursor)
+### 2026-12-05T17:06:53Z · Composer (Cursor)
 
 - **OPS-006:** `mirthcraft==0.1.1` published to PyPI via Trusted Publishing ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47545840660)).
 - **Verification:** `pip install mirthcraft==0.1.1` → `mirthcraft info` OK.
 
-### 2026-12-05T16:57:35Z — Composer (Cursor)
+### 2026-12-05T16:57:35Z · Composer (Cursor)
 
 - **v0.1.1:** Ship default YAML under `mirthcraft/data/` so installed wheels resolve `mirthcraft info` without a checkout.
 - **Verification:** local wheel build + `mirthcraft info` OK from `/tmp`.
 
-## [0.1.0] — 2026-12-05
+## [0.1.0] - 2026-12-05
 
-### 2026-12-05T16:56:23Z — Composer (Cursor)
+### 2026-12-05T16:56:23Z · Composer (Cursor)
 
 - **v0.1.0 release prep:** GitHub Release notes (`docs/releases/v0.1.0.md`), PyPI Trusted Publishing workflow + `docs/PYPI.md`.
 - **mirthoss MLLP:** fixture `mirthoss-hl7-adt-mllp.xml`, `make e2e-mirthoss-mllp` (deploy + synthetic ADT ACK AA on `:17661`).
 - **Cursor MCP snippets:** public clone URL + oielab / mirth_oss password-file examples.
 - **Verification:** `pytest` 92 passed; mirthoss MLLP E2E OK.
 
-### 2026-12-05T16:51:50Z — Composer (Cursor)
+### 2026-12-05T16:51:50Z · Composer (Cursor)
 
 - Public repo follow-up: Dependabot (pip + Actions), bug/PR templates; publish checklist marked complete.
-- **OPS-001/002:** Closed — https://github.com/gusmartinuk/mirthcraft is public; mirthoss test password remains `admin`.
+- **OPS-001/002:** Closed: https://github.com/gusmartinuk/mirthcraft is public; mirthoss test password remains `admin`.
 
-### 2026-12-05T16:50:58Z — Composer (Cursor)
+### 2026-12-05T16:50:58Z · Composer (Cursor)
 
 - **OPS-001:** Public GitHub publish to `gusmartinuk/mirthcraft` (URLs updated from provisional `gusmartin/…`).
 - **OPS-002:** mirthoss local test password kept as `admin` (gitignored secrets file); no rotation required for lab.
 - **Verification:** `pytest` 92 passed before push.
 
-### 2026-12-05T16:49:37Z — Composer (Cursor)
+### 2026-12-05T16:49:37Z · Composer (Cursor)
 
 - Dual-lab E2E: `make e2e-mirthoss` (seed → pull → validate → diff --base).
 - Agent guides (Antigravity/OpenHands) aligned to `make check` + publish gate.
 - **OPS-003** seed script; OPS-001/002 remain human-gated.
 - **Verification:** `pytest` 92 passed; oielab + mirthoss live E2E OK.
 
-### 2026-12-05T16:44:45Z — Composer (Cursor)
+### 2026-12-05T16:44:45Z · Composer (Cursor)
 
 - Brought up **mirthoss** (`nextgenhealthcare/connect:4.5.2` on `127.0.0.1:19443`); enabled `mirth_oss` profile; scoped password resolution so OIE `MIRTHCRAFT_PASSWORD` does not bleed into mirth_oss.
 - **Phase 2 live E2E** script `scripts/e2e_phase2_oielab.py`: pull → validate → diff → dry-run push → MLLP ACK (passed against oielab).
 - Dual-lab smokes: oielab + mirthoss both OK.
 - **Verification:** `pytest` 91 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:42:16Z — Composer (Cursor)
+### 2026-12-05T16:42:16Z · Composer (Cursor)
 
 - **MC-025:** Tree-sitter JavaScript syntax gate (`js_syntax` errors) via `tree-sitter` + `tree-sitter-javascript`.
 - **MC-051:** Mirth OSS lab scaffold (`labs/mirthoss`, ADR-0009, ports `19443`/`17661`) + `scripts/smoke_mirth_oss.py` (skip if disabled/down).
 - **MC-052:** Public publish checklist (`docs/PUBLISH_CHECKLIST.md`).
 - **Verification:** `pytest` 90 passed; `ruff`/`mypy` clean; oielab live smoke OK; mirthoss smoke SKIP (disabled).
 
-### 2026-12-05T16:38:36Z — Composer (Cursor)
+### 2026-12-05T16:38:36Z · Composer (Cursor)
 
 - **MC-040:** Documented out-of-process `db-mcp` contract + agent workflow (`docs/db-mcp.md`).
 - **MC-041:** Offline `channel_id` ↔ `local_channel_id` map helper + `mirthcraft map-channel-ids` CLI.
 - **Verification:** `pytest` 87 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:37:46Z — Composer (Cursor)
+### 2026-12-05T16:37:46Z · Composer (Cursor)
 
 - **MC-032:** `mirthcraft serve --transport http|streamable-http` (host/port/path); Compose `mirthcraft-http` profile publishes `127.0.0.1:18090:8080`.
 - **Verification:** `pytest` 83 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:37:20Z — Composer (Cursor)
+### 2026-12-05T16:37:20Z · Composer (Cursor)
 
-- **MC-031:** MCP prompts — `full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review` (all profiles).
+- **MC-031:** MCP prompts: `full_flow_code_review`, `investigate_channel_errors`, `safe_channel_change`, `prepare_release_review` (all profiles).
 - **Verification:** `pytest` 81 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:36:47Z — Composer (Cursor)
+### 2026-12-05T16:36:47Z · Composer (Cursor)
 
 - **MC-030:** `prepare_prod_release` offline DEV↔PROD compare (pull tree or `export_backup` XML); MCP (DEV/PROD) + `mirthcraft prepare-prod-release`; reuses script-diff primitives; no second live Mirth session.
 - **Verification:** `pytest` 79 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:35:05Z — Composer (Cursor)
+### 2026-12-05T16:35:05Z · Composer (Cursor)
 
 - **MC-029:** `diff_channel` (MCP + CLI) comparing local scripts to server or `.mirth_base.xml`; structured `MirthApiError` results on authoring/lifecycle; constructor `target=` wins over `MIRTHCRAFT_ENV`; `TestSettings` + `mypy` packages include `tests`; smoke/SPEC alignment; `deploy_channels` library default `dry_run=True`.
 - **Verification:** `pytest` 71 passed; `ruff`/`mypy` clean (`src` + `tests`).
 
-### 2026-12-05T16:32:28Z — Composer (Cursor)
+### 2026-12-05T16:32:28Z · Composer (Cursor)
 
 - Locked Phase 2 audit questions in **ADR-0008** (`diff_channel` in MC-029; drop convenience `.js`; all mutations `dry_run=True`; separate `pull_code_templates`; defer `MC-025`).
 - **MC-026:** CLI `push --apply` policy gate + audit + `resolve_runtime_password`; `MirthClient` DEV-only mutation guard; workspace path containment; MLLP host allowlist; deploy/control default `dry_run=True`.
@@ -228,43 +234,43 @@ Format: UTC timestamp · actor · summary.
 - **MC-028:** Stop convenience `.js` generation; skip legacy views in linter; comment/string-aware brace warnings; transformer path match; empty `<script/>` + stale step cleanup.
 - **Verification:** `pytest` 67 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:27:39Z — Antigravity
+### 2026-12-05T16:27:39Z · Antigravity
 
 - Audited Phase 1 fixes (`f87b2bb`, `7138de7`) and Phase 2 core (`4a05390` `MC-021`, `c228c58` `MC-022`, `5d7a452` `MC-023`, `9232d43` `MC-024`) against OIE 4.7.0 Java servlets.
 - Recorded full findings and open design questions for Cursor and Gus in `docs/reviews/2026-12-05-phase2-audit.md`.
 - Filed peer-review backlog items `MC-026`–`MC-029` (`P0` CLI PROD push bypass & MLLP/path containment, OIE multi-deploy XML & code template pull/push/list, MLLP recv loop & lifespan, linter stale-file trap & brace false positives; `P1` missing `diff_channel`, `xml_engine` empty `<script/>`, structured errors, `mypy src tests` 7 errors, `SPEC.md` alignment).
 - **Verification:** `pytest` 57 passed; `ruff check src tests` clean; `mypy src/mirthcraft` clean; `mypy src tests` failed with 7 errors in 3 test files (`_env_file=None`).
 
-### 2026-12-05T16:23:13Z — Composer (Cursor)
+### 2026-12-05T16:23:13Z · Composer (Cursor)
 
 - **MC-024:** MLLP client + `run_test_scenario` (DEV/TEST) reading `tests/scenarios.yaml`; optional channel stats before/after; ACK AA/CA check.
 - **Verification:** `pytest` 57 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:22:28Z — Composer (Cursor)
+### 2026-12-05T16:22:28Z · Composer (Cursor)
 
 - **MC-023:** `deploy_channels` / `control_channel` (start/stop/pause/resume/halt) via Mirth engine/status APIs; DEV MCP registration + dry-run.
 - **Verification:** `pytest` 53 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:21:50Z — Composer (Cursor)
+### 2026-12-05T16:21:50Z · Composer (Cursor)
 
 - **MC-022:** `push_channel` / `push_code_template` with lint gate, default `dry_run=true`, Mirth PUT/create client methods, `mirthcraft push` CLI.
 - DEV registers authoring tools; PROD/TEST still omit them.
 - **Verification:** `pytest` 51 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:20:10Z — Composer (Cursor)
+### 2026-12-05T16:20:10Z · Composer (Cursor)
 
 - **MC-021:** `core/linter.py` enforces `coding_standards.yaml` (forbidden patterns, channelMap keys, naming, brace balance; URL namespace allowlist + comment strip).
 - Registered `validate_workspace` MCP tool (DEV/TEST/PROD); added `mirthcraft validate` CLI.
 - **Verification:** `pytest` + `ruff`/`mypy` on touched paths.
 
-### 2026-12-05T16:10:00Z — Composer (Cursor)
+### 2026-12-05T16:10:00Z · Composer (Cursor)
 
 - Started sibling oielab; live smoke passed (`channels=2`, redacted error search OK).
 - **MC-020:** Patch-based `compile_channel` (channel scripts + per-step JS), semantic round-trip tests, `mirthcraft compile` CLI.
 - Tightened PROD credential isolation (no DEV `PASSWORD_FILE` bleed); prod uses `MIRTHCRAFT_PROD_PASSWORD_FILE`.
 - **Verification:** `pytest` 38 passed; `ruff`/`mypy` clean.
 
-### 2026-12-05T16:06:12Z — Composer (Cursor)
+### 2026-12-05T16:06:12Z · Composer (Cursor)
 
 - **MC-016:** Per-step decompile (`steps.json` + `NN_*.js|json`), richer `connector.json`, topology external endpoints / `sourceConnector`.
 - **MC-017:** `mypy src/mirthcraft` clean; Makefile lint no longer ignores mypy.
@@ -275,7 +281,7 @@ Format: UTC timestamp · actor · summary.
 - **MC-019:** SPEC contracts expanded; FastMCP wording cleaned; Phase 1 gate items closed.
 - **Verification:** `pytest` 33 passed; `ruff` clean; `mypy` clean.
 
-### 2026-12-05T16:03:16Z — Composer (Cursor)
+### 2026-12-05T16:03:16Z · Composer (Cursor)
 
 - Accepted Antigravity Phase 1 audit; locked ADR-0007 (Phase 1 gate, step format A, dual-lab Mirth OSS, redaction always-on).
 - **MC-013:** Deep OIE message redaction, MLLP/HL7/XML hardening, XXE-safe parser, audit scrubbing.
@@ -284,14 +290,14 @@ Format: UTC timestamp · actor · summary.
 - `git init` on `main`; moved Turkish `spec1.md` to gitignored `scratch/`.
 - **Verification:** `pytest` 28 passed; `ruff` clean.
 
-### 2026-12-05T15:56:31Z — Antigravity
+### 2026-12-05T15:56:31Z · Antigravity
 
 - Completed full end-to-end Phase 1 peer review cross-checked against sibling OIE 4.7.0 Java models (`../OpenIntegration/src/engine`).
 - Recorded detailed findings and open design questions for Cursor and Gus in `docs/reviews/2026-12-05-phase1-audit.md`.
 - Filed peer-review backlog items `MC-013`–`MC-019` (`P0` redaction bypass, XStream API parsing, path traversal/security footguns; `P1` `mypy --strict` errors, topology/XML bugs, test coverage, governance/spec gaps).
 - **Verification:** `pytest` 15 passed; `ruff check src tests` clean; `mypy src tests` failed with 28 strict-mode errors in 5 files (currently masked by `|| true` in `Makefile`).
 
-### 2026-12-05T15:46:14Z — Composer (Cursor)
+### 2026-12-05T15:46:14Z · Composer (Cursor)
 
 - Migrated MCP integration to official SDK **mcp≥2.3** (`MCPServer`; FastMCP rename).
 - Added PROD/DEV tool-registration tests; Mirth client `respx` tests.
@@ -299,7 +305,7 @@ Format: UTC timestamp · actor · summary.
 - Marked backlog MC-001–MC-008 done; `docs/spec1.md` marked superseded by SPEC.md.
 - **Verification:** `pytest` 15 passed; `ruff check` clean.
 
-### 2026-12-05T15:44:13Z — Composer (Cursor)
+### 2026-12-05T15:44:13Z · Composer (Cursor)
 
 - Initialized MirthCraft repository scaffold (Apache-2.0, pyproject, venv, Docker).
 - Wrote English governance docs: SPEC, ARCHITECTURE, ROADMAP, BACKLOG, ADRs, AI orchestration, agent guides, lab notes.
@@ -307,6 +313,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T18:49:15Z  
+Updated: 2026-12-05T19:01:52Z  
 AI: Antigravity  
-Change: Logged MC-101–MC-102 and OPS-011 for v0.3.1 polish from live user trial.
+Change: Removed em dashes (ADR-0011, MC-104), added README trademarks (MC-103), and recorded Phase 7 launch plan.

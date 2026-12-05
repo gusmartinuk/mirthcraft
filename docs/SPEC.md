@@ -1,18 +1,18 @@
-# MirthCraft — Technical Specification
+# MirthCraft: Technical Specification
 
 Normative product and engineering specification.  
 Supersedes the historical Turkish draft in gitignored `scratch/spec1.md` for all implementation decisions.
 
 ## 1. Summary
 
-MirthCraft exposes Mirth Connect and Open Integration Engine (OIE) to AI coding agents through the Model Context Protocol (MCP). It is a controlled management, development, and diagnostics bridge — not a thin REST proxy.
+MirthCraft exposes Mirth Connect and Open Integration Engine (OIE) to AI coding agents through the Model Context Protocol (MCP). It is a controlled management, development, and diagnostics bridge; not a thin REST proxy.
 
 ### Core principles
 
-1. **Token economy + deterministic XML engine** — The LLM never hand-edits raw Mirth channel XML. MCP decompiles XML into workspace `.js` / `.json` files and recompiles by patching `.mirth_base.xml`.
-2. **Environment zero-trust** — Profile (`DEV` / `TEST` / `PROD`) is locked at process start. Forbidden tools are **not registered** (absent from `list_tools`), not merely rejected at runtime.
-3. **Privacy by design** — Message payloads pass a deterministic PHI/PII redactor before returning to the model.
-4. **Hybrid IDE + Git workflow** — Authoring and review happen in a local Git workspace; MCP handles sync, validation, test injection, and release prep.
+1. **Token economy + deterministic XML engine**: The LLM never hand-edits raw Mirth channel XML. MCP decompiles XML into workspace `.js` / `.json` files and recompiles by patching `.mirth_base.xml`.
+2. **Environment zero-trust**: Profile (`DEV` / `TEST` / `PROD`) is locked at process start. Forbidden tools are **not registered** (absent from `list_tools`), not merely rejected at runtime.
+3. **Privacy by design**: Message payloads pass a deterministic PHI/PII redactor before returning to the model.
+4. **Hybrid IDE + Git workflow**: Authoring and review happen in a local Git workspace; MCP handles sync, validation, test injection, and release prep.
 
 ## 2. Naming (locked)
 
@@ -45,8 +45,8 @@ Java is **not** used for the MCP server. Rhino JS syntax checks use **tree-sitte
 
 | Profile key | System | Binding |
 | --- | --- | --- |
-| `dev` (default) | Sibling OpenIntegration **oielab** (OIE 4.7.0) | `https://127.0.0.1:18443` — see [lab/OIELAB.md](lab/OIELAB.md) |
-| `mirth_oss` | Open-source Mirth Connect lab (`labs/mirthoss`, Connect 4.5.2) | `https://127.0.0.1:19443` — see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md) |
+| `dev` (default) | Sibling OpenIntegration **oielab** (OIE 4.7.0) | `https://127.0.0.1:18443`, see [lab/OIELAB.md](lab/OIELAB.md) |
+| `mirth_oss` | Open-source Mirth Connect lab (`labs/mirthoss`, Connect 4.5.2) | `https://127.0.0.1:19443`, see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md) |
 | `test` / `prod` | Operator-defined instances | `config/environments.yaml` |
 
 Labs are **external** (sibling path + env). No git submodule; no shared compose project required.
@@ -63,13 +63,13 @@ Redaction is mandatory and non-disableable on **all** profiles (`DEV` / `TEST` /
 
 ## 6. MCP surface (Phase map)
 
-### Phase 1 (MVP — complete)
+### Phase 1 (MVP: complete)
 
 Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel`, `export_backup`.
 
 Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profile`, `mirthcraft://workspace/manifest`.
 
-### Phase 2 (authoring — peer-review hardening)
+### Phase 2 (authoring: peer-review hardening)
 
 - All profiles: `diff_channel` (local scripts vs server or `.mirth_base.xml`).
 - DEV: `push_channel`, `push_code_template`, `push_global_scripts`, `deploy_channels`, `control_channel` (default `dry_run=true`).
@@ -89,12 +89,12 @@ Separate read-only `db-mcp` integration (out of process). See [`db-mcp.md`](db-m
 
 Ergonomics + dual-lab completeness (`MC-070`–`MC-085`): global scripts, scaffold clone, CLI audits, E4X lint hardening, PyPI packaging.
 
-### Phase 6 / v0.3.0 — Zero-friction onboarding ([ADR-0010](adr/0010-zero-friction-onboarding.md))
+### Phase 6 / v0.3.0: Zero-friction onboarding ([ADR-0010](adr/0010-zero-friction-onboarding.md))
 
 - User home `~/.mirthcraft/` (`MIRTHCRAFT_HOME`); config discovery `./config` → user home → bundled; strict explicit `MIRTHCRAFT_CONFIG` (`MC-090`).
 - CLI: `mirthcraft doctor`, `mirthcraft init`, `mirthcraft demo` (`MC-091`–`MC-093`).
 - YAML profile fields: `password_file`, `workspace`; defaults `workspace` / `audit_dir` (no plaintext `password` keys).
-- Primary desktop MCP launch: `uvx mirthcraft serve` (stdio). Docker reserved for HTTP/CI + optional `labs/mirthoss` sandbox — not desktop stdio (`MC-094`–`MC-095`).
+- Primary desktop MCP launch: `uvx mirthcraft serve` (stdio). Docker reserved for HTTP/CI + optional `labs/mirthoss` sandbox; not desktop stdio (`MC-094`–`MC-095`).
 
 ## 7. Workspace layout after `pull_channels`
 
@@ -141,7 +141,7 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 - Re-login on HTTP `401` (and CSRF/session-style `403` only). Do **not** re-login on RBAC `Missing permission` 403.
 - Channel statuses use XStream alias `dashboardStatus` (not `channelStatus`).
 - Code template libraries require `includeCodeTemplates=true`.
-- Configuration map arrives as XStream `map.entry` — normalize before masking.
+- Configuration map arrives as XStream `map.entry`; normalize before masking.
 - Server global scripts: `GET`/`PUT` `/api/server/globalScripts` (XStream `<map>` of Deploy/Undeploy/Preprocessor/Postprocessor).
 - Channel / code template import-export uses **raw XML** (XStream fidelity).
 - Support env-specific TLS (`verify_ssl`, `ca_bundle_path`). `PROD` forbids `verify_ssl=false`.

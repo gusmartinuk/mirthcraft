@@ -19,7 +19,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 | --- | --- | --- |
 | Unit tests | `pytest -v` | **15 passed** in `0.32s` (offline mocks + synthetic fixtures only) |
 | Linter | `ruff check src tests` | **Passed** (0 errors) |
-| Type check | `mypy src tests` (`strict = true` in `pyproject.toml`) | **FAILED — 28 errors in 5 files** (masked by `\|\| true` in `Makefile`) |
+| Type check | `mypy src tests` (`strict = true` in `pyproject.toml`) | **FAILED, 28 errors in 5 files** (masked by `\|\| true` in `Makefile`) |
 | CLI info | `mirthcraft info --json` | Runs, but lists unimplemented Phase 2/3 tools as allowed (`18` tools) |
 | Git repo | `git status -sb` | **Not initialized** (`fatal: not a git repository`) |
 | Live `oielab` smoke | `MC-009` | **Not implemented / not run yet** |
@@ -28,7 +28,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ## 2. Critical / P0 Findings (Fix Before Closing Phase 1)
 
-### F-01 (`MC-013`) — Critical PHI/PII Redaction Bypass on Real OIE/Mirth `Message` Payloads
+### F-01 (`MC-013`): Critical PHI/PII Redaction Bypass on Real OIE/Mirth `Message` Payloads
 
 - **Locations:**
   - `src/mirthcraft/tools/diagnostics.py:36-61` (`_redact_message`)
@@ -57,7 +57,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ---
 
-### F-02 (`MC-013`) — Additional Redactor, XML Parser, and Audit-Log Safety Gaps
+### F-02 (`MC-013`): Additional Redactor, XML Parser, and Audit-Log Safety Gaps
 
 - **Locations:**
   - `src/mirthcraft/core/redactor.py:60-79` (`redact_hl7`)
@@ -67,7 +67,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
   - `src/mirthcraft/server.py:68-75` and `src/mirthcraft/core/audit.py:19-43`
   - Also XML parsing in `src/mirthcraft/client/mirth_api.py:218`, `src/mirthcraft/core/xml_engine.py:53`, `src/mirthcraft/core/topology.py:40,62,108`
 - **Defects found:**
-  1. `redact_hl7` only replaces configured segments (`PID`, `NK1`, `GT1`, `IN1`) and never runs `self.redact_text()` over other segments (`OBX`, `NTE`, `PV1`, `AL1`, `Z*`) — emails or SSNs in free-text `OBX`/`NTE` leak. Also hardcodes `|` as the field separator instead of reading `MSH[3]` (`MSH-1`).
+  1. `redact_hl7` only replaces configured segments (`PID`, `NK1`, `GT1`, `IN1`) and never runs `self.redact_text()` over other segments (`OBX`, `NTE`, `PV1`, `AL1`, `Z*`): emails or SSNs in free-text `OBX`/`NTE` leak. Also hardcodes `|` as the field separator instead of reading `MSH[3]` (`MSH-1`).
   2. `redact_message_content` only checks `stripped.startswith("MSH|")`. Messages framed with MLLP `\x0b` (`VT`) or HL7 batch headers (`FHS|`, `BHS|`) miss HL7 redaction.
   3. `_redact_xml_element` never redacts `elem.tail`. Additionally, if a sensitive tag contains nested child elements (e.g. `<patientName><first>John</first><last>Doe</last></patientName>`), `elem.text` is only whitespace/empty, so child elements leak unredacted. Clear/replace subtree text recursively when a parent tag is sensitive.
   4. `etree.fromstring` is called with the default `lxml` parser across `redactor.py`, `mirth_api.py`, `xml_engine.py`, and `topology.py`. Configure a shared hardened parser (`etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)`) to block XXE/SSRF and XML bombs.
@@ -76,7 +76,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ---
 
-### F-03 (`MC-014`) — Real OIE / Mirth REST API & XStream Payload Mismatches
+### F-03 (`MC-014`): Real OIE / Mirth REST API & XStream Payload Mismatches
 
 - **Locations:**
   - `src/mirthcraft/client/mirth_api.py` (`login`, `request`, `get_server_about`, `get_server_status`, `get_channel_statuses`, `get_channel_statistics`, `get_message`, `list_code_templates`, `get_configuration_map`, `_as_json`)
@@ -89,7 +89,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
   2. **`get_config_map_keys` (`discovery.py:75-83`) & `mask_config_map` (`redactor.py:124-140`) fail on real XStream map format:** `GET /api/server/configurationMap` (`ConfigurationServletInterface.java:297`) returns `Map<String, ConfigurationProperty>`. XStream serializes Java maps as `{"map": {"entry": [{"string": "MY_KEY", "com.mirth.connect.util.ConfigurationProperty": {"value": "...", "comment": "..."}}]}}` (or a single `dict` when 1 entry, or empty when 0 entries). Current code passes `raw["map"]` directly, so `mask_config_map` sees `"entry"` as the sole key! Also mask/redact `comment` if the key is sensitive or `comment` contains secrets/regex matches.
   3. **`list_code_templates` (`mirth_api.py:195-200`) & `get_channel_topology` (`discovery.py:66-71`) extract zero template names:** `GET /api/codeTemplateLibraries` (`CodeTemplateServletInterface.java:65-67`) defaults `includeCodeTemplates` to `false`, so no templates are returned unless `params={"includeCodeTemplates": "true"}` is sent. Even when included, XStream serializes `List<CodeTemplate> codeTemplates` (`CodeTemplateLibrary.java:45`) as `{"codeTemplate": [...]}` (or single dict), so `for tmpl in library.get("codeTemplates"):` iterates over the `"codeTemplate"` string key and skips all templates! Also `library.get("codeTemplates") or library.get("codeTemplate")` fails when `"codeTemplates"` is an empty dict `{}` or `None` vs non-empty dict.
   4. **`get_server_about` & `get_server_status` (`mirth_api.py:130-136`):**
-     - `GET /api/server/about` returns `Map<String, Object>` (XStream `<map><entry>` structure — needs map normalization).
+     - `GET /api/server/about` returns `Map<String, Object>` (XStream `<map><entry>` structure, needs map normalization).
      - `GET /api/server/status` returns `int` (`ConfigurationServletInterface.java:96`), which serializes as `{"int": 0}` or `<int>0</int>` -> `"0"` string in `_element_to_plain`, violating the `dict[str, Any]` return contract. Wrap non-dict scalar responses (e.g., `{"status_code": ...}`) and map numeric OIE status codes (`0` = running).
   5. **`get_channel_statistics` (`mirth_api.py:158-164`):** `ChannelStatistics` (`@XStreamAlias("channelStatistics")`) arrives wrapped as `{"channelStatistics": {...}}`; unwrap consistently.
   6. **`get_message` (`mirth_api.py:186-193`):** Passes `params={"includeContent": "true"}`, which is not a parameter of `GET /api/channels/{channelId}/messages/{messageId}` (`MessageServletInterface.java:122-125`). Remove the bogus query parameter.
@@ -101,7 +101,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ---
 
-### F-04 (`MC-015`) — Path Traversal & Crash Bug in `export_backup`
+### F-04 (`MC-015`): Path Traversal & Crash Bug in `export_backup`
 
 - **Location:** `src/mirthcraft/tools/workspace.py:69-72`
 - **Code:**
@@ -118,7 +118,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ---
 
-### F-05 (`MC-015`) — Security & Configuration Footguns
+### F-05 (`MC-015`): Security & Configuration Footguns
 
 - **Locations:**
   - `src/mirthcraft/config.py:67-68, 91-92, 130-152`
@@ -129,7 +129,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
   - `docs/lab/OIELAB.md:37`
 - **Issues found:**
   1. **`MIRTHCRAFT_ENV` is dead and dangerously misleading:** `Settings.env` is populated from `.env.example`, `Dockerfile`, and `docker-compose.yml`, yet `resolve_active_profile()` only reads `settings.target` (default `"dev"`). An operator running `MIRTHCRAFT_ENV=prod mirthcraft serve` silently starts in **`DEV` policy** with all write tools enabled! Either remove `MIRTHCRAFT_ENV` completely or make `Settings.env` resolve/validate against `target` and **fail closed** if they conflict.
-  2. **Credential cross-contamination into `PROD` (`config.py:68`):** `EnvironmentProfile.resolve_password()` does `os.environ.get(self.password_env) or os.environ.get("MIRTHCRAFT_PASSWORD")`. Since `Settings` loads `.env` (`MIRTHCRAFT_PASSWORD=...` for DEV) or operators export `MIRTHCRAFT_PASSWORD`, `target=prod` (`password_env: MIRTHCRAFT_PROD_PASSWORD`) silently falls back to the DEV password instead of failing fast — and `server.py:42` also passes `settings.password` regardless of target. Only fall back to `MIRTHCRAFT_PASSWORD` when `self.password_env == "MIRTHCRAFT_PASSWORD"` (or explicitly disallow fallback on `PROD`).
+  2. **Credential cross-contamination into `PROD` (`config.py:68`):** `EnvironmentProfile.resolve_password()` does `os.environ.get(self.password_env) or os.environ.get("MIRTHCRAFT_PASSWORD")`. Since `Settings` loads `.env` (`MIRTHCRAFT_PASSWORD=...` for DEV) or operators export `MIRTHCRAFT_PASSWORD`, `target=prod` (`password_env: MIRTHCRAFT_PROD_PASSWORD`) silently falls back to the DEV password instead of failing fast, and `server.py:42` also passes `settings.password` regardless of target. Only fall back to `MIRTHCRAFT_PASSWORD` when `self.password_env == "MIRTHCRAFT_PASSWORD"` (or explicitly disallow fallback on `PROD`).
   3. **TLS verification bypass on `PROD` (`docker-compose.yml:16`, `config.py:147-148`):** `docker-compose.yml` sets `MIRTHCRAFT_VERIFY_SSL: ${MIRTHCRAFT_VERIFY_SSL:-false}`, overriding `prod`'s `verify_ssl: true`. Worse, `resolve_active_profile()` allows disabling TLS verification even when `profile.policy == PolicyProfile.PROD`. Enforce `verify_ssl=True` (fail startup if overridden to `false`) on `PolicyProfile.PROD`, and remove `MIRTHCRAFT_VERIFY_SSL:-false` from `docker-compose.yml` (let `environments.yaml` decide unless explicitly set).
   4. **IDE launch crashes when CWD != repo root (`server.py:38, 93`):** `Path("config/redaction_rules.yaml")` and `Path("config/coding_standards.yaml")` are CWD-relative. Launching via Cursor `mcp.json` (`docs/agents/CURSOR.md:31-44`, where IDE CWD is `/` or another project) throws `FileNotFoundError` immediately on server boot! Resolve `redaction_rules.yaml` and `coding_standards.yaml` relative to `settings.config.resolve().parent` (with optional settings overrides and packaged fallback).
   5. **Broken `.env` password snippet in `docs/lab/OIELAB.md:37`:** Docs suggest putting `MIRTHCRAFT_PASSWORD="$(cat ../OpenIntegration/secrets/admin_password)"` in `.env`. `pydantic-settings` reads `.env` literally (no shell command substitution), sending `$(cat ...)` as the password! Add `password_file` / `MIRTHCRAFT_PASSWORD_FILE` support (`MC-050`) and update `OIELAB.md`.
@@ -139,34 +139,34 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ## 3. High / P1 Code & Structural Findings
 
-### F-06 (`MC-016`) — `xml_engine.py` Bugs & Phase 2 Patch-Compile Gaps
+### F-06 (`MC-016`): `xml_engine.py` Bugs & Phase 2 Patch-Compile Gaps
 
 - **Locations:** `src/mirthcraft/core/xml_engine.py`, `tests/fixtures/sample_channel.xml`
 - **Defects found:**
   1. **Lossy script flattening (`_extract_scripts`, lines 192-200):** Concatenates every `<script>`/`<code>` inside `<filter>`, `<transformer>`, and `<responseTransformer>` with `"\n\n".join(scripts)`. Real Mirth channels have multiple ordered steps (`JavaScriptStep`, `MapperStep`, `MessageBuilderStep`, `RuleBuilderRule`, `ExternalScriptRule`, disabled `<enabled>false</enabled>` steps), plus `<properties><script>` (JavaScript Reader/Writer) and `<batchProperties><batchScript>`. Flattening erases step boundaries and makes deterministic Phase 2 patch-compile (`MC-020`) impossible. Decide and document a lossless disk representation (e.g., per-step files or deterministic `@mirthcraft-step` markers) before implementing `MC-020`.
   2. **Slug collision & stale files (`decompile_channel`, lines 69-70, 99-108):** Two channels whose names normalize to the same slug (e.g., `"ADT Inbound"` and `"ADT: Inbound"`) overwrite each other silently in `workspace/channels/<slug>/`. Re-pulling a channel after removing or reordering a destination also leaves orphaned `scripts/destinations/0N_*` folders on disk.
   3. **Descendant match precedes direct child (`lines 83-88`):** `root.find(f".//{tag}")` runs **before** `_find_child(root, tag)`. Reverse the order so direct `<channel>` children always win.
-  4. **Encoding / line-ending normalization (`lines 78, 143-147`):** `.write_text(xml_text, encoding="utf-8")` / `.read_text(...)` silently rewrites `\r\n` line endings. Use `write_bytes` / `read_bytes` on the raw server XML bytes for `.mirth_base.xml`. Also rename or clarify `roundtrip_identical()` — currently it only verifies `.mirth_base.xml` equals input, NOT a true `decompile -> compile` round-trip.
+  4. **Encoding / line-ending normalization (`lines 78, 143-147`):** `.write_text(xml_text, encoding="utf-8")` / `.read_text(...)` silently rewrites `\r\n` line endings. Use `write_bytes` / `read_bytes` on the raw server XML bytes for `.mirth_base.xml`. Also rename or clarify `roundtrip_identical()`: currently it only verifies `.mirth_base.xml` equals input, NOT a true `decompile -> compile` round-trip.
   5. **Incomplete `connector.json` (`lines 160-187`):** Only saves tag *names* (`property_tags`), omits property *values* (host, port, URL, queue settings), and is not generated at all for `sourceConnector`.
   6. **Unrealistic `sample_channel.xml` fixture:** `tests/fixtures/sample_channel.xml` uses non-existent tags/classes: `<transporterName>` (lines 18, 47), `com.mirth.connect.model.filters.JavaScriptFilter` (line 24), `com.mirth.connect.model.transformers.JavaScriptStep` (line 32), and `class="com.mirth.connect.model.ChannelProperties"` (line 71). Real OIE 4.7.0 (`../OpenIntegration/samples/channels/oielab-hl7-adt-mllp.xml` and `JavaScriptRule.java` / `JavaScriptStep.java`) uses `com.mirth.connect.plugins.javascriptrule.JavaScriptRule` and `com.mirth.connect.plugins.javascriptstep.JavaScriptStep`, and has no `<transporterName>`. Complete `MC-010` using an anonymized export from `oielab`.
 
 ---
 
-### F-07 (`MC-016`) — `topology.py` & `discovery.py` Bugs
+### F-07 (`MC-016`): `topology.py` & `discovery.py` Bugs
 
 - **Locations:** `src/mirthcraft/core/topology.py`, `src/mirthcraft/tools/discovery.py`
 - **Defects found:**
   1. **Cross-destination corruption in Channel Writer detection (`topology.py:73-97`):** `transport` is a direct child of `<connector>`. Therefore `props = transport.getparent()` is actually `<connector>` (not `<properties>`), and `container = props.getparent()` is `<destinationConnectors>` (all destinations!). Iterating `search_root.iter()` over `container` scans **all** sibling destinations, attributing every other destination's `channelId`/`channelName` to the Channel Writer! It also fails to filter out Mirth's sentinel `"none"` (`VmDispatcherProperties.java:34`). Fix: walk ONLY the current `<connector>`'s `<properties>` child (`_find_child(connector, "properties")`) and ignore `"none"` / empty IDs.
   2. **False positives & misses in `CONFIG_MAP_RE` (`topology.py:13-16`):** `\$\{([^}]+)\}` matches Velocity/Mirth runtime tokens (`${message.rawData}`, `${UUID}`, `${SYSDATE}`) and JS template literals, while missing `$cfg('key')` and config variables inside `<properties>` XML tags (like `<host>${cfg_host}</host>` or `<port>`).
   3. **Broken code template matching (`topology.py:17, 56-59`):** `CODE_TEMPLATE_RE` is dead code; `if tmpl in script:` matches substrings arbitrarily (e.g., template `"log"` matches `logger.info(...)`) and breaks when template display names differ from JS function names.
-  4. **Missing spec features in `topology.py`:** `spec1.md §5.4` calls for `globalMap` keys, dynamic `router.routeMessage(...)` references, and external endpoints (HTTP URLs, MLLP host:port, JDBC URLs, File/SFTP paths) — none are extracted yet.
+  4. **Missing spec features in `topology.py`:** `spec1.md §5.4` calls for `globalMap` keys, dynamic `router.routeMessage(...)` references, and external endpoints (HTTP URLs, MLLP host:port, JDBC URLs, File/SFTP paths), none are extracted yet.
   5. **Crash & RBAC fragility in `discovery.py:35, 66`:**
      - `item.get("channel", {}).get("id")` raises `AttributeError` if `"channel": None` is present in JSON.
      - `get_channel_topology` fails completely if `list_code_templates()` returns `403` under a restricted RBAC user instead of degrading gracefully.
 
 ---
 
-### F-08 (`MC-017`) — 28 `mypy --strict` Errors Hidden by `Makefile`
+### F-08 (`MC-017`): 28 `mypy --strict` Errors Hidden by `Makefile`
 
 - **Locations:** `Makefile:13`, `pyproject.toml:74-78`, and 5 source files
 - **Observed errors (`mypy src tests`):**
@@ -179,7 +179,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ---
 
-### F-09 (`MC-018`) — Test Suite Coverage Gaps & Workspace Side Effects
+### F-09 (`MC-018`): Test Suite Coverage Gaps & Workspace Side Effects
 
 - **Locations:** `tests/`
 - **Gaps found:**
@@ -195,7 +195,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 
 ---
 
-### F-10 (`MC-015`) — Docker Packaging Gaps
+### F-10 (`MC-015`): Docker Packaging Gaps
 
 - **Locations:** `docker/Dockerfile`, `docker-compose.yml`, root directory
 - **Issues found:**
@@ -219,7 +219,7 @@ While `MC-001`–`MC-008` gave MirthCraft a clean initial scaffold and modular l
 6. **Normative Details Lost Between `spec1.md` and `SPEC.md`:**
    - `SPEC.md` is concise, but omitted several load-bearing Phase 1/2/3 contracts from `spec1.md`:
      - Strict Pydantic v2 tool input/output & structured error schemas (`spec1.md §9.4`).
-     - Workspace layout for Code Templates pulled by `pull_channels` (`spec1.md §6.1`) — needed before Phase 2 `push_code_template`.
+     - Workspace layout for Code Templates pulled by `pull_channels` (`spec1.md §6.1`): needed before Phase 2 `push_code_template`.
      - Exact schema for `connector.json` and multi-step Filter/Transformer scripts (`SPEC.md §7`).
      - `search_error_messages` filter parameters (date range, connector filter) (`spec1.md §6.1`).
      - `export_backup` scope: channels + code templates + global scripts (`spec1.md §6.1`); currently only channels are backed up.
@@ -244,7 +244,7 @@ Please resolve these design/process questions before Cursor starts Phase 2 (`MC-
 4. **Phase 3 `prepare_prod_release` Isolation (`DEV` vs `PROD`):** Because zero-trust locks each MCP server process to one profile, how should `prepare_prod_release` inspect `PROD`?
    - *Option A:* An offline diff comparing local `DEV` workspace against a `PROD` pull/backup directory exported by a separate `PROD`-locked server instance *(strongest zero-trust boundary)*.
    - *Option B:* An optional read-only secondary `PROD` connection configuration inside `prepare_prod_release`.
-5. **Redaction Behavior in `DEV`:** Keep `Redactor` strictly non-disableable across **all** environments (`DEV`, `TEST`, `PROD` — current implementation, safest), or allow an explicit opt-in disable flag in `DEV` as mentioned in `spec1.md §5.1`?
+5. **Redaction Behavior in `DEV`:** Keep `Redactor` strictly non-disableable across **all** environments (`DEV`, `TEST`, `PROD`: current implementation, safest), or allow an explicit opt-in disable flag in `DEV` as mentioned in `spec1.md §5.1`?
 6. **Public Repo Hygiene:**
    - Should `docs/spec1.md` (Turkish draft) be moved to gitignored `scratch/` or deleted prior to publishing?
    - Is `https://github.com/gusmartin/mirthcraft` (in `pyproject.toml`) the final public repository URL?

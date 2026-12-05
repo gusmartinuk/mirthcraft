@@ -221,9 +221,9 @@ async def export_backup(
     """Export timestamped channel XMLs (+ code templates / global scripts when enabled).
 
     Layout under ``backup-<stamp>/``:
-    - ``channels/*.xml`` — flat channel XML (legacy backup shape)
-    - ``code_templates/<slug>/`` — pull-shaped libraries (``.mirth_base.xml`` + ``*.js``)
-    - ``global_scripts/`` — pull-shaped server scripts (``.mirth_base.xml`` + ``*.js``)
+    - ``channels/*.xml``: flat channel XML (legacy backup shape)
+    - ``code_templates/<slug>/``: pull-shaped libraries (``.mirth_base.xml`` + ``*.js``)
+    - ``global_scripts/``: pull-shaped server scripts (``.mirth_base.xml`` + ``*.js``)
     - ``backup.meta.json``
     """
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")

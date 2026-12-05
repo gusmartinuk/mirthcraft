@@ -16,7 +16,7 @@ Use this before the first public push of `mirthcraft` (or before flipping a priv
 - [ ] No password files under the tree (`secrets/`, `*.pem`, admin passwords)
 - [ ] Fixtures are synthetic only (`tests/fixtures/`); no real patient HL7
 - [ ] Audit / workspace runtime dirs empty or gitignored (`audit/`, `workspace/`)
-- [ ] Docs use placeholder hosts (`mirth.example.invalid`, `127.0.0.1`) — no customer URLs
+- [ ] Docs use placeholder hosts (`mirth.example.invalid`, `127.0.0.1`); no customer URLs
 
 ## 3. Hygiene scan (run locally)
 
@@ -60,7 +60,7 @@ pytest
 
 - [ ] Remote URL is the intended org/user (`gusmartinuk/mirthcraft`)
 - [ ] Default branch `main`
-- [ ] Topics / description set (MCP, Mirth, HL7, healthcare) — optional
+- [ ] Topics / description set (MCP, Mirth, HL7, healthcare) (optional)
 - [ ] Gus explicitly authorizes the first public `git push`
 
 ## 8. After publish

@@ -5,7 +5,7 @@ Profile key: `mirth_oss` in `config/environments.yaml` (`enabled: true`; loopbac
 
 ## Intent
 
-Second DEV/TEST target using **standard open-source Mirth Connect** — separate from sibling oielab — so MirthCraft can smoke and (later) dual-lab test against both engines.
+Second DEV/TEST target using **standard open-source Mirth Connect**, separate from sibling oielab, so MirthCraft can smoke and (later) dual-lab test against both engines.
 
 ## Pin (ADR-0009)
 
@@ -32,7 +32,7 @@ docker compose down
 Default first-boot admin password is `admin` (`MIRTH_ADMIN_PASSWORD`). Change it in Administrator, then store the new value in a **gitignored** password file:
 
 ```bash
-# Example — do not commit this file
+# Example: do not commit this file
 printf '%s' 'your-new-password' > /absolute/path/to/mirth_oss_admin_password
 ```
 
@@ -49,7 +49,7 @@ mirthcraft info
 python scripts/smoke_mirth_oss.py
 ```
 
-Default first-boot password is `admin` — change it after first login.
+Default first-boot password is `admin`; change it after first login.
 
 TLS is self-signed; profile uses `verify_ssl: false` for the lab only.
 

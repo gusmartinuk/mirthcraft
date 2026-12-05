@@ -139,7 +139,7 @@ async def control_channel(
 async def _statuses_for(client: MirthClient, channel_ids: list[str]) -> list[dict[str, Any]]:
     try:
         statuses = await client.get_channel_statuses()
-    except Exception:  # noqa: BLE001 — status refresh is best-effort after control
+    except Exception:  # noqa: BLE001 - status refresh is best-effort after control
         return []
     wanted = set(channel_ids)
     out: list[dict[str, Any]] = []

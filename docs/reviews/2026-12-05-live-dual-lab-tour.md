@@ -15,7 +15,7 @@
 | `export_backup` | channels-only tree | channels-only tree |
 | `prepare_prod_release` vs backup | identical + skip templates note | identical + skip templates note |
 | MLLP E2E | was broken (see below); fixed in-session | `make e2e-mirthoss-mllp` ACK AA |
-| `make e2e-mirthoss` | — | pull/validate/diff-base OK |
+| `make e2e-mirthoss` | n/a | pull/validate/diff-base OK |
 
 Channels seen:
 
@@ -24,13 +24,13 @@ Channels seen:
 
 ## Friction → v0.2.0 backlog
 
-1. **CLI surface gap** — `mirthcraft` only exposes `serve|info|compile|push|diff|validate|prepare-prod-release|map-channel-ids`. Agents cannot `pull` / `backup` / `list` / `topology` / `deploy` without MCP or ad-hoc scripts.
-2. **E2E path regression** — `make e2e-phase2 --strict` failed: `scenarios.yaml` used `../../../../../tests/fixtures/….hl7`, which escapes the workspace and no longer resolves after MC-062 path hardening. (Fixed same day: copy fixture beside scenarios + allow fixtures allowlist resolution.)
-3. **`export_backup` incompleteness** — still channels-only; SPEC §9 already requires code templates (+ global scripts) for Phase 2+.
-4. **Password error wording** — missing password said `MIRTHCRAFT_PASSWORD_FILE` even for `mirth_oss` (scoped env is `MIRTHCRAFT_MIRTH_PASSWORD_FILE`). (Fixed same day.)
-5. **PyPI / MCP onboarding** — `pip install mirthcraft` + `info` works from `/tmp`, but Cursor snippets still assume an editable clone; no first-class “PyPI binary + PASSWORD_FILE” path in the agent guide.
-6. **Empty code-template libraries** — both labs returned `libraries=[]`; pull/push template UX untested live (needs seeded library fixture).
-7. **Empty-workspace validate** — `mirthcraft validate` on a CWD without pulled channels reports `ok=True files=0` (easy false confidence for agents).
+1. **CLI surface gap**: `mirthcraft` only exposes `serve|info|compile|push|diff|validate|prepare-prod-release|map-channel-ids`. Agents cannot `pull` / `backup` / `list` / `topology` / `deploy` without MCP or ad-hoc scripts.
+2. **E2E path regression**: `make e2e-phase2 --strict` failed: `scenarios.yaml` used `../../../../../tests/fixtures/….hl7`, which escapes the workspace and no longer resolves after MC-062 path hardening. (Fixed same day: copy fixture beside scenarios + allow fixtures allowlist resolution.)
+3. **`export_backup` incompleteness**: still channels-only; SPEC §9 already requires code templates (+ global scripts) for Phase 2+.
+4. **Password error wording**: missing password said `MIRTHCRAFT_PASSWORD_FILE` even for `mirth_oss` (scoped env is `MIRTHCRAFT_MIRTH_PASSWORD_FILE`). (Fixed same day.)
+5. **PyPI / MCP onboarding**: `pip install mirthcraft` + `info` works from `/tmp`, but Cursor snippets still assume an editable clone; no first-class “PyPI binary + PASSWORD_FILE” path in the agent guide.
+6. **Empty code-template libraries**: both labs returned `libraries=[]`; pull/push template UX untested live (needs seeded library fixture).
+7. **Empty-workspace validate**: `mirthcraft validate` on a CWD without pulled channels reports `ok=True files=0` (easy false confidence for agents).
 
 ## Non-goals observed
 

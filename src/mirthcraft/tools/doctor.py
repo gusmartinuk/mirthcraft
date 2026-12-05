@@ -97,7 +97,7 @@ def _resolved_password_file(
         path = Path(file_env).expanduser()
         if path.is_file():
             return path
-        # Env points at missing file — fall through to other sources.
+        # Env points at missing file; fall through to other sources.
     env_pw = os.environ.get(profile.password_env)
     if env_pw:
         return None  # resolved from env var, not a file
@@ -164,7 +164,7 @@ async def _live_probe(
                 "about_keys": sorted(about.keys())[:12],
             },
         )
-    except Exception as exc:  # noqa: BLE001 — classify below
+    except Exception as exc:  # noqa: BLE001 - classify below
         if _is_tls_cert_error(exc) or isinstance(exc, ssl.SSLCertVerificationError):
             return DoctorCheck(
                 name="connectivity",
@@ -212,7 +212,7 @@ def run_doctor(
     report = DoctorReport(ok=True, offline=offline)
     base = settings or Settings()
 
-    # Check 1 — config source
+    # Check 1: config source
     try:
         config_path, source = discover_environments_path(base)
         settings, profile, defaults = resolve_active_profile(base)
@@ -249,7 +249,7 @@ def run_doctor(
         )
         return report
 
-    # Check 2 — workspace & audit (no mkdir)
+    # Check 2: workspace & audit (no mkdir)
     ws = settings.workspace
     ad = settings.audit_dir
     cwd_relative_default = (
@@ -295,7 +295,7 @@ def run_doctor(
             )
         )
 
-    # Check 3 — credentials (presence + permissions of the file that actually resolved)
+    # Check 3: credentials (presence + permissions of the file that actually resolved)
     password = resolve_runtime_password(settings, profile)
     cred_details: dict[str, Any] = {
         "password_env": profile.password_env,
@@ -347,7 +347,7 @@ def run_doctor(
                 )
             )
 
-    # Check 4 — live connectivity
+    # Check 4: live connectivity
     if offline:
         report.add(
             DoctorCheck(
@@ -366,7 +366,7 @@ def run_doctor(
 
 def format_doctor_text(report: DoctorReport) -> str:
     lines = [
-        f"mirthcraft doctor — {'OK' if report.ok else 'FAILED'}"
+        f"mirthcraft doctor: {'OK' if report.ok else 'FAILED'}"
         + (f" (target={report.target})" if report.target else "")
         + (" [offline]" if report.offline else ""),
         "",

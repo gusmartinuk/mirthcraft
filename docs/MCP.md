@@ -2,7 +2,7 @@
 
 Day-to-day IDE wiring uses **`uvx mirthcraft serve`** after `mirthcraft init` ([QUICKSTART.md](QUICKSTART.md), [ADR-0010](adr/0010-zero-friction-onboarding.md)). Clone + editable install is only needed when hacking MirthCraft itself.
 
-## Recommended — `uvx` (zero secrets in JSON)
+## Recommended: `uvx` (zero secrets in JSON)
 
 ```bash
 # once
@@ -37,7 +37,7 @@ Cursor one-click (still run `init` first):
 
 `~/.mirthcraft/environments.yaml` + `secrets/<profile>.pass` supply URL and credentials. IDE CWD no longer matters for workspace paths after `init`.
 
-## Fallback — PyPI venv / pipx
+## Fallback: PyPI venv / pipx
 
 ```bash
 python3 -m venv ~/.venvs/mirthcraft
@@ -78,7 +78,7 @@ Prefer `MIRTHCRAFT_*_PASSWORD_FILE` over inline passwords when not using `~/.mir
 
 Use **two MCP entries** (separate `MIRTHCRAFT_HOME` workspaces or `--target`). Combined recipe: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
 
-Single-process multi-profile `serve` is intentionally unsupported — two MCP entries keep policy and credentials isolated.
+Single-process multi-profile `serve` is intentionally unsupported; two MCP entries keep policy and credentials isolated.
 
 ## Antigravity / OpenHands
 

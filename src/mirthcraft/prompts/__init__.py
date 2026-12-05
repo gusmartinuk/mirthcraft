@@ -50,7 +50,7 @@ def register_prompts(mcp: MCPServer[Any]) -> None:
             f"{channel_hint}"
             "Workflow:\n"
             "1. `get_channel_stats` for recent error/filtered counts.\n"
-            "2. `search_error_messages` (results are redacted — do not ask to disable redaction).\n"
+            "2. `search_error_messages` (results are redacted; do not ask to disable redaction).\n"
             "3. Pick a message id and call `get_message_trace` for connector-level detail.\n"
             "4. Optionally `get_channel_topology` to understand source/destination endpoints.\n"
             "5. Propose a root cause and a workspace fix plan (scripts / connector.json), "

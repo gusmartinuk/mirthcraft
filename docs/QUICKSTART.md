@@ -5,7 +5,7 @@ Two paths: **offline demo in ~30 seconds**, or **live Mirth/OIE setup in ~2 minu
 Requires [uv](https://docs.astral.sh/uv/) (`uvx`) **or** Python 3.12+ with `pipx` / `pip`.
 
 ```bash
-# Install uv (once) — Linux / macOS
+# Install uv (once): Linux / macOS
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
@@ -24,7 +24,7 @@ pipx install mirthcraft
 
 ---
 
-## 30 seconds — no Mirth server
+## 30 seconds: no Mirth server
 
 ```bash
 uvx mirthcraft demo
@@ -35,7 +35,7 @@ This unpacks a synthetic channel + HL7 fixture, then runs decompile → validate
 
 ---
 
-## 2 minutes — connect your Mirth / OIE server
+## 2 minutes: connect your Mirth / OIE server
 
 ```bash
 uvx mirthcraft init
@@ -85,7 +85,7 @@ Or one-click Cursor install (still run `mirthcraft init` first):
 
 `init --write-cursor` can merge the same entry into `~/.cursor/mcp.json` (creates a timestamped `.bak`).
 
-**Windows / macOS / Linux:** same `uvx` command. Prefer `--password-file` or the interactive prompt — never put passwords in `mcp.json`.
+**Windows / macOS / Linux:** same `uvx` command. Prefer `--password-file` or the interactive prompt; never put passwords in `mcp.json`.
 
 Fallbacks if `uvx` is unavailable:
 
@@ -100,7 +100,7 @@ or `python -m mirthcraft serve` with an absolute interpreter path.
 
 ---
 
-## Optional — local Mirth sandbox (no existing server)
+## Optional: local Mirth sandbox (no existing server)
 
 Docker is **not** required for MirthCraft itself. If you need a throwaway Mirth Connect:
 
@@ -110,7 +110,7 @@ uvx mirthcraft init --non-interactive --preset mirth_oss \
   --password-file labs/mirthoss/secrets/admin_password
 ```
 
-See [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md). For HTTP team servers / CI, see Docker Compose `http` profile — not the primary desktop MCP path ([ADR-0010](adr/0010-zero-friction-onboarding.md)).
+See [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md). For HTTP team servers / CI, see Docker Compose `http` profile; not the primary desktop MCP path ([ADR-0010](adr/0010-zero-friction-onboarding.md)).
 
 ---
 

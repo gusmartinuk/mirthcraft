@@ -10,7 +10,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_YAML = REPO_ROOT / "config" / "environments.yaml"
 
 
-class TestSettings(Settings):  # noqa: N801 — not a pytest test class
+class TestSettings(Settings):  # noqa: N801 - not a pytest test class
     """Settings that never auto-load the repo `.env` file."""
 
     __test__ = False

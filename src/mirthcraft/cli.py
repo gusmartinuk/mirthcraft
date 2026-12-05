@@ -492,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
                 write_cursor=args.write_cursor,
                 cursor_config=Path(args.cursor_config) if args.cursor_config else None,
             )
-        except Exception as exc:  # noqa: BLE001 — surface wizard errors cleanly
+        except Exception as exc:  # noqa: BLE001 - surface wizard errors cleanly
             print(f"init failed: {exc}", file=sys.stderr)
             return 1
         if args.json:
@@ -980,7 +980,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
             if int(report.get("files_scanned") or 0) == 0 and not args.json:
                 print(
-                    "hint: empty workspace — run `mirthcraft pull` then validate again",
+                    "hint: empty workspace; run `mirthcraft pull` then validate again",
                     file=sys.stderr,
                 )
         return 0 if report.get("ok") else 1

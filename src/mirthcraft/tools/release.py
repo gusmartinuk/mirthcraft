@@ -201,7 +201,7 @@ def prepare_prod_release(
     """
     Compare active workspace (DEV authoring tree) to an offline PROD pull/backup.
 
-    Never opens a MirthClient — PROD artifacts must already be on disk.
+    Never opens a MirthClient; PROD artifacts must already be on disk.
     """
     workspace = workspace.expanduser().resolve()
     try:

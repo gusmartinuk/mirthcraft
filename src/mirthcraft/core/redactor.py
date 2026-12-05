@@ -345,7 +345,7 @@ def _split_xstream_entry(entry: dict[str, Any]) -> tuple[str | None, Any]:
     # Common shapes:
     # {"string": ["KEY", "value"]}
     # {"string": "KEY", "com.mirth.connect.util.ConfigurationProperty": {...}}
-    # {"string": "KEY", "string": ...} invalid duplicate — handled via list values
+    # {"string": "KEY", "string": ...} invalid duplicate, handled via list values
     keys = [k for k in entry if k == "string" or k.endswith("string")]
     prop_keys = [k for k in entry if "ConfigurationProperty" in k or k in {"value", "comment"}]
     if "string" in entry:

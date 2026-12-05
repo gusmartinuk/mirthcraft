@@ -7,12 +7,13 @@ alwaysApply: true
 
 - Source of truth: `docs/SPEC.md`, `AGENTS.md`, `docs/BACKLOG.md`.
 - Committed artifacts are English. Stamp doc updates with UTC ISO-8601 + AI name.
+- Writing style: no em dash characters (U+2014) in committed files or user-facing output (`docs/adr/0011-no-em-dash-writing-style.md`); use colon, comma, semicolon, or parentheses instead.
 - After finishing a backlog item: update BACKLOG + CHANGELOG, run `pytest`.
 - Policy: forbidden tools must be unregistered for the active profile, not only raise at call time.
 - Redaction: any tool returning message content must use `Redactor`.
 - XML: preserve `.mirth_base.xml`; patch-based compile only; no invented XStream graphs.
 - Secrets/PHI: never commit; fixtures stay synthetic.
 - Autonomy: implement without per-step human approval; ask only for public push, destructive sibling-lab resets, or committing credentials.
-- Sibling lab: `../OpenIntegration` (oielab) via env URL — do not vendor or submodule it.
+- Sibling lab: `../OpenIntegration` (oielab) via env URL; do not vendor or submodule it.
 - Stack: Python 3.12+, mcp≥2.3 MCPServer, httpx, lxml, Pydantic v2, pytest.
 - Phase 2 (`MC-020+`) blocked until Phase 1 gate in ADR-0007 is closed.

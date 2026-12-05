@@ -26,14 +26,17 @@ All committed project records are **English**. Local operator commands may be Tu
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and documentation standards |
 | [templates/](templates/) | Issue / session note templates |
 | [reviews/](reviews/) | Peer AI audit reports and handoff feedback |
+| [outreach/](outreach/) | Public launch plan and outreach outlines (YouTube, site, LinkedIn) |
 | `scratch/spec1.md` (gitignored) | Historical Turkish draft; superseded by SPEC.md |
 
-## Documentation stamp rule (mandatory)
+## Documentation stamp & style rules (mandatory)
+
+All committed docs and user-facing output follow [ADR-0011](adr/0011-no-em-dash-writing-style.md): **no em dash characters (U+2014)** (enforced by `tests/test_style_no_em_dash.py`).
 
 Every material documentation update must append a footer (or CHANGELOG entry) with:
 
-1. **UTC timestamp** — ISO-8601 (`YYYY-MM-DDTHH:MM:SSZ`)
-2. **Acting AI name** — e.g. `Composer (Cursor)`, `Antigravity`, `OpenHands`
+1. **UTC timestamp**: ISO-8601 (`YYYY-MM-DDTHH:MM:SSZ`)
+2. **Acting AI name**: e.g. `Composer (Cursor)`, `Antigravity`, `OpenHands`
 3. **Short summary** of what changed
 
 Example:
@@ -47,11 +50,11 @@ Change: Initial docs index and governance rules.
 
 ## Related root files
 
-- [`../AGENTS.md`](../AGENTS.md) — entrypoint for all coding agents
-- [`../.cursor/rules/`](../.cursor/rules/) — Cursor-specific rules
-- [`../README.md`](../README.md) — project overview
+- [`../AGENTS.md`](../AGENTS.md): entrypoint for all coding agents
+- [`../.cursor/rules/`](../.cursor/rules/): Cursor-specific rules
+- [`../README.md`](../README.md): project overview
 
 ---
-Updated: 2026-12-05T18:20:00Z  
-AI: Composer (Cursor)  
-Change: Index QUICKSTART + uvx-first MCP (MC-094).
+Updated: 2026-12-05T19:01:52Z  
+AI: Antigravity  
+Change: Indexed docs/outreach/ and added ADR-0011 no-em-dash style rule.

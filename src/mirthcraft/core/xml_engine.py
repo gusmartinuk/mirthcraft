@@ -76,7 +76,7 @@ class XmlEngine:
         for path in (scripts_dir, dest_dir, tests_dir):
             path.mkdir(parents=True, exist_ok=True)
 
-        # Preserve exact server XML bytes as patch base — AI must not edit this file.
+        # Preserve exact server XML bytes as patch base; AI must not edit this file.
         (channel_dir / ".mirth_base.xml").write_bytes(raw)
 
         for filename, tags in SCRIPT_TAGS.items():

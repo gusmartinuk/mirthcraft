@@ -1,6 +1,6 @@
 # Publishing `mirthcraft` to PyPI
 
-Package name: **`mirthcraft`** — live at https://pypi.org/project/mirthcraft/  
+Package name: **`mirthcraft`**, live at https://pypi.org/project/mirthcraft/  
 Current public: **`0.3.0`** on PyPI. In-tree target for **OPS-011:** **`0.3.1`** (Trusted Publishing via `publish.yml` + env `pypi`).
 
 ## Automated path (Trusted Publishing)

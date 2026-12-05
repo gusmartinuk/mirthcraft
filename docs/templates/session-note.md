@@ -1,4 +1,4 @@
-# Session note — YYYY-MM-DD
+# Session note: YYYY-MM-DD
 
 - AI:
 - Human:

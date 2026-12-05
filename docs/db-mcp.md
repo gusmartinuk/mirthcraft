@@ -6,7 +6,7 @@ MirthCraft MCP stays focused on Mirth/OIE **API + workspace authoring**. Databas
 
 - Zero-trust: MirthCraft profile locks (`DEV`/`TEST`/`PROD`) must not gain ad-hoc SQL.
 - Least privilege: DB credentials stay with a read-only role; no DDL/DML from agents.
-- PHI: message content in `d_mc*` / content tables is highly sensitive — redaction and row limits belong at the DB MCP policy layer.
+- PHI: message content in `d_mc*` / content tables is highly sensitive; redaction and row limits belong at the DB MCP policy layer.
 
 ## Contract (v1)
 

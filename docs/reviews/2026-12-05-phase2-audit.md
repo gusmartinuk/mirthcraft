@@ -20,7 +20,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 | Unit tests | `pytest -v` | **57 passed** in `0.49s` |
 | Linter | `ruff check src tests` | **Passed** (0 errors) |
 | Type check (`src`) | `mypy src/mirthcraft` | **Passed** (0 errors) |
-| Type check (`src + tests`) | `mypy src tests` | **FAILED — 7 `call-arg` errors in 3 test files** (`_env_file=None` on `Settings`) |
+| Type check (`src + tests`) | `mypy src tests` | **FAILED, 7 `call-arg` errors in 3 test files** (`_env_file=None` on `Settings`) |
 | Git status | `git status -sb` | Clean working tree on `main` (`HEAD` = `9232d43`) |
 
 ### Phase 1 Audit Re-Verification
@@ -37,7 +37,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ## 2. Critical / P0 Findings
 
-### P2-01 (`MC-026`) — `mirthcraft push --apply` CLI Bypasses Policy Gate, `PROD` Password Isolation, and Audit Log
+### P2-01 (`MC-026`): `mirthcraft push --apply` CLI Bypasses Policy Gate, `PROD` Password Isolation, and Audit Log
 
 - **Locations:**
   - `src/mirthcraft/cli.py:131-175`
@@ -54,7 +54,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ---
 
-### P2-02 (`MC-026`) — Arbitrary File Read & MLLP SSRF / Host Injection in `run_test_scenario` + Workspace Path Escape in `authoring.py`
+### P2-02 (`MC-026`): Arbitrary File Read & MLLP SSRF / Host Injection in `run_test_scenario` + Workspace Path Escape in `authoring.py`
 
 - **Locations:**
   - `src/mirthcraft/tools/testing.py:56-107, 138-139` (`resolve_scenario_file`, `_load_message`, `run_test_scenario`)
@@ -70,7 +70,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ---
 
-### P2-03 (`MC-027`) — Multi-Channel `deploy_channels` / `undeploy_channels` Broken Against Real OIE/Mirth
+### P2-03 (`MC-027`): Multi-Channel `deploy_channels` / `undeploy_channels` Broken Against Real OIE/Mirth
 
 - **Locations:**
   - `src/mirthcraft/client/mirth_api.py:357-385`
@@ -79,7 +79,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
   - `POST /api/channels/_deploy` and `POST /api/channels/_undeploy` accept `Set<String> channelIds` deserialized by XStream / `ObjectJSONSerializer`.
   - In OIE/Mirth, `Set<String>` expects XML `<set><string>id1</string><string>id2</string></set>` (or XStream JSON `{"set": {"string": ["id1", "id2"]}}`).
 - **What is broken today:**
-  - `mirth_api.py:366, 381` sends `content=json.dumps(channel_ids)` — a bare JSON array `["id1", "id2"]` — with `Content-Type: application/json`, which fails `ObjectJSONSerializer` / XStream deserialization on real OIE/Mirth!
+  - `mirth_api.py:366, 381` sends `content=json.dumps(channel_ids)` (a bare JSON array `["id1", "id2"]`) with `Content-Type: application/json`, which fails `ObjectJSONSerializer` / XStream deserialization on real OIE/Mirth!
   - `tests/test_lifecycle.py` only tested a 1-channel list `["abc"]`, which took the `len(channel_ids) == 1` branch and never exercised `_deploy` / `_undeploy` bulk endpoints.
 - **Required fix:**
   - Build `<set><string>...</string></set>` via `lxml` and send with `Content-Type: application/xml` (matching Mirth's XStream `guid_set_xml` contract).
@@ -87,7 +87,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ---
 
-### P2-04 (`MC-027`) — `push_code_template` Corrupts Multi-Template Libraries, Sends Wrong Root XML, and Lacks Pull Support; `list_code_templates` Still Double-Wraps
+### P2-04 (`MC-027`): `push_code_template` Corrupts Multi-Template Libraries, Sends Wrong Root XML, and Lacks Pull Support; `list_code_templates` Still Double-Wraps
 
 - **Locations:**
   - `src/mirthcraft/tools/authoring.py:256-419` (`_patch_template_code`, `push_code_template`)
@@ -97,8 +97,8 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
   - `PUT /api/codeTemplates/{codeTemplateId}` expects a single `<codeTemplate>` XML root, NOT `<codeTemplateLibrary>`.
   - `GET /api/codeTemplateLibraries?includeCodeTemplates=true` returns `{"list": {"codeTemplateLibrary": [{"codeTemplates": {"codeTemplate": [...]}}]}}`.
 - **Defects found:**
-  1. **Still-broken Phase 1 `list_code_templates` (`mirth_api.py:269-274`):** When `library["codeTemplates"]` is `{"codeTemplate": [...]}`, line 272 creates `wrapped = {"codeTemplate": {"codeTemplate": [...]}}`! `_normalize_list` then sees a dict without a list directly under `wrapped["codeTemplate"]`... wait: `wrapped["codeTemplate"]` is a `dict` (`{"codeTemplate": [...]}`), so `_normalize_list` returns `[library["codeTemplates"]]` — a 1-element list wrapping `"codeTemplate"` instead of the actual templates! Consequently `discovery.get_channel_topology` (`discovery.py:93-95`) still sees `tmpl.get("name") == None` and extracts **zero** code template names from real OIE responses. Fix: `_normalize_list(library.get("codeTemplates"), "codeTemplate")`.
-  2. **`_patch_template_code` (`authoring.py:256-280`) breaks multi-template libraries:** It uses `root.find(".//codeTemplate")` (always picking the **first** `<codeTemplate>` in the library regardless of `template_id`!) and returns `etree.tostring(root)` — sending `<codeTemplateLibrary>` instead of the selected `<codeTemplate>` element to `PUT /api/codeTemplates/{template_id}`!
+  1. **Still-broken Phase 1 `list_code_templates` (`mirth_api.py:269-274`):** When `library["codeTemplates"]` is `{"codeTemplate": [...]}`, line 272 creates `wrapped = {"codeTemplate": {"codeTemplate": [...]}}`! `_normalize_list` then sees a dict without a list directly under `wrapped["codeTemplate"]`... wait: `wrapped["codeTemplate"]` is a `dict` (`{"codeTemplate": [...]}`), so `_normalize_list` returns `[library["codeTemplates"]]`: a 1-element list wrapping `"codeTemplate"` instead of the actual templates! Consequently `discovery.get_channel_topology` (`discovery.py:93-95`) still sees `tmpl.get("name") == None` and extracts **zero** code template names from real OIE responses. Fix: `_normalize_list(library.get("codeTemplates"), "codeTemplate")`.
+  2. **`_patch_template_code` (`authoring.py:256-280`) breaks multi-template libraries:** It uses `root.find(".//codeTemplate")` (always picking the **first** `<codeTemplate>` in the library regardless of `template_id`!) and returns `etree.tostring(root)`: sending `<codeTemplateLibrary>` instead of the selected `<codeTemplate>` element to `PUT /api/codeTemplates/{template_id}`!
   3. **No pull path for code templates:** `pull_channels` does not pull code templates into `workspace/code_templates/` yet, so `push_code_template` relies on manually constructed directories.
 - **Required fix:**
   - Fix `list_code_templates` normalization and add a real XStream payload test.
@@ -107,7 +107,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ---
 
-### P2-05 (`MC-028`) — `WorkspaceLinter` Stale Convenience `.js` Trap + Comment/String Brace False Positives
+### P2-05 (`MC-028`): `WorkspaceLinter` Stale Convenience `.js` Trap + Comment/String Brace False Positives
 
 - **Locations:**
   - `src/mirthcraft/core/linter.py:92-122, 163, 246-263`
@@ -120,7 +120,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ---
 
-### P2-06 (`MC-027`) — MLLP `sock.recv(8192)` Single-Read Truncation & Shared `MirthClient` Lifespan / Login Lock
+### P2-06 (`MC-027`): MLLP `sock.recv(8192)` Single-Read Truncation & Shared `MirthClient` Lifespan / Login Lock
 
 - **Locations:**
   - `src/mirthcraft/core/mllp.py:55`
@@ -134,24 +134,24 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ## 3. High / P1 Findings
 
-### P2-07 (`MC-029`) — Missing `diff_channel` Tool from Phase 2 Surface
+### P2-07 (`MC-029`): Missing `diff_channel` Tool from Phase 2 Surface
 
 - **Locations:** `docs/SPEC.md:76`, `src/mirthcraft/config.py:58`, `src/mirthcraft/server.py`, `src/mirthcraft/cli.py`, `docs/BACKLOG.md`
 - **Issue:** `diff_channel` is specified in `SPEC.md §6` (Phase 2) and already listed in `TOOL_POLICY` (`config.py:58`), yet is omitted from `REGISTERED_TOOLS`, `server.py`, `cli.py`, and `BACKLOG.md`. Implement `diff_channel` (comparing compiled local XML/scripts vs live server XML or `.mirth_base.xml`) before declaring Phase 2 complete.
 
 ---
 
-### P2-08 (`MC-028`) — `xml_engine.py` Edge Cases (Empty `<script/>`, Stale Files, Non-Editable Sections)
+### P2-08 (`MC-028`): `xml_engine.py` Edge Cases (Empty `<script/>`, Stale Files, Non-Editable Sections)
 
 - **Locations:** `src/mirthcraft/core/xml_engine.py:98-111, 323-377, 406`
 - **Issues found:**
   1. **Empty `<script/>` misclassified (`xml_engine.py:406`):** `if script_node is not None and script_node.text is not None:` turns an empty `<script/>` inside a `JavaScriptStep` or `JavaScriptRule` (where `lxml` sets `script_node.text = None`) into `kind="structured"` `.json` instead of an editable empty `.js` file! Check `if script_node is not None:` (and treat `None` as `""`).
   2. **Stale directories/files on re-pull:** `decompile_channel` creates `destinations/0N_*` and `<section>/NN_*` without pruning old destination/step files when a channel is re-pulled after removing or reordering destinations/steps. Prune `scripts/destinations` and step subdirs before writing (preserving `tests/scenarios.yaml`).
-  3. **Read-only scope clarity:** `compile_channel` only patches `SCRIPT_TAGS` and `kind="javascript"` filter/transformer/responseTransformer steps — edits to `connector.json`, `channel.meta.json`, `<properties><script>` (JS Reader/Writer), `<batchScript>`, or structured steps (`MapperStep`, `RuleBuilderRule`) are ignored without warning. Either surface a clear diff/warning or track Phase 2/3 support explicitly.
+  3. **Read-only scope clarity:** `compile_channel` only patches `SCRIPT_TAGS` and `kind="javascript"` filter/transformer/responseTransformer steps; edits to `connector.json`, `channel.meta.json`, `<properties><script>` (JS Reader/Writer), `<batchScript>`, or structured steps (`MapperStep`, `RuleBuilderRule`) are ignored without warning. Either surface a clear diff/warning or track Phase 2/3 support explicitly.
 
 ---
 
-### P2-09 (`MC-026`, `MC-029`) — Config, Error Handling, Smoke & Test Hygiene Bugs
+### P2-09 (`MC-026`, `MC-029`): Config, Error Handling, Smoke & Test Hygiene Bugs
 
 - **Locations:**
   - `src/mirthcraft/config.py:133, 221-222`
@@ -161,7 +161,7 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
   - `scripts/smoke_oielab.py:50-52`
   - `tests/test_config_security.py`, `tests/test_server_policy_registration.py`, `tests/test_linter.py`
 - **Issues found:**
-  1. **`config.py:133` kwarg vs `.env` precedence:** `target_explicit = "MIRTHCRAFT_TARGET" in os.environ` fails if `.env` sets `MIRTHCRAFT_ENV=dev` and Python calls `Settings(target="prod")` without setting the env var — `_env_matches_target` silently overwrites `self.target` with `"dev"`! Check `"target" in self.model_fields_set` (or check `os.environ`) properly.
+  1. **`config.py:133` kwarg vs `.env` precedence:** `target_explicit = "MIRTHCRAFT_TARGET" in os.environ` fails if `.env` sets `MIRTHCRAFT_ENV=dev` and Python calls `Settings(target="prod")` without setting the env var, `_env_matches_target` silently overwrites `self.target` with `"dev"`! Check `"target" in self.model_fields_set` (or check `os.environ`) properly.
   2. **`config.py:221-222` global env mutation:** `os.environ.setdefault("MIRTHCRAFT_PASSWORD_FILE", ...)` leaks across `Settings` instances in the same process. Pass `password_file` via `EnvironmentProfile` / `MirthClient`.
   3. **`server.py:105` copy-paste bug:** `"policy_allowed_tools": registered_tools_for_policy(profile.policy)` calls `registered_tools_for_policy` instead of `allowed_tools` (compare with `cli.py:185`).
   4. **`authoring.py:174`:** `prepare_channel_push(..., dry_run=False)` sets `action="dry_run"` while `dry_run=False` (confusing intermediate status).
@@ -172,19 +172,19 @@ Cursor resolved nearly all Phase 1 audit items (`MC-013`–`MC-019`, `MC-009`–
 
 ---
 
-### P2-10 (`MC-029`) — Documentation & Config Drift
+### P2-10 (`MC-029`): Documentation & Config Drift
 
-- `docs/SPEC.md:62, 66-76`: Line 62 still says *"Redaction is mandatory and non-disableable on `PROD`"* (stale compared to `SPEC.md:137` and `ADR-0007 #5` mandating redaction on ALL profiles); line 66 still reads *"Phase 1 (MVP — in progress)"* while mixing Phase 2 tools into the Phase 1 paragraph.
+- `docs/SPEC.md:62, 66-76`: Line 62 still says *"Redaction is mandatory and non-disableable on `PROD`"* (stale compared to `SPEC.md:137` and `ADR-0007 #5` mandating redaction on ALL profiles); line 66 still reads *"Phase 1 (MVP, in progress)"* while mixing Phase 2 tools into the Phase 1 paragraph.
 - `config/environments.yaml:45-53` (`mirth_oss`): Set `password_file_env: MIRTHCRAFT_MIRTH_PASSWORD_FILE` explicitly so it doesn't default to `MIRTHCRAFT_PASSWORD_FILE`.
 - `src/mirthcraft/config.py:14`: Comment still says `Phase 1 MCP server`.
 
 ---
 
-## 4. Open Questions — Locked (ADR-0008)
+## 4. Open Questions: Locked (ADR-0008)
 
 Composer (Cursor) accepted the recommended options on 2026-12-05; see [ADR-0008](../adr/0008-phase2-audit-decisions.md).
 
-1. **`diff_channel`:** **Yes** — implement under `MC-029` before Phase 3.
+1. **`diff_channel`:** **Yes**: implement under `MC-029` before Phase 3.
 2. **Convenience `.js`:** **Stop generating** concatenated views by default (`steps.json` + `NN_*.js` only).
 3. **Default `dry_run`:** **Standardize all mutating tools on `dry_run=True`** (including deploy/control).
 4. **Code template pull:** **Separate `pull_code_templates` tool** (not folded into `pull_channels`).

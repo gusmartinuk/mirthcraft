@@ -1,6 +1,6 @@
 # Multi-AI orchestration
 
-MirthCraft is developed by **multiple AI coding agents** in parallel or sequence. Humans (Gus) give high-level goals — preferably without approving every micro-step. Agents must leave an auditable trail so peer agents can review and continue.
+MirthCraft is developed by **multiple AI coding agents** in parallel or sequence. Humans (Gus) give high-level goals, preferably without approving every micro-step. Agents must leave an auditable trail so peer agents can review and continue.
 
 ## Participating agents
 
@@ -25,10 +25,10 @@ flowchart TD
 
 1. **Select** the highest-priority `todo` / `doing` item in [`BACKLOG.md`](BACKLOG.md).
 2. **Implement** without waiting for step-by-step human approval unless blocked on secrets, destructive ops, or public publish.
-3. **Test** — at minimum `pytest`. Prefer `ruff check` when touching Python.
-4. **Document** — update SPEC/ARCHITECTURE/BACKLOG/CHANGELOG as needed.
+3. **Test**: at minimum `pytest`. Prefer `ruff check` when touching Python.
+4. **Document**: update SPEC/ARCHITECTURE/BACKLOG/CHANGELOG as needed.
 5. **Stamp** every doc change with UTC ISO-8601 + acting AI name.
-6. **Handoff** — if blocked, write a short English note in CHANGELOG and mark backlog `blocked`.
+6. **Handoff**: if blocked, write a short English note in CHANGELOG and mark backlog `blocked`.
 
 ## Language policy
 
@@ -61,7 +61,7 @@ When reviewing another agent’s work:
 1. Read CHANGELOG entries since last review.
 2. Run `pytest`.
 3. Check policy tests still pass.
-4. File findings as backlog items (`MC-xxx`) or inline ADR amendments — English only.
+4. File findings as backlog items (`MC-xxx`) or inline ADR amendments (English only).
 5. Stamp your review note with timestamp + AI name.
 
 ## Identity strings (use consistently)

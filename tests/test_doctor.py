@@ -112,7 +112,7 @@ def test_doctor_skips_file_mode_when_env_password_wins(
     os.chmod(loose, 0o644)
     monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "env-secret")
     monkeypatch.delenv("MIRTHCRAFT_PASSWORD_FILE", raising=False)
-    # Profile YAML password_file would be unused when env password wins —
+    # Profile YAML password_file would be unused when env password wins;
     # use Settings with no file env.
     report = run_doctor(TestSettings(password="env-secret"), offline=True)
     cred = next(c for c in report.checks if c.name == "credentials")

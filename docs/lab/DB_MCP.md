@@ -12,7 +12,7 @@ MirthCraft never opens a DB session. Operators (or a separate Postgres MCP) quer
 | App user | `oie` (engine JDBC; **lab only**) |
 | Host debug port | `127.0.0.1:15432` (optional; compose mapping often commented out) |
 
-Prefer **`docker exec`** for smoke — no host port publish required.
+Prefer **`docker exec`** for smoke; no host port publish required.
 
 ## Smoke (skip-friendly)
 
@@ -42,7 +42,7 @@ cd ../OpenIntegration && docker compose up -d oielab-db
 
 ### Cursor / Antigravity Postgres MCP (example)
 
-Use a **read-only** role in shared/prod labs. For local oielab only, operators may temporarily use `oie` while validating wiring — never commit passwords.
+Use a **read-only** role in shared/prod labs. For local oielab only, operators may temporarily use `oie` while validating wiring; never commit passwords.
 
 ```json
 {
