@@ -192,8 +192,17 @@ def main(argv: list[str] | None = None) -> int:
         help="Offline compare workspace to a PROD pull/backup tree (no live PROD session)",
     )
     release_cmd.add_argument(
-        "prod_tree",
+        "prod_tree_pos",
+        nargs="?",
+        default=None,
+        metavar="PROD_TREE",
         help="Path to PROD pull workspace root or export_backup directory",
+    )
+    release_cmd.add_argument(
+        "--prod-tree",
+        dest="prod_tree_opt",
+        default=None,
+        help="Alias for PROD_TREE (preferred in scripts/docs)",
     )
     release_cmd.add_argument(
         "--channel-id",
@@ -773,9 +782,19 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
+        prod_tree = args.prod_tree_opt or args.prod_tree_pos
+        if not prod_tree:
+            print(
+                "Provide PROD_TREE or --prod-tree (pull workspace root or backup-* dir).",
+                file=sys.stderr,
+            )
+            return 2
+        if args.prod_tree_opt and args.prod_tree_pos and args.prod_tree_opt != args.prod_tree_pos:
+            print("Conflicting PROD_TREE and --prod-tree values.", file=sys.stderr)
+            return 2
         release_result = prepare_prod_release(
             settings.workspace,
-            args.prod_tree,
+            prod_tree,
             channel_ids=args.channel_ids,
             include_code_templates=not args.no_code_templates,
         )
@@ -784,7 +803,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(release_payload, indent=2))
         else:
             print(
-                f"prepare-prod-release identical={release_payload.get('identical')} "
+                f"prepare-prod-release ok={release_payload.get('ok')} "
+                f"identical={release_payload.get('identical')} "
                 f"layout={release_payload.get('prod_layout')} "
                 f"channels={len(release_payload.get('channels') or [])} "
                 f"templates={len(release_payload.get('code_templates') or [])}"
@@ -808,6 +828,8 @@ def main(argv: list[str] | None = None) -> int:
                     f"{library.get('library_name') or library.get('library_id')} "
                     f"identical={library.get('identical')}"
                 )
+            for note in release_payload.get("notes") or []:
+                print(f"  note: {note}")
             if release_payload.get("detail"):
                 print(release_payload["detail"])
         return 0 if release_payload.get("ok") and release_payload.get("identical") else 1

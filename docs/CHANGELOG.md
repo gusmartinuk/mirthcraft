@@ -5,6 +5,12 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:43:16Z — Composer (Cursor)
+
+- **MC-080:** `prepare-prod-release --prod-tree` alias; `notes[]` + clearer empty/skipped-template messaging (empty compare is not ok).
+- **Phase 5:** `MC-070`–`MC-080` closed for v0.2.0 prep.
+- **Verification:** `make check` 129 passed.
+
 ### 2026-12-05T17:42:47Z — Composer (Cursor)
 
 - **MC-079:** Dual-lab MCP recipe (`docs/lab/DUAL_LAB_MCP.md`); CLI `--target` override; multi-profile single `serve` deferred by design.

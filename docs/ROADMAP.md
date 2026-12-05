@@ -23,11 +23,11 @@ Phase 2 authoring + validation + lifecycle + synthetic MLLP tests (**MC-020–02
 
 ## Phase 4 — DB performance companion (docs + helpers)
 
-Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids` helper shipped (**MC-040–041**). Live SQL stays outside MirthCraft.
+Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids` helper shipped (**MC-040–041**). Live SQL stays outside MirthCraft. Lab smoke: `make smoke-oielab-db` (**MC-078**).
 
-## Phase 5 / v0.2.0 — Ergonomics + completeness (open)
+## Phase 5 / v0.2.0 — Ergonomics + completeness (complete)
 
-CLI/MCP parity, complete backups, template lab fixtures, PyPI-first agent onboarding, optional live `db-mcp` wiring — see **MC-070–MC-080** in [BACKLOG.md](BACKLOG.md). Triggered by post-`v0.1.2` [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md).
+**MC-070–MC-080** closed: CLI/MCP parity, backups + global scripts, template seed/E2E, PyPI MCP snippets, channel scaffold, dual-lab MCP ergonomics, prepare-prod-release UX. Triggered by post-`v0.1.2` [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md). Package cut (**v0.2.0** tag/PyPI) waits on Gus.
 
 ## Cross-cutting (all phases)
 
@@ -37,6 +37,6 @@ CLI/MCP parity, complete backups, template lab fixtures, PyPI-first agent onboar
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T17:27:38Z  
+Updated: 2026-12-05T17:43:16Z  
 AI: Composer (Cursor)  
-Change: Add Phase 5 / v0.2.0 ergonomics track.
+Change: Phase 5 MC-070–080 marked complete.

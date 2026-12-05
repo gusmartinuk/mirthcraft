@@ -185,6 +185,37 @@ def test_prepare_prod_release_missing_tree(tmp_path: Path) -> None:
     assert result.identical is False
 
 
+def test_prepare_prod_release_empty_trees_not_ok(tmp_path: Path) -> None:
+    dev = tmp_path / "dev"
+    prod = tmp_path / "prod"
+    (dev / "channels").mkdir(parents=True)
+    (prod / "channels").mkdir(parents=True)
+    result = prepare_prod_release(dev, prod)
+    assert result.ok is False
+    assert result.identical is False
+    assert result.detail and "Nothing to compare" in result.detail
+    assert any("Empty compare" in n for n in result.notes)
+
+
+def test_cli_prepare_prod_release_prod_tree_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from mirthcraft.cli import main
+
+    dev = tmp_path / "dev"
+    prod = tmp_path / "prod"
+    _seed_workspace(dev)
+    shutil.copytree(dev / "channels", prod / "channels")
+    monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
+    monkeypatch.setenv("MIRTHCRAFT_WORKSPACE", str(dev))
+    code = main(["prepare-prod-release", "--prod-tree", str(prod), "--json"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["identical"] is True
+    assert payload["ok"] is True
+
+
 def test_prepare_prod_release_policy_matrix() -> None:
     assert is_tool_allowed("prepare_prod_release", PolicyProfile.DEV) is True
     assert is_tool_allowed("prepare_prod_release", PolicyProfile.PROD) is True

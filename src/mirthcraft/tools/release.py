@@ -41,6 +41,7 @@ class PrepareProdReleaseResult(BaseModel):
     prod_tree: str
     channels: list[ChannelReleaseDiff] = Field(default_factory=list)
     code_templates: list[TemplateReleaseDiff] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
     detail: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
@@ -268,12 +269,23 @@ def prepare_prod_release(
 
         template_diffs: list[TemplateReleaseDiff] = []
         notes: list[str] = []
+        if not include_code_templates:
+            notes.append(
+                "Code template compare disabled "
+                "(--no-code-templates / include_code_templates=false)"
+            )
         if include_code_templates:
             prod_templates_dir = compare_root / "code_templates"
             # Older channel-only backups lack code_templates/; skip false-positive drift.
             if layout == "backup" and not prod_templates_dir.is_dir():
                 notes.append(
-                    "Skipped code template compare: PROD backup layout has no code_templates/"
+                    "Skipped code template compare: PROD backup has no code_templates/ "
+                    "(channel-only export). Re-run backup without --channels-only "
+                    "to include libraries."
+                )
+            elif not prod_templates_dir.is_dir() and not (workspace / "code_templates").is_dir():
+                notes.append(
+                    "No code_templates/ on either side; channel scripts only were compared."
                 )
             else:
                 dev_libs = _index_library_dirs(workspace / "code_templates")
@@ -330,27 +342,41 @@ def prepare_prod_release(
         identical = all(c.identical for c in channel_diffs) and all(
             t.identical for t in template_diffs
         )
-        if not channel_diffs and not template_diffs and not notes:
-            detail = "No channels (or templates) found to compare"
-            identical = True
+        empty_compare = not channel_diffs and not template_diffs
+        if empty_compare:
+            detail = (
+                "Nothing to compare: no overlapping channel/template artifacts. "
+                "Pull channels into the workspace and pass a PROD pull root or "
+                "export_backup directory via --prod-tree."
+            )
+            identical = False
+            ok = False
+            notes.append(
+                "Empty compare is not a clean release signal; populate both trees first."
+            )
         elif identical:
             detail = "DEV workspace matches offline PROD tree for compared artifacts"
+            ok = True
         else:
             mismatched = sum(1 for c in channel_diffs if not c.identical) + sum(
                 1 for t in template_diffs if not t.identical
             )
             detail = f"{mismatched} artifact(s) differ between DEV workspace and PROD tree"
-        if notes:
+            ok = True
+        if notes and not empty_compare:
             detail = f"{detail}. {'; '.join(notes)}" if detail else "; ".join(notes)
+        elif notes and empty_compare:
+            detail = f"{detail} {' '.join(notes)}"
 
         return PrepareProdReleaseResult(
-            ok=True,
+            ok=ok,
             identical=identical,
             prod_layout=layout,
             workspace=str(workspace),
             prod_tree=str(prod_root),
             channels=channel_diffs,
             code_templates=template_diffs,
+            notes=notes,
             detail=detail,
         )
     finally:
