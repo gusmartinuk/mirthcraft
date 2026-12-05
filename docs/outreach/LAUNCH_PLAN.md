@@ -51,7 +51,7 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 
 ### Step 3: README Demo GIF / Visual Preview (`MC-105`)
 
-- Export a crisp 30 to 45 second terminal/Cursor GIF (or linked video thumbnail) from the Step 2 recording and embed it near the top of `README.md`.
+- [x] Offline CLI GIF via `make record-demo` → `docs/assets/mirthcraft-demo.gif` embedded near the top of `README.md` (independent of the live OPS-012 OBS take).
 
 ### Step 4: Personal Website Engineering Case Study (`OPS-013`)
 
@@ -73,11 +73,12 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [x] Live PyPI `mirthcraft==0.3.1` with clean em-dash-free `README.md` (`OPS-011`)
 - [ ] GitHub repo description and topics (`mcp`, `mirth-connect`, `open-integration-engine`, `hl7`, `healthcare-it`, `python`)
 - [ ] YouTube 3 to 4 min walkthrough + thumbnail (`OPS-012`)
-- [ ] 45 to 60s LinkedIn native clip + README GIF (`MC-105`)
+- [x] README GIF (`MC-105`, `make record-demo`)
+- [ ] 45 to 60s LinkedIn native clip (`OPS-012`)
 - [ ] Personal site case study page live (`OPS-013`)
 - [ ] LinkedIn Post 1 and Post 2 published (`OPS-014`)
 
 ---
-Updated: 2026-12-05T19:22:21Z  
-AI: Antigravity  
-Change: Linked case-study.md (OPS-013) and linkedin-posts.md (OPS-014) drafts.
+Updated: 2026-12-05T19:42:00Z  
+AI: Composer (Cursor)  
+Change: Marked MC-105 README GIF done (record-demo); OPS-012 remains live OBS.

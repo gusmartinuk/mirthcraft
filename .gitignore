@@ -35,6 +35,10 @@ workspace/
 audit/
 *.jsonl
 .mirthcraft/
+mirthcraft-demo/
+
+# Local GIF tooling binaries (scripts/record_demo.sh downloads these)
+.tools/
 
 # Docker
 docker-data/

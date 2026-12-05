@@ -4,6 +4,7 @@
 - **Format:** Split-screen walkthrough (Left: Cursor IDE with MirthCraft MCP, Right: live Open Integration Engine 4.7.0 Web / Administrator Dashboard on `https://127.0.0.1:18443`)
 - **Target length:** 4 to 5 minutes (plus a 45 to 60s native LinkedIn cut marked below)
 - **Style:** English, zero em dashes (ADR-0011), 100% synthetic HL7 data (zero real PHI)
+- **Automation split:** README GIF is fully automatic (`make record-demo`, MC-105). This YouTube take stays live (Cursor + OIE) for credibility.
 
 ---
 
@@ -12,37 +13,23 @@
 ### Lab & channels (OIE 4.7.0)
 
 1. Start sibling `oielab` (`cd ../OpenIntegration && make up`) and open Web Admin on the right half: `https://127.0.0.1:18443/oie-webadmin/` (self-signed).
-2. Confirm live channels:
+2. From MirthCraft repo: `make seed-demo` (or `make seed-demo EMPTY=1` right before rolling so `pull` visibly fills the tree).
+3. Confirm live channels:
    - **`oielab-hl7-adt-mllp`** (`ca3ba3d7-…`) **STARTED**, MLLP host port **`16661`** (container `6661`).
    - Ignore **`oielab-rbac-probe`** (invalid / disabled; do not open it on camera).
-3. **Critical (once before Scene 2):** MirthCraft patches existing script nodes only; it does not invent new XStream filter/transformer elements. In OIE Admin, edit `oielab-hl7-adt-mllp`:
-   - Source **Filter** → Add → **JavaScript** named `ADT type gate` with body `return true;`
-   - Source **Transformer** → Add → **JavaScript** named `ADT normalize` with body:
-     `channelMap.put("msgType", "ADT"); logger.info("OIELAB ADT baseline");`
-   - Save → Deploy. Verify `make send-hl7` (from OpenIntegration) still returns `MSA|AA`.
-4. Optional: clear Dashboard message counters (or note current Received/Sent) so Scene 5 increments are obvious.
+4. **No OIE Admin JS shell clicks required.** Scene 2 edits channel-level `scripts/preprocessor.js` (always present in pulled XML). MirthCraft patches existing script nodes only; it does not invent new XStream filter/transformer elements.
+5. Optional: note current Received/Sent counters so Scene 5 increments are obvious. `cd ../OpenIntegration && make send-hl7` should return `MSA|AA`.
 
 ### MirthCraft / Cursor wiring
 
-5. Use a dedicated demo workspace (already staged at `~/.mirthcraft-demo/workspace`). Cursor MCP `env` for recording:
-
-```json
-{
-  "MIRTHCRAFT_TARGET": "dev",
-  "MIRTHCRAFT_VERIFY_SSL": "false",
-  "MIRTHCRAFT_PASSWORD_FILE": "/home/gusmartin/GUSDEV/2026/OpenIntegration/secrets/admin_password",
-  "MIRTHCRAFT_WORKSPACE": "/home/gusmartin/.mirthcraft-demo/workspace"
-}
-```
-
-6. `mirthcraft doctor` all green; package `0.3.1+` (editable checkout or `uvx mirthcraft==0.3.1` plus local unreleased `document_channel` if showing MC-106 before the next PyPI cut).
-7. Before rolling camera: empty `channels/` under the demo workspace (or delete the ADT folder only) so `pull_channels` visibly populates the tree. Keep `tests/scenarios.yaml` on the ADT channel after pull (or re-copy from `~/.mirthcraft-demo/` notes) with scenario `adt_a01_smoke` → `127.0.0.1:16661`.
-8. Second terminal tab ready for Scene 6: `mirthcraft --target prod info` (PROD omits write/deploy tools).
+6. Merge env from `~/.mirthcraft-demo/mcp-env.json` into Cursor MCP `mirthcraft` server env (password file path, workspace, `verify_ssl=false`).
+7. `mirthcraft doctor` all green; package `0.3.1+` (editable checkout shows `document_channel` for Scene 4).
+8. Second terminal tab ready for Scene 6: `env -u MIRTHCRAFT_VERIFY_SSL mirthcraft --target prod info`.
 9. Screen layout: 50/50 split, font large, hide password files / `.env` / OS notifications. Synthetic HL7 only (`DOE^JOHN`, `PAT001`).
 
-### MC-105 GIF cut (from the same take)
+### README GIF (`MC-105`, separate from this take)
 
-10. After recording, export a 30 to 45s silent loop for README: Scene 2 pull+edit+OIE refresh (about 15s) + Scene 5 MLLP counters + `[REDACTED]` flash (about 15 to 20s). Target width 1280px; no audio required.
+10. Offline CLI GIF is produced by `make record-demo` → `docs/assets/mirthcraft-demo.gif` (no OBS required). Keep this YouTube take for LinkedIn/YouTube only.
 
 ---
 
@@ -59,15 +46,15 @@
 ### Scene 2: Pull & Edit a Live HL7 Channel (`0:30–1:30`) *[LinkedIn Cut Start]*
 
 - **Left (Cursor):** Type prompt:
-  > `Pull the HL7 ADT channel from OIE into the workspace, then edit the existing source filter to accept only ADT^A01 and ADT^A08, wrap the existing transformer in try/catch with logger.error, validate, diff against the server, and run a dry-run push.`
+  > `Pull the HL7 ADT channel from OIE into the workspace, edit scripts/preprocessor.js to log "ADT preprocess" with a short comment, validate, diff against the server, and run a dry-run push.`
 - **On screen:**
-  - `pull_channels` creates `channels/oielab-hl7-adt-mllp-.../` with `.mirth_base.xml` (untouched) and clean per-step `.js` / `.json` files (filter + transformer shells from the OIE prep step).
-  - Cursor edits only the `.js` step files, runs `validate_workspace` (coding standards + Rhino E4X syntax check), runs `diff_channel`, and runs `push_channel(dry_run=true)`.
+  - `pull_channels` creates `channels/oielab-hl7-adt-mllp-.../` with `.mirth_base.xml` (untouched) plus scripts (including always-present `preprocessor.js`).
+  - Cursor edits only `preprocessor.js`, runs `validate_workspace`, `diff_channel`, and `push_channel(dry_run=true)`.
 - **Left (Cursor):** Approve apply + deploy:
   > `Apply the push and deploy the channel.`
-- **Right (OIE Web UI):** Click **Refresh**. Show the channel revision incrementing and open the source filter/transformer in OIE to confirm the exact JS change is live.
+- **Right (OIE Web UI):** Click **Refresh**. Show the channel revision incrementing and open the channel Scripts / Preprocessor tab to confirm the JS change is live.
 - **Narration:**
-  > "Notice the LLM never writes raw Mirth XML. It edits clean JavaScript files, passes our Rhino E4X linter, diffs against the live engine, and patches the original base XML deterministically. Hit refresh in OIE: the new revision and script are live."
+  > "Notice the LLM never writes raw Mirth XML. It edits a clean JavaScript file, passes our linter, diffs against the live engine, and patches the original base XML deterministically. Hit refresh in OIE: the new revision and script are live."
 
 ---
 
@@ -75,7 +62,7 @@
 
 - **Left (Cursor):** Type prompt:
   > `Scaffold a new channel named "Lab ORU Alert" from the pulled ADT base XML, validate, push, and deploy it.`
-- **On screen:** `scaffold_channel` clones the known-good `.mirth_base.xml` with a fresh UUID and name (no hand-written XStream), lints, pushes, and deploys. Optional: tweak the cloned transformer `.js` logger line before push if you want a visible script delta.
+- **On screen:** `scaffold_channel` clones the known-good `.mirth_base.xml` with a fresh UUID and name (no hand-written XStream), lints, pushes, and deploys.
 - **Right (OIE Web UI):** Click **Refresh** on Dashboard. Show **`Lab ORU Alert`** appearing live as **`STARTED`**.
 - **Narration:**
   > "Even creating a brand-new channel never invents XStream XML from scratch. MirthCraft clones a verified base, retargets only the top-level ID and name, and deploys it cleanly."
@@ -90,34 +77,31 @@
 - **On screen:** Cursor calls `get_channel_topology` + `get_config_map_keys` (masked values), reads the pulled scripts, and writes clean Markdown files. Open the rendered Markdown preview showing:
   - Mermaid `flowchart LR` diagram
   - Connector / port table
-  - Filter & transformer logic summary
+  - Script / logic summary
   - `configurationMap` keys (no secret values)
 - **Narration:**
   > "Every integration team hates maintaining channel docs, yet compliance and handovers always require them. Because `document_channel` is completely read-only, you can even run it against a read-only PROD profile to document dozens of legacy channels in minutes."
 
 ---
 
-### Scene 5: Live MLLP Test + Redacted Error Forensics (`2:50–3:45`) *[LinkedIn Cut Core]*
+### Scene 5: Live MLLP Test + Redacted Message Forensics (`2:50–3:45`) *[LinkedIn Cut Core]*
 
 - **Left (Cursor):** Type prompt:
   > `Run the synthetic HL7 ADT^A01 MLLP test scenario adt_a01_smoke against the ADT channel.`
 - **On screen:** `run_test_scenario` sends framed MLLP HL7 to `:16661` and receives `MSA|AA` (ACK message type may show as `[REDACTED_NAME]` in the tool result: that is the redactor).
 - **Right (OIE Web UI):** Click **Refresh** on Dashboard. Show Received/Sent counters increment live.
-- **Left (Cursor):** Open message forensics via `search_error_messages` and/or `get_message_trace` on the ADT channel:
-  - Optional live ERROR: temporarily set the transformer to `throw "demo";`, push+deploy, send one HL7, then restore the try/catch script (keeps an ERROR row in the message store for the cut).
+- **Left (Cursor):** Open message forensics via `get_message_trace` / `search_error_messages` on the ADT channel:
   - Point to OIE message store (synthetic `DOE^JOHN` / `PAT001` visible in OIE).
-  - Point to Cursor response (`PID` / patient fields automatically replaced with `[REDACTED]`, while HL7 structure and any stack text stay usable for debugging).
+  - Point to Cursor response (`PID` / patient fields automatically replaced with `[REDACTED]`).
 - **Narration:**
-  > "When we inspect a message, MirthCraft's deterministic redactor strips PHI before the payload ever reaches the model. The AI still sees the segment structure and errors, never the patient identity." *[LinkedIn Cut End]*
+  > "When we inspect a message, MirthCraft's deterministic redactor strips PHI before the payload ever reaches the model. The AI still sees the segment structure, never the patient identity." *[LinkedIn Cut End]*
 
 ---
 
-### Scene 6: Zero-Trust PROD Gate & 30-Second Try (`3:45–4:30`)
+### Scene 6: Zero-Trust PROD Gate + 30-Second Try (`3:45–4:30`)
 
-- **Screen (Terminal / Cursor):**
-  - Run `mirthcraft --target prod info` showing write, deploy, control, and test-injection tools are **not registered at all** under `PROD`.
-  - Run `mirthcraft prepare-prod-release --prod-tree <backup>` showing offline DEV vs PROD script drift without opening a second live PROD session.
-  - Show `uvx mirthcraft demo` (30-second offline demo) and `uvx mirthcraft init` (2-minute live setup).
+- **Left (Cursor / terminal):** `env -u MIRTHCRAFT_VERIFY_SSL mirthcraft --target prod info` (or a PROD MCP profile) and show write/deploy/test tools absent from `registered_tools`. Optionally `prepare_prod_release` against an offline PROD tree.
+- **Close:** flash `uvx mirthcraft demo` and GitHub / PyPI links.
 - **Narration:**
   > "In PROD, write and deploy tools do not even exist in `list_tools`. Everything is open source under Apache-2.0 on GitHub and PyPI. You can try the offline demo in 30 seconds with `uvx mirthcraft demo`. Links are in the description."
 
@@ -126,8 +110,8 @@
 ## LinkedIn Native Video Cut (45 to 60 seconds)
 
 Trim directly from the main recording:
-1. `0:00–0:15` Pull + Cursor edits JS + OIE Dashboard refresh shows updated channel.
-2. `0:15–0:35` Live MLLP HL7 send (`MSA|AA`) + OIE Dashboard jumps to `Received: 1, Sent: 1` + `[REDACTED]` error trace in Cursor.
+1. `0:00–0:15` Pull + Cursor edits `preprocessor.js` + OIE Dashboard refresh shows updated channel.
+2. `0:15–0:35` Live MLLP HL7 send (`MSA|AA`) + OIE Dashboard counters jump + `[REDACTED]` message trace in Cursor.
 3. `0:35–0:50` Quick flash of auto-generated Mermaid channel doc + `PROD` read-only tool list + `uvx mirthcraft demo` overlay.
 
 ---
@@ -137,7 +121,7 @@ Trim directly from the main recording:
 ```text
 MirthCraft is an open-source (Apache-2.0) MCP bridge for Mirth Connect and Eclipse Open Integration Engine (OIE).
 
-In this live split-screen demo (Cursor + OIE 4.7.0), we pull an HL7 ADT channel, edit Rhino JS safely without hand-writing XStream XML, clone and deploy a new channel, auto-generate Markdown + Mermaid channel documentation, send live synthetic HL7 over MLLP, inspect a PHI-redacted error trace, and verify the read-only PROD policy gate.
+In this live split-screen demo (Cursor + OIE 4.7.0), we pull an HL7 ADT channel, edit Rhino JS safely without hand-writing XStream XML, clone and deploy a new channel, auto-generate Markdown + Mermaid channel documentation, send live synthetic HL7 over MLLP, inspect a PHI-redacted message trace, and verify the read-only PROD policy gate.
 
 Try it in 30 seconds (no Mirth server required):
   uvx mirthcraft demo
@@ -152,7 +136,7 @@ Links:
 
 Chapters:
 0:00 Why generic AI tools break on Mirth / OIE
-0:30 Pull, edit, lint, and deploy an HL7 ADT channel (live OIE refresh)
+0:30 Pull, edit preprocessor.js, and deploy (live OIE refresh)
 1:30 Clone a new channel without writing XML (scaffold_channel)
 2:10 Auto-generate channel docs + Mermaid diagram (works on read-only PROD)
 2:50 Live MLLP HL7 test + automatic PHI redaction
@@ -162,6 +146,6 @@ Trademarks: Mirth(R) and Mirth Connect(R) are registered trademarks of NextGen H
 ```
 
 ---
-Updated: 2026-12-05T19:28:00Z  
+Updated: 2026-12-05T19:40:00Z  
 AI: Composer (Cursor)  
-Change: Added OIE JS-step prep, demo workspace MCP env, Scene 2/3/5 realism notes, MC-105 GIF cut.
+Change: Option C Scene 2 (preprocessor.js); seed-demo + record-demo automation split for MC-105.

@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T19:42:00Z · Composer (Cursor)
+
+- **MC-105:** Offline README GIF via `make record-demo` (`scripts/record_demo.sh`, vhs/ttyd under `.tools/`, `docs/assets/mirthcraft-demo.gif`).
+- **OPS-012 prep:** `make seed-demo` (`scripts/seed_demo.py`); YouTube Scene 2 simplified to edit `preprocessor.js` (no OIE Admin JS shell clicks).
+
 ### 2026-12-05T19:28:00Z · Composer (Cursor)
 
 - **OPS-012 prep:** Expanded [outreach/youtube-script.md](outreach/youtube-script.md) with OIE JS-step shell requirement, demo workspace MCP env, Scene 2/3/5 realism, and MC-105 GIF cut notes. Live oielab ADT restored + MLLP `MSA|AA` verified.
@@ -337,6 +342,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T19:28:00Z  
+Updated: 2026-12-05T19:42:00Z  
 AI: Composer (Cursor)  
-Change: OPS-012 youtube-script prep for live OIE demo + MC-105 GIF cut.
+Change: MC-105 record-demo GIF + seed-demo; Scene 2 preprocessor.js path.

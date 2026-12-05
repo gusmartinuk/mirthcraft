@@ -1,4 +1,4 @@
-.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates check verify-onboarding
+.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates seed-demo record-demo check verify-onboarding
 
 install:
 	python3 -m venv .venv
@@ -55,3 +55,11 @@ check: lint test
 
 verify-onboarding:
 	.venv/bin/python scripts/verify_wheel_onboarding.py
+
+# OPS-012 live OBS prep (requires sibling oielab up). EMPTY=1 clears channels/ first.
+seed-demo:
+	.venv/bin/python scripts/seed_demo.py $(if $(EMPTY),--empty-channels,)
+
+# MC-105: offline CLI GIF → docs/assets/mirthcraft-demo.gif (vhs + ttyd under .tools/)
+record-demo:
+	bash scripts/record_demo.sh

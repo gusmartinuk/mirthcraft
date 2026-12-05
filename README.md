@@ -6,6 +6,10 @@ MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe dis
 **Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.3.1`** on PyPI  
 **Python:** 3.12+
 
+![MirthCraft offline CLI demo](docs/assets/mirthcraft-demo.gif)
+
+*Offline walkthrough: `demo` → `doctor` → `validate` → `diff` → `PROD` tool gate. Regenerate with `make record-demo`.*
+
 ## Quick start
 
 Full guide: **[docs/QUICKSTART.md](docs/QUICKSTART.md)** ([ADR-0010](docs/adr/0010-zero-friction-onboarding.md)).

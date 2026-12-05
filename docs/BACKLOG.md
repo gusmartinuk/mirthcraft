@@ -152,7 +152,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | --- | --- | --- | --- |
 | MC-103 | P1 | done | Add NextGen / Eclipse trademark non-affiliation section to `README.md` |
 | MC-104 | P1 | done | Remove all em dashes (U+2014) across tracked files and CLI strings; lock decision in [ADR-0011](adr/0011-no-em-dash-writing-style.md), `AGENTS.md`, `.cursor/rules/mirthcraft.mdc`, `CONTRIBUTING.md`, and `tests/test_style_no_em_dash.py` |
-| MC-105 | P2 | todo | Embed 30 to 45s demo GIF / video preview near the top of `README.md` from the Step 2 recording ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
+| MC-105 | P2 | done | Embed offline CLI demo GIF in `README.md` via `make record-demo` (`docs/demo/readme-demo.tape`, `docs/assets/mirthcraft-demo.gif`); live OBS take remains OPS-012 |
 | MC-106 | P1 | done | Add built-in read-only `document_channel` MCP prompt (works on DEV/TEST/PROD; generates Markdown + Mermaid flow + connector/configMap tables) |
 
 ## Human / ops follow-ups (not blocking agents)
@@ -175,6 +175,6 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-05T19:25:00Z  
+Updated: 2026-12-05T19:42:00Z  
 AI: Composer (Cursor)  
-Change: Reviewed MC-106 + outreach drafts; aligned OPS-012 duration with youtube-script.
+Change: MC-105 done (record-demo GIF); seed-demo + Scene 2 preprocessor.js path for OPS-012.
