@@ -23,6 +23,6 @@ jobs:
       - name: Ruff
         run: ruff check src tests
       - name: Mypy
-        run: mypy src/mirthcraft
+        run: mypy src/mirthcraft tests
       - name: Pytest
         run: pytest -q

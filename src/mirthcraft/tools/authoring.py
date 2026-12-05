@@ -3,22 +3,23 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from pathlib import Path
 from typing import Any, Literal
 
 from lxml import etree
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.core.linter import LintReport, WorkspaceLinter
 from mirthcraft.core.paths import ensure_under
-from mirthcraft.core.xml_engine import XmlEngine, slugify
+from mirthcraft.core.xml_engine import XmlEngine, collect_editable_scripts, slugify
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
 
 class PushResult(BaseModel):
     ok: bool
-    action: Literal["dry_run", "updated", "created", "blocked", "error"]
+    action: Literal["dry_run", "updated", "created", "blocked", "error", "prepared"]
     dry_run: bool = True
     target: str | None = None
     channel_id: str | None = None
@@ -30,6 +31,28 @@ class PushResult(BaseModel):
     lint: LintReport | None = None
     detail: str | None = None
     server_accepted: bool | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+class ScriptDiff(BaseModel):
+    path: str
+    change: Literal["added", "removed", "changed"]
+
+
+class DiffResult(BaseModel):
+    ok: bool
+    identical: bool
+    compared_to: Literal["server", "base"]
+    channel_id: str | None = None
+    channel_name: str | None = None
+    path: str | None = None
+    target: str | None = None
+    compiled_bytes: int = 0
+    remote_bytes: int | None = None
+    script_changes: list[ScriptDiff] = Field(default_factory=list)
+    detail: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return self.model_dump()
@@ -181,7 +204,7 @@ def prepare_channel_push(
     return (
         PushResult(
             ok=True,
-            action="dry_run",
+            action="prepared",
             dry_run=False,
             target=target,
             channel_id=cid,
@@ -241,12 +264,41 @@ async def push_channel(
                 detail=str(exc),
             )
 
-    if exists:
-        accepted = await client.update_channel(cid, compiled, override=override)
-        action: Literal["updated", "created"] = "updated"
-    else:
-        accepted = await client.create_channel(compiled)
-        action = "created"
+    try:
+        if exists:
+            accepted = await client.update_channel(cid, compiled, override=override)
+            action: Literal["updated", "created"] = "updated"
+        else:
+            accepted = await client.create_channel(compiled)
+            action = "created"
+    except MirthApiError as exc:
+        return PushResult(
+            ok=False,
+            action="error",
+            dry_run=False,
+            target=client.profile.key,
+            channel_id=cid,
+            channel_name=name,
+            path=path,
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=prepared.lint,
+            detail=f"MirthApiError status={exc.status_code}: {exc}",
+        )
+    except PermissionError as exc:
+        return PushResult(
+            ok=False,
+            action="error",
+            dry_run=False,
+            target=client.profile.key,
+            channel_id=cid,
+            channel_name=name,
+            path=path,
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=prepared.lint,
+            detail=str(exc),
+        )
 
     return PushResult(
         ok=bool(accepted),
@@ -260,6 +312,97 @@ async def push_channel(
         override=override,
         lint=prepared.lint,
         server_accepted=accepted,
+    )
+
+
+def _script_changes(local: dict[str, str], remote: dict[str, str]) -> list[ScriptDiff]:
+    changes: list[ScriptDiff] = []
+    for key in sorted(set(local) | set(remote)):
+        if key not in remote:
+            changes.append(ScriptDiff(path=key, change="added"))
+        elif key not in local:
+            changes.append(ScriptDiff(path=key, change="removed"))
+        elif local[key] != remote[key]:
+            changes.append(ScriptDiff(path=key, change="changed"))
+    return changes
+
+
+async def diff_channel(
+    client: MirthClient | None,
+    workspace: Path,
+    *,
+    channel_dir: str | None = None,
+    channel_id: str | None = None,
+    against_server: bool = True,
+) -> DiffResult:
+    """Compare local compiled editable scripts to server (or to pulled base)."""
+    path = resolve_channel_dir(workspace, channel_dir=channel_dir, channel_id=channel_id)
+    engine = XmlEngine()
+    compiled = engine.compile_channel(path)
+    cid, name = channel_identity(path, compiled)
+    local_scripts = collect_editable_scripts(path)
+
+    if against_server:
+        if client is None:
+            return DiffResult(
+                ok=False,
+                identical=False,
+                compared_to="server",
+                channel_id=cid,
+                channel_name=name,
+                path=str(path),
+                compiled_bytes=len(compiled),
+                detail="MirthClient required for against_server=true",
+            )
+        try:
+            remote_xml = await client.get_channel_xml(cid)
+        except MirthApiError as exc:
+            return DiffResult(
+                ok=False,
+                identical=False,
+                compared_to="server",
+                channel_id=cid,
+                channel_name=name,
+                path=str(path),
+                target=client.profile.key,
+                compiled_bytes=len(compiled),
+                detail=f"MirthApiError status={exc.status_code}: {exc}",
+            )
+        with tempfile.TemporaryDirectory(prefix="mirthcraft-diff-") as tmp:
+            remote_dir = engine.decompile_channel(remote_xml, Path(tmp))
+            remote_scripts = collect_editable_scripts(remote_dir)
+        changes = _script_changes(local_scripts, remote_scripts)
+        return DiffResult(
+            ok=True,
+            identical=len(changes) == 0,
+            compared_to="server",
+            channel_id=cid,
+            channel_name=name,
+            path=str(path),
+            target=client.profile.key,
+            compiled_bytes=len(compiled),
+            remote_bytes=len(remote_xml.encode("utf-8")),
+            script_changes=changes,
+            detail=None if changes else "No editable script differences vs server",
+        )
+
+    base_path = path / ".mirth_base.xml"
+    with tempfile.TemporaryDirectory(prefix="mirthcraft-diff-base-") as tmp:
+        base_dir = engine.decompile_channel(base_path.read_bytes(), Path(tmp))
+        base_scripts = collect_editable_scripts(base_dir)
+    # Compare current workspace scripts to a fresh decompile of the stored base.
+    changes = _script_changes(local_scripts, base_scripts)
+    return DiffResult(
+        ok=True,
+        identical=len(changes) == 0,
+        compared_to="base",
+        channel_id=cid,
+        channel_name=name,
+        path=str(path),
+        compiled_bytes=len(compiled),
+        remote_bytes=base_path.stat().st_size,
+        script_changes=changes,
+        detail=None if changes else "No editable script differences vs .mirth_base.xml",
     )
 
 
@@ -506,7 +649,28 @@ async def _finish_template_push(
             lint=lint,
             detail="Dry-run only; server not modified",
         )
-    accepted = await client.update_code_template(template_id, compiled, override=override)
+    try:
+        accepted = await client.update_code_template(
+            template_id, compiled, override=override
+        )
+    except (MirthApiError, PermissionError) as exc:
+        detail = (
+            f"MirthApiError status={exc.status_code}: {exc}"
+            if isinstance(exc, MirthApiError)
+            else str(exc)
+        )
+        return PushResult(
+            ok=False,
+            action="error",
+            dry_run=False,
+            target=client.profile.key,
+            template_id=template_id,
+            path=str(path),
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=lint,
+            detail=detail,
+        )
     return PushResult(
         ok=bool(accepted),
         action="updated",

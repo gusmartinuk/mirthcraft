@@ -74,5 +74,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["mirthcraft"]
+packages = ["mirthcraft", "tests"]
 mypy_path = "src"
+explicit_package_bases = true

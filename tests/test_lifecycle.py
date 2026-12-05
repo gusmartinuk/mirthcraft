@@ -47,8 +47,8 @@ async def test_deploy_and_start(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
     async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
-        deployed = await deploy_channels(client, ["abc"])
-        started = await control_channel(client, "abc", "start")
+        deployed = await deploy_channels(client, ["abc"], dry_run=False)
+        started = await control_channel(client, "abc", "start", dry_run=False)
 
     assert deploy.called
     assert start.called
@@ -72,7 +72,7 @@ async def test_multi_channel_deploy_sends_guid_set_xml(
         return_value=httpx.Response(200, json={"list": {"dashboardStatus": []}})
     )
     async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
-        result = await deploy_channels(client, ["id-a", "id-b"])
+        result = await deploy_channels(client, ["id-a", "id-b"], dry_run=False)
     assert result.ok
     assert deploy.called
     body = deploy.calls.last.request.content.decode("utf-8")

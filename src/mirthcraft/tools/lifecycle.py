@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 
 ControlAction = Literal["start", "stop", "pause", "resume", "halt"]
 DeployAction = Literal["deploy", "undeploy"]
@@ -17,7 +17,7 @@ class LifecycleResult(BaseModel):
     action: str
     channel_ids: list[str] = Field(default_factory=list)
     target: str | None = None
-    dry_run: bool = False
+    dry_run: bool = True
     detail: str | None = None
     states: list[dict[str, Any]] = Field(default_factory=list)
 
@@ -31,7 +31,7 @@ async def deploy_channels(
     *,
     undeploy: bool = False,
     return_errors: bool = True,
-    dry_run: bool = False,
+    dry_run: bool = True,
 ) -> LifecycleResult:
     ids = [cid for cid in channel_ids if cid]
     if not ids:
@@ -52,10 +52,25 @@ async def deploy_channels(
             dry_run=True,
             detail="Dry-run only; server not modified",
         )
-    if undeploy:
-        await client.undeploy_channels(ids, return_errors=return_errors)
-    else:
-        await client.deploy_channels(ids, return_errors=return_errors)
+    try:
+        if undeploy:
+            await client.undeploy_channels(ids, return_errors=return_errors)
+        else:
+            await client.deploy_channels(ids, return_errors=return_errors)
+    except (MirthApiError, PermissionError) as exc:
+        detail = (
+            f"MirthApiError status={exc.status_code}: {exc}"
+            if isinstance(exc, MirthApiError)
+            else str(exc)
+        )
+        return LifecycleResult(
+            ok=False,
+            action=action,
+            channel_ids=ids,
+            target=client.profile.key,
+            dry_run=False,
+            detail=detail,
+        )
     states = await _statuses_for(client, ids)
     return LifecycleResult(
         ok=True,
@@ -73,7 +88,7 @@ async def control_channel(
     action: str,
     *,
     return_errors: bool = True,
-    dry_run: bool = False,
+    dry_run: bool = True,
 ) -> LifecycleResult:
     normalized = action.strip().lower()
     if normalized not in {"start", "stop", "pause", "resume", "halt"}:
@@ -94,7 +109,22 @@ async def control_channel(
             dry_run=True,
             detail="Dry-run only; server not modified",
         )
-    await client.control_channel(channel_id, normalized, return_errors=return_errors)
+    try:
+        await client.control_channel(channel_id, normalized, return_errors=return_errors)
+    except (MirthApiError, PermissionError) as exc:
+        detail = (
+            f"MirthApiError status={exc.status_code}: {exc}"
+            if isinstance(exc, MirthApiError)
+            else str(exc)
+        )
+        return LifecycleResult(
+            ok=False,
+            action=normalized,
+            channel_ids=[channel_id],
+            target=client.profile.key,
+            dry_run=False,
+            detail=detail,
+        )
     states = await _statuses_for(client, [channel_id])
     return LifecycleResult(
         ok=True,

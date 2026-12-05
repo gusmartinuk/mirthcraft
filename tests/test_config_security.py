@@ -4,13 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from mirthcraft.config import EnvironmentProfile, PolicyProfile, Settings, resolve_active_profile
+from mirthcraft.config import EnvironmentProfile, PolicyProfile, resolve_active_profile
+from tests.settings_util import TestSettings
 
 
 def test_env_aliases_target_when_target_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("MIRTHCRAFT_TARGET", raising=False)
     monkeypatch.setenv("MIRTHCRAFT_ENV", "test")
-    settings = Settings(_env_file=None)
+    settings = TestSettings()
     assert settings.target == "test"
 
 
@@ -18,7 +19,16 @@ def test_env_target_conflict_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MIRTHCRAFT_ENV", "prod")
     monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
     with pytest.raises(ValueError, match="conflicts"):
-        Settings(_env_file=None)
+        TestSettings()
+
+
+def test_explicit_target_kwarg_wins_over_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("MIRTHCRAFT_TARGET", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_ENV", "dev")
+    settings = TestSettings(target="prod", workspace=tmp_path / "w", audit_dir=tmp_path / "a")
+    assert settings.target == "prod"
 
 
 def test_prod_password_does_not_fall_back_to_dev(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -54,4 +64,4 @@ def test_prod_refuses_verify_ssl_false(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MIRTHCRAFT_TARGET", "prod")
     monkeypatch.setenv("MIRTHCRAFT_VERIFY_SSL", "false")
     with pytest.raises(RuntimeError, match="TLS"):
-        resolve_active_profile(Settings(_env_file=None))
+        resolve_active_profile(TestSettings())

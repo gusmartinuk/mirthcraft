@@ -97,17 +97,29 @@ class XmlEngine:
 
         destinations_meta: list[dict[str, Any]] = []
         destination_connectors = _find_child(root, "destinationConnectors")
+        kept_dest_slugs: set[str] = set()
         if destination_connectors is not None:
             destinations = _findall_children(destination_connectors, "connector")
             for index, dest in enumerate(destinations, start=1):
                 dest_name = _text(_find_child(dest, "name")) or f"destination_{index}"
                 dest_slug = f"{index:02d}_{slugify(dest_name)}"
+                kept_dest_slugs.add(dest_slug)
                 dest_path = dest_dir / dest_slug
                 dest_path.mkdir(parents=True, exist_ok=True)
                 meta = self._extract_connector(dest, dest_path, prefix="")
                 meta["name"] = dest_name
                 meta["slug"] = dest_slug
                 destinations_meta.append(meta)
+        # Drop destination folders removed/renamed since last pull (preserve tests/).
+        if dest_dir.is_dir():
+            for child in list(dest_dir.iterdir()):
+                if child.is_dir() and child.name not in kept_dest_slugs:
+                    for stale in sorted(child.rglob("*"), reverse=True):
+                        if stale.is_file():
+                            stale.unlink()
+                        elif stale.is_dir():
+                            stale.rmdir()
+                    child.rmdir()
 
         properties = _find_child(root, "properties")
         group_id = ""

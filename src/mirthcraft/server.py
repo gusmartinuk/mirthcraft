@@ -257,6 +257,37 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
             return await _run("validate_workspace", {}, _validate())
 
+    if "diff_channel" in registered:
+
+        @mcp.tool()
+        async def diff_channel(
+            channel_dir: str | None = None,
+            channel_id: str | None = None,
+            against_server: bool = True,
+        ) -> dict[str, Any]:
+            """Diff local compiled scripts vs server (or vs .mirth_base.xml)."""
+            client = await _get_client() if against_server else None
+
+            async def _diff() -> dict[str, Any]:
+                result = await authoring.diff_channel(
+                    client,
+                    settings.workspace,
+                    channel_dir=channel_dir,
+                    channel_id=channel_id,
+                    against_server=against_server,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "diff_channel",
+                {
+                    "channel_dir": channel_dir,
+                    "channel_id": channel_id,
+                    "against_server": against_server,
+                },
+                _diff(),
+            )
+
     if "push_channel" in registered:
 
         @mcp.tool()

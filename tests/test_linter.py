@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from mirthcraft.cli import main
-from mirthcraft.config import Settings
 from mirthcraft.core.linter import WorkspaceLinter
 from mirthcraft.tools.workspace import validate_workspace
 
@@ -105,7 +105,7 @@ def test_cli_validate_json(
 
 
 def test_dev_registers_validate_workspace(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    settings_factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import asyncio
 
@@ -113,11 +113,7 @@ def test_dev_registers_validate_workspace(
 
     monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
     monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
-    settings = Settings(
-        target="dev",
-        workspace=tmp_path / "workspace",
-        audit_dir=tmp_path / "audit",
-        _env_file=None,
-    )
+    settings = settings_factory(target="dev")
     names = {t.name for t in asyncio.run(create_mcp_server(settings).list_tools())}
     assert "validate_workspace" in names
+    assert "diff_channel" in names

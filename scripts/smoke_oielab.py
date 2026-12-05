@@ -4,23 +4,26 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import os
 import sys
 from pathlib import Path
 
+import httpx
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient  # noqa: E402
-from mirthcraft.config import Settings, resolve_active_profile  # noqa: E402
+from mirthcraft.config import Settings, resolve_active_profile, resolve_runtime_password  # noqa: E402
 from mirthcraft.core.redactor import Redactor  # noqa: E402
 from mirthcraft.tools import diagnostics, discovery  # noqa: E402
 
 
-async def run() -> int:
+async def run(*, strict: bool) -> int:
     settings, profile, defaults = resolve_active_profile(Settings(target="dev"))
-    password = settings.password or profile.resolve_password()
+    password = resolve_runtime_password(settings, profile)
     if not password:
         default_file = ROOT.parent / "OpenIntegration" / "secrets" / "admin_password"
         if default_file.is_file():
@@ -38,7 +41,6 @@ async def run() -> int:
             print(f"OK server policy={info.get('policy')} channels={len(channels)}")
             if channels:
                 cid = str(channels[0]["id"])
-                # Best-effort message search (may be empty)
                 try:
                     errs = await diagnostics.search_error_messages(
                         client, redactor, cid, limit=5
@@ -47,10 +49,27 @@ async def run() -> int:
                 except MirthApiError as exc:
                     print(f"WARN search_error_messages: {exc}")
             return 0
-    except Exception as exc:  # noqa: BLE001
-        print(f"SKIP: oielab unreachable or auth failed: {exc}")
+    except (httpx.ConnectError, httpx.TimeoutException, OSError) as exc:
+        print(f"SKIP: oielab unreachable: {exc}")
+        return 0
+    except Exception as exc:
+        if strict:
+            print(f"FAIL: {exc}", file=sys.stderr)
+            return 1
+        print(f"SKIP: oielab auth/runtime error: {exc}")
         return 0
 
 
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Live oielab smoke test")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail (exit 1) on auth/runtime errors instead of SKIP",
+    )
+    args = parser.parse_args(argv)
+    return asyncio.run(run(strict=args.strict))
+
+
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(run()))
+    raise SystemExit(main())

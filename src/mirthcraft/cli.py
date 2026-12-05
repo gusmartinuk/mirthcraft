@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from typing import Any
 
 from mirthcraft import __version__
 from mirthcraft.config import (
@@ -71,6 +72,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     push_cmd.add_argument("--json", action="store_true", help="Print PushResult JSON")
 
+    diff_cmd = sub.add_parser(
+        "diff",
+        help="Diff local channel scripts vs server or .mirth_base.xml",
+    )
+    diff_cmd.add_argument(
+        "channel_dir",
+        help="Channel directory path or slug under workspace/channels/",
+    )
+    diff_cmd.add_argument(
+        "--base",
+        action="store_true",
+        help="Compare against pulled .mirth_base.xml instead of live server",
+    )
+    diff_cmd.add_argument("--json", action="store_true", help="Print DiffResult JSON")
+
     validate_cmd = sub.add_parser(
         "validate",
         help="Lint workspace channel scripts against coding_standards.yaml",
@@ -129,6 +145,52 @@ def main(argv: list[str] | None = None) -> int:
                     f"{finding.get('message')} ({loc})"
                 )
         return 0 if report.get("ok") else 1
+
+    if args.command == "diff":
+        import asyncio
+
+        from mirthcraft.client.mirth_api import MirthClient
+        from mirthcraft.tools.authoring import diff_channel
+
+        settings, profile, defaults = resolve_active_profile(Settings())
+        against_server = not args.base
+
+        async def _diff() -> dict[str, Any]:
+            if against_server:
+                password = resolve_runtime_password(settings, profile)
+                async with MirthClient(profile, defaults, password=password) as client:
+                    result = await diff_channel(
+                        client,
+                        settings.workspace,
+                        channel_dir=args.channel_dir,
+                        against_server=True,
+                    )
+            else:
+                result = await diff_channel(
+                    None,
+                    settings.workspace,
+                    channel_dir=args.channel_dir,
+                    against_server=False,
+                )
+            return result.as_dict()
+
+        payload: dict[str, Any] = asyncio.run(_diff())
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            changes = payload.get("script_changes") or []
+            print(
+                f"diff compared_to={payload.get('compared_to')} "
+                f"identical={payload.get('identical')} "
+                f"changes={len(changes) if isinstance(changes, list) else 0}"
+            )
+            if isinstance(changes, list):
+                for change in changes:
+                    if isinstance(change, dict):
+                        print(f"  [{change.get('change')}] {change.get('path')}")
+            if payload.get("detail"):
+                print(payload["detail"])
+        return 0 if payload.get("ok") else 1
 
     if args.command == "push":
         import asyncio
@@ -243,24 +305,25 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "info":
         settings, profile, _defaults = resolve_active_profile(Settings())
-        payload = {
+        registered = registered_tools_for_policy(profile.policy)
+        info_payload: dict[str, Any] = {
             "version": __version__,
             "target": profile.key,
             "policy": profile.policy.value,
             "base_url": profile.base_url,
             "workspace": str(settings.workspace),
-            "registered_tools": registered_tools_for_policy(profile.policy),
+            "registered_tools": registered,
             "policy_allowed_tools": allowed_tools(profile.policy),
         }
         if args.json:
-            print(json.dumps(payload, indent=2))
+            print(json.dumps(info_payload, indent=2))
         else:
             print(f"mirthcraft {__version__}")
             print(f"target={profile.key} policy={profile.policy.value}")
             print(f"base_url={profile.base_url}")
             print(f"workspace={settings.workspace}")
             print("registered_tools:")
-            for name in payload["registered_tools"]:
+            for name in registered:
                 print(f"  - {name}")
         return 0
 

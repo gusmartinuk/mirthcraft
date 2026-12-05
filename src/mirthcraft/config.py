@@ -27,6 +27,7 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "pull_channels",
         "pull_code_templates",
         "validate_workspace",
+        "diff_channel",
         "push_channel",
         "push_code_template",
         "deploy_channels",
@@ -141,13 +142,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _env_matches_target(self) -> Settings:
-        # Prefer TARGET. If only ENV is provided, alias it to TARGET.
-        # If both are provided and differ, fail closed (prevents silent DEV when ENV=prod).
-        target_explicit = "MIRTHCRAFT_TARGET" in os.environ
-        if self.env is not None and not target_explicit:
+        # Prefer explicit TARGET (env var or constructor kwarg). If only ENV is provided,
+        # alias it to TARGET. Constructor `target=` wins over MIRTHCRAFT_ENV from .env.
+        target_from_kwargs = "target" in self.model_fields_set
+        target_from_env = "MIRTHCRAFT_TARGET" in os.environ
+        if self.env is not None and not target_from_kwargs and not target_from_env:
             self.target = self.env
             return self
-        if self.env is not None and self.env != self.target:
+        if (
+            self.env is not None
+            and self.env != self.target
+            and not (target_from_kwargs and not target_from_env)
+        ):
             raise ValueError(
                 f"MIRTHCRAFT_ENV={self.env!r} conflicts with MIRTHCRAFT_TARGET={self.target!r}. "
                 "Set them to the same profile key, or omit MIRTHCRAFT_ENV and use TARGET only."
@@ -193,9 +199,13 @@ def is_tool_allowed(tool_name: str, policy: PolicyProfile) -> bool:
 def resolve_runtime_password(
     settings: Settings, profile: EnvironmentProfile
 ) -> str | None:
-    """PROD never reads Settings.password (DEV bleed); other policies may."""
+    """PROD never reads Settings.password / password_file (DEV bleed); other policies may."""
     if profile.policy == PolicyProfile.PROD:
         return profile.resolve_password()
+    if settings.password_file:
+        path = Path(settings.password_file)
+        if path.is_file():
+            return path.read_text(encoding="utf-8").strip()
     return settings.password or profile.resolve_password()
 
 
@@ -238,9 +248,5 @@ def resolve_active_profile(
         profile = profile.model_copy(update={"verify_ssl": True})
     elif settings.verify_ssl is not None:
         profile = profile.model_copy(update={"verify_ssl": settings.verify_ssl})
-
-    # Password file setting
-    if settings.password_file:
-        os.environ.setdefault("MIRTHCRAFT_PASSWORD_FILE", settings.password_file)
 
     return settings, profile, env_file.defaults

@@ -10,7 +10,7 @@ test:
 
 lint:
 	.venv/bin/ruff check src tests
-	.venv/bin/mypy src/mirthcraft
+	.venv/bin/mypy src/mirthcraft tests
 
 info:
 	.venv/bin/mirthcraft info
