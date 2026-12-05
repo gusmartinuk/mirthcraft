@@ -200,14 +200,26 @@ def is_tool_allowed(tool_name: str, policy: PolicyProfile) -> bool:
 def resolve_runtime_password(
     settings: Settings, profile: EnvironmentProfile
 ) -> str | None:
-    """PROD never reads Settings.password / password_file (DEV bleed); other policies may."""
+    """Resolve password without cross-profile credential bleed.
+
+    Profiles with dedicated env names (e.g. mirth_oss → MIRTHCRAFT_MIRTH_PASSWORD*)
+    only read those vars. Default DEV profiles may also use Settings.password(_file).
+    PROD never reads Settings.password / password_file.
+    """
+    scoped = profile.resolve_password()
     if profile.policy == PolicyProfile.PROD:
-        return profile.resolve_password()
+        return scoped
+    uses_default_names = (
+        profile.password_env == "MIRTHCRAFT_PASSWORD"
+        and profile.password_file_env == "MIRTHCRAFT_PASSWORD_FILE"
+    )
+    if not uses_default_names:
+        return scoped
     if settings.password_file:
         path = Path(settings.password_file)
         if path.is_file():
             return path.read_text(encoding="utf-8").strip()
-    return settings.password or profile.resolve_password()
+    return settings.password or scoped
 
 
 def resolve_active_profile(

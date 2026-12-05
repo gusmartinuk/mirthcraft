@@ -17,7 +17,8 @@ def _load_smoke_module() -> ModuleType:
     return module
 
 
-def test_smoke_mirth_oss_skips_when_disabled() -> None:
+def test_smoke_mirth_oss_exits_zero() -> None:
+    """Live lab OK, or SKIP when password/lab unavailable — never crash."""
     module = _load_smoke_module()
     main: Callable[[list[str] | None], int] = module.main
     assert main([]) == 0

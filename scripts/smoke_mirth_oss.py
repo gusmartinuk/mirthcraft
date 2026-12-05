@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -20,6 +21,10 @@ from mirthcraft.tools import discovery  # noqa: E402
 
 
 async def run(*, strict: bool) -> int:
+    default_file = ROOT / "labs" / "mirthoss" / "secrets" / "admin_password"
+    if default_file.is_file() and not os.environ.get("MIRTHCRAFT_MIRTH_PASSWORD_FILE"):
+        os.environ["MIRTHCRAFT_MIRTH_PASSWORD_FILE"] = str(default_file)
+
     try:
         settings, profile, defaults = resolve_active_profile(Settings(target="mirth_oss"))
     except RuntimeError as exc:

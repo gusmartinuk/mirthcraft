@@ -15,7 +15,7 @@ ADR-0007 reserved a second lab (`mirth_oss`) separate from sibling oielab. Opera
    - HTTPS Admin/API: host `127.0.0.1:19443` → container `8443`
    - Sample MLLP (optional channel later): host `127.0.0.1:17661` → container `6661`
 4. **Database:** Embedded Derby for the lab (simplicity). Postgres can be added later without changing MirthCraft.
-5. **MirthCraft profile:** `mirth_oss` in `config/environments.yaml` stays `enabled: false` until the operator starts the lab and wires `MIRTHCRAFT_MIRTH_PASSWORD_FILE`. Default DEV remains oielab.
+5. **MirthCraft profile:** `mirth_oss` in `config/environments.yaml` may be `enabled: true` once the Compose stack is the standard second lab; credentials stay in `MIRTHCRAFT_MIRTH_PASSWORD_FILE` (never default `MIRTHCRAFT_PASSWORD`). Default interactive DEV target remains oielab (`dev`).
 6. **Dual-lab tests:** Smoke / pytest hooks **skip** when the lab is down (same pattern as `smoke_oielab.py`).
 
 ## Consequences

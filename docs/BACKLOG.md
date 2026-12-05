@@ -78,6 +78,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | done | Public GitHub repo publish checklist ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
 
 ---
-Updated: 2026-12-05T16:42:16Z  
+Updated: 2026-12-05T16:44:45Z  
 AI: Composer (Cursor)  
-Change: MC-025/051/052 closed — tree-sitter, mirthoss scaffold, publish checklist.
+Change: mirthoss live + Phase 2 oielab E2E; dual-lab smokes green.

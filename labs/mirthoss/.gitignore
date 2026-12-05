@@ -1,0 +1,4 @@
+# Local lab secrets — never commit
+secrets/
+*.password
+.env

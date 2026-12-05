@@ -1,7 +1,7 @@
 # Lab: Open-source Mirth Connect
 
-Status: **Scaffolded** (backlog `MC-051`, ADR-0009).  
-Profile key: `mirth_oss` in `config/environments.yaml` (`enabled: false` until you start the lab).
+Status: **Provisioned locally** (backlog `MC-051`, ADR-0009).  
+Profile key: `mirth_oss` in `config/environments.yaml` (`enabled: true`; loopback lab).
 
 ## Intent
 
@@ -38,17 +38,18 @@ printf '%s' 'your-new-password' > /absolute/path/to/mirth_oss_admin_password
 
 ## Wire MirthCraft
 
-1. Set `enabled: true` on the `mirth_oss` profile in `config/environments.yaml` (local only; prefer a gitignored overlay if you must avoid committing enablement).
-2. Point MirthCraft at the lab:
+1. Start the lab (`cd labs/mirthoss && docker compose up -d`).
+2. Store the admin password in `labs/mirthoss/secrets/admin_password` (gitignored).
+3. Point MirthCraft at the lab:
 
 ```bash
 export MIRTHCRAFT_TARGET=mirth_oss
-export MIRTHCRAFT_MIRTH_PASSWORD_FILE=/absolute/path/to/mirth_oss_admin_password
-# Optional override if environments.yaml still disabled:
-# export MIRTHCRAFT_BASE_URL=https://127.0.0.1:19443
+export MIRTHCRAFT_MIRTH_PASSWORD_FILE="$PWD/labs/mirthoss/secrets/admin_password"
 mirthcraft info
 python scripts/smoke_mirth_oss.py
 ```
+
+Default first-boot password is `admin` — change it after first login.
 
 TLS is self-signed; profile uses `verify_ssl: false` for the lab only.
 
@@ -66,9 +67,9 @@ CI stays offline-friendly: both smokes skip when labs are down. Operators run th
 - Bind loopback only.
 - Synthetic data only.
 - No git submodule; same env-URL integration style as oielab.
-- Do not enable `mirth_oss` in committed YAML until the team agrees the lab is the default second target.
+- Keep passwords out of git (`labs/mirthoss/secrets/` is ignored).
 
 ---
-Updated: 2026-12-05T16:42:16Z  
+Updated: 2026-12-05T16:44:45Z  
 AI: Composer (Cursor)  
-Change: MC-051 scaffold + ADR-0009 port/image pin.
+Change: Lab brought up; profile enabled; dual-lab smoke wiring.

@@ -4,7 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from mirthcraft.config import EnvironmentProfile, PolicyProfile, resolve_active_profile
+from mirthcraft.config import (
+    EnvironmentProfile,
+    PolicyProfile,
+    resolve_active_profile,
+    resolve_runtime_password,
+)
 from tests.settings_util import TestSettings
 
 
@@ -58,6 +63,25 @@ def test_password_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         policy=PolicyProfile.DEV,
     )
     assert profile.resolve_password() == "from-file"
+
+
+def test_scoped_profile_password_ignores_default_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secret = tmp_path / "mirth-pw"
+    secret.write_text("mirth-lab\n", encoding="utf-8")
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "oie-dev-secret")
+    monkeypatch.setenv("MIRTHCRAFT_MIRTH_PASSWORD_FILE", str(secret))
+    profile = EnvironmentProfile(
+        key="mirth_oss",
+        display_name="mirth",
+        base_url="https://127.0.0.1:19443",
+        password_env="MIRTHCRAFT_MIRTH_PASSWORD",
+        password_file_env="MIRTHCRAFT_MIRTH_PASSWORD_FILE",
+        policy=PolicyProfile.DEV,
+    )
+    settings = TestSettings(password="oie-dev-secret")
+    assert resolve_runtime_password(settings, profile) == "mirth-lab"
 
 
 def test_prod_refuses_verify_ssl_false(monkeypatch: pytest.MonkeyPatch) -> None:

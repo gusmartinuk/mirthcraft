@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:44:45Z — Composer (Cursor)
+
+- Brought up **mirthoss** (`nextgenhealthcare/connect:4.5.2` on `127.0.0.1:19443`); enabled `mirth_oss` profile; scoped password resolution so OIE `MIRTHCRAFT_PASSWORD` does not bleed into mirth_oss.
+- **Phase 2 live E2E** script `scripts/e2e_phase2_oielab.py`: pull → validate → diff → dry-run push → MLLP ACK (passed against oielab).
+- Dual-lab smokes: oielab + mirthoss both OK.
+- **Verification:** `pytest` 91 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:42:16Z — Composer (Cursor)
 
 - **MC-025:** Tree-sitter JavaScript syntax gate (`js_syntax` errors) via `tree-sitter` + `tree-sitter-javascript`.
