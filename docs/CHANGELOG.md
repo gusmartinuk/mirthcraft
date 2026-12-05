@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:38:40Z — Composer (Cursor)
+
+- **MC-074:** Empty workspace `validate` now returns `ok=False` + `no_scripts_scanned` warning (CLI exit 1 + hint).
+- **Verification:** `make check` 116 passed.
+
 ### 2026-12-05T17:37:10Z — Composer (Cursor)
 
 - **MC-073:** Seed synthetic `mirthcraft-sample-helpers` / `mcSampleHelper` on oielab + mirthoss; `MirthClient` create/bulk template APIs; `make seed-code-templates` / `make e2e-code-templates`.

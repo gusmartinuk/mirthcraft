@@ -106,8 +106,24 @@ class WorkspaceLinter:
                     files_scanned += 1
                     findings.extend(self._lint_js_file(js_file, workspace))
 
+        if files_scanned == 0:
+            findings.append(
+                LintFinding(
+                    path=_rel(workspace, workspace),
+                    rule="no_scripts_scanned",
+                    severity="warning",
+                    message=(
+                        "No channel or code-template scripts found to lint. "
+                        "Pull a workspace first (mirthcraft pull) before treating "
+                        "validate as a clean pass."
+                    ),
+                )
+            )
+
         errors = [f for f in findings if f.severity == "error"]
-        return LintReport(ok=len(errors) == 0, findings=findings, files_scanned=files_scanned)
+        # Empty workspaces must not report ok=True (false confidence for agents).
+        ok = len(errors) == 0 and files_scanned > 0
+        return LintReport(ok=ok, findings=findings, files_scanned=files_scanned)
 
     def lint_channel_dir(
         self, channel_dir: Path, *, workspace: Path | None = None

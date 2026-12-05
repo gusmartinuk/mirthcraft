@@ -112,8 +112,29 @@ def test_workspace_lint_clean_and_dirty(tmp_path: Path, linter: WorkspaceLinter)
 def test_validate_workspace_helper(tmp_path: Path) -> None:
     (tmp_path / "channels").mkdir()
     payload = validate_workspace(tmp_path, standards_path=STANDARDS)
-    assert payload["ok"] is True
+    assert payload["ok"] is False
     assert payload["files_scanned"] == 0
+    assert any(f["rule"] == "no_scripts_scanned" for f in payload["findings"])
+
+
+def test_lint_workspace_empty_is_not_ok(tmp_path: Path, linter: WorkspaceLinter) -> None:
+    report = linter.lint_workspace(tmp_path)
+    assert report.ok is False
+    assert report.files_scanned == 0
+    assert any(f.rule == "no_scripts_scanned" for f in report.findings)
+
+
+def test_cli_validate_empty_exits_nonzero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
+    code = main(["validate", str(tmp_path)])
+    assert code == 1
+    captured = capsys.readouterr()
+    assert "ok=False" in captured.out
+    assert "no_scripts_scanned" in captured.out
+    assert "empty workspace" in captured.err
 
 
 def test_cli_validate_json(

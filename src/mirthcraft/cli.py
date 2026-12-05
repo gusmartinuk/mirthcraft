@@ -591,6 +591,11 @@ def main(argv: list[str] | None = None) -> int:
                     f"  [{finding.get('severity')}] {finding.get('rule')}: "
                     f"{finding.get('message')} ({loc})"
                 )
+            if int(report.get("files_scanned") or 0) == 0 and not args.json:
+                print(
+                    "hint: empty workspace — run `mirthcraft pull` then validate again",
+                    file=sys.stderr,
+                )
         return 0 if report.get("ok") else 1
 
     if args.command == "diff":
