@@ -39,7 +39,7 @@ MirthCraft exposes Mirth Connect and Open Integration Engine (OIE) to AI coding 
 | Quality | pytest, pytest-asyncio, respx, ruff, mypy |
 | Container | Docker + Compose (Docker Desktop OK) |
 
-Java is **not** used for the MCP server. Rhino JS syntax checks are delegated to Python tooling (`tree-sitter` / linters) in Phase 2.
+Java is **not** used for the MCP server. Rhino JS syntax checks use **tree-sitter** (`js_syntax` lint errors) plus comment/string-aware brace heuristics (warnings).
 
 ## 4. Lab targets
 
@@ -149,6 +149,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T16:38:36Z  
+Updated: 2026-12-05T16:42:16Z  
 AI: Composer (Cursor)  
-Change: Phase 4 db-mcp companion + map-channel-ids.
+Change: tree-sitter JS syntax gate documented.

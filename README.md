@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and (later) authoring — with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha — Phase 1 MVP in progress  
+**Status:** Alpha — Phases 1–4 core complete; labs/publish checklist remaining  
 **Python:** 3.12+
 
 ## Why MirthCraft
@@ -48,7 +48,7 @@ docker compose run --rm mirthcraft info --json
 | Lab | Role | Docs |
 | --- | --- | --- |
 | Sibling **OpenIntegration** (`oielab`) | Primary DEV target (OIE 4.7.0) | [docs/lab/OIELAB.md](docs/lab/OIELAB.md) |
-| Open-source Mirth Connect | Planned second DEV target | [docs/lab/MIRTH_OSS.md](docs/lab/MIRTH_OSS.md) |
+| Open-source Mirth Connect | Scaffolded second DEV target (`labs/mirthoss`) | [docs/lab/MIRTH_OSS.md](docs/lab/MIRTH_OSS.md) |
 
 Default DEV URL: `https://127.0.0.1:18443` (oielab HTTPS).
 

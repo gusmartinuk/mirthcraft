@@ -1,0 +1,32 @@
+# Open-source Mirth Connect lab (ADR-0009).
+# Usage (from this directory):
+#   mkdir -p secrets && printf 'admin' > secrets/admin_password   # change after first login
+#   docker compose up -d
+# HTTPS: https://127.0.0.1:19443  (self-signed)
+# Wire MirthCraft: MIRTHCRAFT_TARGET=mirth_oss (enable profile) + MIRTHCRAFT_MIRTH_PASSWORD_FILE
+name: mirthoss
+
+services:
+  connect:
+    image: nextgenhealthcare/connect:4.5.2
+    container_name: mirthoss-connect
+    restart: unless-stopped
+    environment:
+      # Default admin password for first boot; override via file/env for local labs.
+      MIRTH_ADMIN_PASSWORD: ${MIRTH_ADMIN_PASSWORD:-admin}
+    ports:
+      - "127.0.0.1:19443:8443"
+      - "127.0.0.1:17661:6661"
+    volumes:
+      - mirthoss_appdata:/opt/connect/appdata
+    networks:
+      - mirthoss_net
+
+networks:
+  mirthoss_net:
+    name: mirthoss_net
+    driver: bridge
+
+volumes:
+  mirthoss_appdata:
+    name: mirthoss_appdata

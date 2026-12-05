@@ -248,7 +248,10 @@ class WorkspaceLinter:
                                 ),
                             )
                         )
-        # Heuristic brace/paren balance on comment/string-stripped text (warning until MC-025).
+        # Tree-sitter structural syntax (MC-025); brace heuristics remain warnings.
+        from mirthcraft.core.js_syntax import check_js_syntax
+
+        findings.extend(check_js_syntax(text, path))
         stripped = _strip_js_noise(text)
         if stripped.strip():
             if stripped.count("{") != stripped.count("}"):

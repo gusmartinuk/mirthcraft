@@ -1,0 +1,11 @@
+# mirthoss lab scaffold
+
+Compose definition for the open-source Mirth Connect lab (see [docs/lab/MIRTH_OSS.md](../../docs/lab/MIRTH_OSS.md) and [ADR-0009](../../docs/adr/0009-mirth-oss-lab.md)).
+
+```bash
+cd labs/mirthoss
+docker compose up -d
+# Wait for HTTPS on 127.0.0.1:19443, then set admin password in Administrator.
+```
+
+Do **not** commit real passwords. Default first-boot password is `admin` via `MIRTH_ADMIN_PASSWORD` — change immediately.

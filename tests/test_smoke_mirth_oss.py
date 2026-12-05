@@ -1,0 +1,23 @@
+from __future__ import annotations
+
+import importlib.util
+from collections.abc import Callable
+from pathlib import Path
+from types import ModuleType
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_smoke_module() -> ModuleType:
+    path = ROOT / "scripts" / "smoke_mirth_oss.py"
+    spec = importlib.util.spec_from_file_location("smoke_mirth_oss", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_smoke_mirth_oss_skips_when_disabled() -> None:
+    module = _load_smoke_module()
+    main: Callable[[list[str] | None], int] = module.main
+    assert main([]) == 0

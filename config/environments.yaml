@@ -49,10 +49,10 @@ profiles:
     policy: PROD
     notes: Writing, deploy, undeploy, reprocess, and test injection tools are not registered.
 
-  # Reserved for future open-source Mirth Connect Docker lab
+  # Open-source Mirth Connect lab (ADR-0009). Enable locally after `labs/mirthoss` is up.
   mirth_oss:
-    display_name: Open-source Mirth Connect lab (planned)
-    base_url: https://127.0.0.1:8443
+    display_name: Open-source Mirth Connect lab
+    base_url: https://127.0.0.1:19443
     username: admin
     password_env: MIRTHCRAFT_MIRTH_PASSWORD
     password_file_env: MIRTHCRAFT_MIRTH_PASSWORD_FILE
@@ -63,4 +63,6 @@ profiles:
       - 127.0.0.1
       - localhost
       - "::1"
-    notes: Not provisioned yet. See docs/lab/MIRTH_OSS.md.
+    notes: >
+      Scaffold in labs/mirthoss (nextgenhealthcare/connect:4.5.2).
+      Set enabled:true locally after first login; see docs/lab/MIRTH_OSS.md.

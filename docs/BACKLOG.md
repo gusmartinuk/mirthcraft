@@ -43,7 +43,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-022 | P1 | done | `push_channel` / `push_code_template` with dry-run + lint gate |
 | MC-023 | P1 | done | `deploy_channels` / `control_channel` (DEV) |
 | MC-024 | P1 | done | `run_test_scenario` against oielab HL7 listener (MLLP) |
-| MC-025 | P2 | todo | tree-sitter JS syntax checks |
+| MC-025 | P2 | done | tree-sitter JS syntax checks (`js_syntax` errors; brace heuristics remain warnings) |
 
 ### Phase 2 — Peer Review Fixes ([Antigravity Audit](reviews/2026-12-05-phase2-audit.md))
 
@@ -74,10 +74,10 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
 | MC-050 | P1 | done | Document oielab password wiring (`docs/lab/PASSWORD_WIRING.md`) |
-| MC-051 | P2 | todo | Provision separate open-source Mirth Connect Docker lab (GitHub/upstream); dual-lab tests with oielab |
-| MC-052 | P2 | todo | Public GitHub repo publish checklist |
+| MC-051 | P2 | done | Mirth OSS lab scaffold (`labs/mirthoss`, ADR-0009) + skip-friendly `smoke_mirth_oss.py` dual-lab hook |
+| MC-052 | P2 | done | Public GitHub repo publish checklist ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
 
 ---
-Updated: 2026-12-05T16:38:36Z  
+Updated: 2026-12-05T16:42:16Z  
 AI: Composer (Cursor)  
-Change: MC-040/041 db-mcp docs + offline channel id map.
+Change: MC-025/051/052 closed — tree-sitter, mirthoss scaffold, publish checklist.

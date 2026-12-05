@@ -33,6 +33,6 @@ Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids`
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T16:38:36Z  
+Updated: 2026-12-05T16:42:16Z  
 AI: Composer (Cursor)  
-Change: Phase 4 MC-040/041 done; labs MC-051/052 remain.
+Change: Backlog core items closed (MC-025/051/052); operator starts mirthoss + public push when ready.

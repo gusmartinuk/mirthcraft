@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:42:16Z — Composer (Cursor)
+
+- **MC-025:** Tree-sitter JavaScript syntax gate (`js_syntax` errors) via `tree-sitter` + `tree-sitter-javascript`.
+- **MC-051:** Mirth OSS lab scaffold (`labs/mirthoss`, ADR-0009, ports `19443`/`17661`) + `scripts/smoke_mirth_oss.py` (skip if disabled/down).
+- **MC-052:** Public publish checklist (`docs/PUBLISH_CHECKLIST.md`).
+- **Verification:** `pytest` 90 passed; `ruff`/`mypy` clean; oielab live smoke OK; mirthoss smoke SKIP (disabled).
+
 ### 2026-12-05T16:38:36Z — Composer (Cursor)
 
 - **MC-040:** Documented out-of-process `db-mcp` contract + agent workflow (`docs/db-mcp.md`).

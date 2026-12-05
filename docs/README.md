@@ -15,6 +15,8 @@ All committed project records are **English**. Local operator commands may be Tu
 | [AI_ORCHESTRATION.md](AI_ORCHESTRATION.md) | Multi-agent operating model |
 | [agents/](agents/) | Per-agent instructions (Cursor, Antigravity, OpenHands) |
 | [lab/](lab/) | Lab integration notes (oielab, Mirth OSS, password wiring) |
+| [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md) | Pre-public GitHub publish gate |
+| [db-mcp.md](db-mcp.md) | Out-of-process DB companion contract |
 | [CHANGELOG.md](CHANGELOG.md) | Chronological changes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and documentation standards |
 | [templates/](templates/) | Issue / session note templates |

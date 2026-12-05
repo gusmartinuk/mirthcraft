@@ -49,6 +49,17 @@ def test_brace_imbalance_is_warning(linter: WorkspaceLinter) -> None:
     assert brace and brace[0].severity == "warning"
 
 
+def test_tree_sitter_syntax_error(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text("var x = ;\n")
+    syntax = [f for f in findings if f.rule == "js_syntax"]
+    assert syntax and syntax[0].severity == "error"
+
+
+def test_tree_sitter_accepts_valid_js(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text("var x = 1;\nlogger.info('ok');\n")
+    assert not any(f.rule == "js_syntax" for f in findings)
+
+
 def test_paren_in_comment_does_not_warn(linter: WorkspaceLinter) -> None:
     findings = linter.lint_text("// 1) validate PID\nlogger.info('ok :)');\n")
     assert not any(f.rule in {"js_brace_balance", "js_paren_balance"} for f in findings)
