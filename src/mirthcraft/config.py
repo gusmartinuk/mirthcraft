@@ -34,6 +34,7 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "control_channel",
         "run_test_scenario",
         "export_backup",
+        "prepare_prod_release",
     }
 )
 

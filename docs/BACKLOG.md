@@ -58,7 +58,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
-| MC-030 | P2 | todo | `prepare_prod_release` |
+| MC-030 | P2 | done | `prepare_prod_release` offline DEV↔PROD tree compare (MCP + CLI; reuse script diff primitives) |
 | MC-031 | P2 | todo | MCP prompts (`full_flow_code_review`, etc.) |
 | MC-032 | P2 | todo | Streamable HTTP transport + Compose publish port |
 
@@ -78,6 +78,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:35:05Z  
+Updated: 2026-12-05T16:36:47Z  
 AI: Composer (Cursor)  
-Change: MC-029 closed — Phase 2 peer-review backlog complete.
+Change: MC-030 prepare_prod_release offline release diff.

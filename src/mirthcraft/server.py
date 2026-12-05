@@ -22,7 +22,15 @@ from mirthcraft.config import (
 )
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.redactor import Redactor
-from mirthcraft.tools import authoring, diagnostics, discovery, lifecycle, testing, workspace
+from mirthcraft.tools import (
+    authoring,
+    diagnostics,
+    discovery,
+    lifecycle,
+    release,
+    testing,
+    workspace,
+)
 
 T = TypeVar("T")
 
@@ -465,6 +473,35 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 "export_backup",
                 {"channel_ids": channel_ids},
                 workspace.export_backup(client, backup_root, channel_ids=channel_ids),
+            )
+
+    if "prepare_prod_release" in registered:
+
+        @mcp.tool()
+        async def prepare_prod_release(
+            prod_tree: str,
+            channel_ids: list[str] | None = None,
+            include_code_templates: bool = True,
+        ) -> dict[str, Any]:
+            """Offline compare DEV workspace to a PROD pull/backup tree (no live PROD session)."""
+
+            async def _prepare() -> dict[str, Any]:
+                result = release.prepare_prod_release(
+                    settings.workspace,
+                    prod_tree,
+                    channel_ids=channel_ids,
+                    include_code_templates=include_code_templates,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "prepare_prod_release",
+                {
+                    "prod_tree": prod_tree,
+                    "channel_ids": channel_ids,
+                    "include_code_templates": include_code_templates,
+                },
+                _prepare(),
             )
 
     return mcp

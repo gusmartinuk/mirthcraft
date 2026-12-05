@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:36:47Z — Composer (Cursor)
+
+- **MC-030:** `prepare_prod_release` offline DEV↔PROD compare (pull tree or `export_backup` XML); MCP (DEV/PROD) + `mirthcraft prepare-prod-release`; reuses script-diff primitives; no second live Mirth session.
+- **Verification:** `pytest` 79 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:35:05Z — Composer (Cursor)
 
 - **MC-029:** `diff_channel` (MCP + CLI) comparing local scripts to server or `.mirth_base.xml`; structured `MirthApiError` results on authoring/lifecycle; constructor `target=` wins over `MIRTHCRAFT_ENV`; `TestSettings` + `mypy` packages include `tests`; smoke/SPEC alignment; `deploy_channels` library default `dry_run=True`.

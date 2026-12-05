@@ -1,0 +1,323 @@
+"""Offline PROD release comparison (no second live Mirth session)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from mirthcraft.core.xml_engine import XmlEngine, collect_editable_scripts
+from mirthcraft.tools.authoring import ScriptDiff, _script_changes, channel_identity
+
+
+class ChannelReleaseDiff(BaseModel):
+    channel_id: str | None = None
+    channel_name: str | None = None
+    presence: Literal["both", "dev_only", "prod_only"]
+    identical: bool
+    script_changes: list[ScriptDiff] = Field(default_factory=list)
+    detail: str | None = None
+
+
+class TemplateReleaseDiff(BaseModel):
+    library_id: str | None = None
+    library_name: str | None = None
+    presence: Literal["both", "dev_only", "prod_only"]
+    identical: bool
+    script_changes: list[ScriptDiff] = Field(default_factory=list)
+    detail: str | None = None
+
+
+class PrepareProdReleaseResult(BaseModel):
+    ok: bool
+    identical: bool
+    compared_to: Literal["prod_tree"] = "prod_tree"
+    prod_layout: Literal["pull", "backup"] | None = None
+    workspace: str
+    prod_tree: str
+    channels: list[ChannelReleaseDiff] = Field(default_factory=list)
+    code_templates: list[TemplateReleaseDiff] = Field(default_factory=list)
+    detail: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected JSON object in {path}")
+    return {str(k): v for k, v in data.items()}
+
+
+def _channel_meta(channel_dir: Path) -> tuple[str | None, str | None]:
+    meta_path = channel_dir / "channel.meta.json"
+    if meta_path.is_file():
+        meta = _read_json(meta_path)
+        cid = str(meta.get("id") or "") or None
+        name = str(meta.get("name") or "") or None
+        if cid:
+            return cid, name
+    base = channel_dir / ".mirth_base.xml"
+    if base.is_file():
+        try:
+            cid, name = channel_identity(channel_dir, base.read_bytes())
+            return cid, name or None
+        except ValueError:
+            return None, None
+    return None, None
+
+
+def _library_meta(lib_dir: Path) -> tuple[str | None, str | None]:
+    meta_path = lib_dir / "library.meta.json"
+    if meta_path.is_file():
+        meta = _read_json(meta_path)
+        return str(meta.get("id") or "") or None, str(meta.get("name") or "") or None
+    return None, lib_dir.name
+
+
+def _index_channel_dirs(channels_root: Path) -> dict[str, Path]:
+    indexed: dict[str, Path] = {}
+    if not channels_root.is_dir():
+        return indexed
+    for child in sorted(channels_root.iterdir()):
+        if not child.is_dir():
+            continue
+        cid, _name = _channel_meta(child)
+        if cid:
+            indexed[cid] = child
+    return indexed
+
+
+def _index_library_dirs(templates_root: Path) -> dict[str, Path]:
+    indexed: dict[str, Path] = {}
+    if not templates_root.is_dir():
+        return indexed
+    for child in sorted(templates_root.iterdir()):
+        if not child.is_dir():
+            continue
+        lid, _name = _library_meta(child)
+        key = lid or child.name
+        indexed[key] = child
+    return indexed
+
+
+def _collect_template_scripts(lib_dir: Path) -> dict[str, str]:
+    scripts: dict[str, str] = {}
+    for path in sorted(lib_dir.glob("*.js")):
+        scripts[path.name] = path.read_text(encoding="utf-8")
+    return scripts
+
+
+def _detect_prod_layout(prod_tree: Path) -> Literal["pull", "backup"]:
+    if (prod_tree / "channels").is_dir():
+        # Pull tree: channel dirs with .mirth_base.xml; backup: flat *.xml.
+        for child in (prod_tree / "channels").iterdir():
+            if child.is_dir() and (
+                (child / ".mirth_base.xml").is_file() or (child / "channel.meta.json").is_file()
+            ):
+                return "pull"
+            if child.is_file() and child.suffix.lower() == ".xml":
+                return "backup"
+        if (prod_tree / "backup.meta.json").is_file():
+            return "backup"
+        return "pull"
+    if (prod_tree / "backup.meta.json").is_file():
+        return "backup"
+    raise FileNotFoundError(
+        f"prod_tree must contain channels/ (pull or backup layout): {prod_tree}"
+    )
+
+
+def _materialize_backup_channels(prod_tree: Path, staging: Path) -> Path:
+    """Decompile flat backup XML files into a pull-shaped channels tree."""
+    src = prod_tree / "channels"
+    engine = XmlEngine()
+    for xml_path in sorted(src.glob("*.xml")):
+        # decompile_channel writes workspace_root/channels/<slug>/
+        engine.decompile_channel(xml_path.read_bytes(), staging)
+    return staging
+
+
+def _resolve_prod_tree(prod_tree: str | Path) -> Path:
+    path = Path(prod_tree).expanduser().resolve()
+    if not path.is_dir():
+        raise FileNotFoundError(f"prod_tree directory not found: {path}")
+    return path
+
+
+def prepare_prod_release(
+    workspace: Path,
+    prod_tree: str | Path,
+    *,
+    channel_ids: list[str] | None = None,
+    include_code_templates: bool = True,
+) -> PrepareProdReleaseResult:
+    """
+    Compare active workspace (DEV authoring tree) to an offline PROD pull/backup.
+
+    Never opens a MirthClient — PROD artifacts must already be on disk.
+    """
+    workspace = workspace.expanduser().resolve()
+    try:
+        prod_root = _resolve_prod_tree(prod_tree)
+    except FileNotFoundError as exc:
+        return PrepareProdReleaseResult(
+            ok=False,
+            identical=False,
+            workspace=str(workspace),
+            prod_tree=str(prod_tree),
+            detail=str(exc),
+        )
+
+    staging: Path | None = None
+    try:
+        try:
+            layout = _detect_prod_layout(prod_root)
+        except FileNotFoundError as exc:
+            return PrepareProdReleaseResult(
+                ok=False,
+                identical=False,
+                workspace=str(workspace),
+                prod_tree=str(prod_root),
+                detail=str(exc),
+            )
+
+        compare_root = prod_root
+        if layout == "backup":
+            staging = Path(tempfile.mkdtemp(prefix="mirthcraft-prod-release-"))
+            compare_root = _materialize_backup_channels(prod_root, staging)
+
+        wanted = set(channel_ids) if channel_ids else None
+        dev_channels = _index_channel_dirs(workspace / "channels")
+        prod_channels = _index_channel_dirs(compare_root / "channels")
+        all_ids = sorted(set(dev_channels) | set(prod_channels))
+        if wanted is not None:
+            all_ids = [cid for cid in all_ids if cid in wanted]
+
+        channel_diffs: list[ChannelReleaseDiff] = []
+        for cid in all_ids:
+            dev_dir = dev_channels.get(cid)
+            prod_dir = prod_channels.get(cid)
+            if dev_dir is None and prod_dir is not None:
+                _cid, name = _channel_meta(prod_dir)
+                channel_diffs.append(
+                    ChannelReleaseDiff(
+                        channel_id=cid,
+                        channel_name=name,
+                        presence="prod_only",
+                        identical=False,
+                        detail="Present only in PROD tree",
+                    )
+                )
+                continue
+            if prod_dir is None and dev_dir is not None:
+                _cid, name = _channel_meta(dev_dir)
+                channel_diffs.append(
+                    ChannelReleaseDiff(
+                        channel_id=cid,
+                        channel_name=name,
+                        presence="dev_only",
+                        identical=False,
+                        detail="Present only in DEV workspace",
+                    )
+                )
+                continue
+            assert dev_dir is not None and prod_dir is not None
+            _cid, name = _channel_meta(dev_dir)
+            changes = _script_changes(
+                collect_editable_scripts(dev_dir),
+                collect_editable_scripts(prod_dir),
+            )
+            channel_diffs.append(
+                ChannelReleaseDiff(
+                    channel_id=cid,
+                    channel_name=name,
+                    presence="both",
+                    identical=len(changes) == 0,
+                    script_changes=changes,
+                    detail=None if not changes else f"{len(changes)} script difference(s)",
+                )
+            )
+
+        template_diffs: list[TemplateReleaseDiff] = []
+        if include_code_templates:
+            dev_libs = _index_library_dirs(workspace / "code_templates")
+            prod_libs = _index_library_dirs(compare_root / "code_templates")
+            # Backup layout has no templates; empty prod index is OK.
+            all_libs = sorted(set(dev_libs) | set(prod_libs))
+            for lid in all_libs:
+                dev_dir = dev_libs.get(lid)
+                prod_dir = prod_libs.get(lid)
+                if dev_dir is None and prod_dir is not None:
+                    _id, name = _library_meta(prod_dir)
+                    template_diffs.append(
+                        TemplateReleaseDiff(
+                            library_id=lid,
+                            library_name=name,
+                            presence="prod_only",
+                            identical=False,
+                            detail="Present only in PROD tree",
+                        )
+                    )
+                    continue
+                if prod_dir is None and dev_dir is not None:
+                    _id, name = _library_meta(dev_dir)
+                    template_diffs.append(
+                        TemplateReleaseDiff(
+                            library_id=lid,
+                            library_name=name,
+                            presence="dev_only",
+                            identical=False,
+                            detail="Present only in DEV workspace",
+                        )
+                    )
+                    continue
+                assert dev_dir is not None and prod_dir is not None
+                _id, name = _library_meta(dev_dir)
+                changes = _script_changes(
+                    _collect_template_scripts(dev_dir),
+                    _collect_template_scripts(prod_dir),
+                )
+                template_diffs.append(
+                    TemplateReleaseDiff(
+                        library_id=lid,
+                        library_name=name,
+                        presence="both",
+                        identical=len(changes) == 0,
+                        script_changes=changes,
+                        detail=None if not changes else f"{len(changes)} template difference(s)",
+                    )
+                )
+
+        identical = all(c.identical for c in channel_diffs) and all(
+            t.identical for t in template_diffs
+        )
+        if not channel_diffs and not template_diffs:
+            detail = "No channels (or templates) found to compare"
+            identical = True
+        elif identical:
+            detail = "DEV workspace matches offline PROD tree for compared artifacts"
+        else:
+            mismatched = sum(1 for c in channel_diffs if not c.identical) + sum(
+                1 for t in template_diffs if not t.identical
+            )
+            detail = f"{mismatched} artifact(s) differ between DEV workspace and PROD tree"
+
+        return PrepareProdReleaseResult(
+            ok=True,
+            identical=identical,
+            prod_layout=layout,
+            workspace=str(workspace),
+            prod_tree=str(prod_root),
+            channels=channel_diffs,
+            code_templates=template_diffs,
+            detail=detail,
+        )
+    finally:
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)

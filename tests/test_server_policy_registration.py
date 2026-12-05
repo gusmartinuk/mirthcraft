@@ -22,6 +22,7 @@ def test_prod_server_omits_write_tools(
     assert "pull_channels" in names
     assert "validate_workspace" in names
     assert "diff_channel" in names
+    assert "prepare_prod_release" in names
     assert "push_channel" not in names
     assert "push_code_template" not in names
     assert "deploy_channels" not in names
@@ -48,6 +49,7 @@ def test_dev_server_registers_discovery(
     assert "control_channel" in names
     assert "run_test_scenario" in names
     assert "pull_code_templates" in names
+    assert "prepare_prod_release" in names
 
 
 def test_test_profile_omits_push(
@@ -61,6 +63,7 @@ def test_test_profile_omits_push(
     assert "pull_channels" in names
     assert "validate_workspace" in names
     assert "diff_channel" in names
+    assert "prepare_prod_release" not in names
     assert "push_channel" not in names
     assert "push_code_template" not in names
     assert "deploy_channels" not in names

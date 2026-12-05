@@ -77,7 +77,8 @@ Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profi
 
 ### Phase 3
 
-`prepare_prod_release`, MCP prompts, Streamable HTTP / FastAPI Docker packaging.
+- DEV + PROD: `prepare_prod_release` (offline compare of active workspace to a PROD `pull_channels` tree or `export_backup` directory; no second live Mirth session).
+- MCP prompts; Streamable HTTP / FastAPI Docker packaging.
 
 ### Phase 4
 
@@ -147,6 +148,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T16:35:05Z  
+Updated: 2026-12-05T16:36:47Z  
 AI: Composer (Cursor)  
-Change: Phase 2 peer-review close — diff_channel, dry_run defaults, no convenience JS.
+Change: Phase 3 prepare_prod_release documented + registered for DEV/PROD.

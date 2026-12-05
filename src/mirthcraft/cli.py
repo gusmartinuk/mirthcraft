@@ -103,6 +103,32 @@ def main(argv: list[str] | None = None) -> int:
         help="Print full LintReport JSON",
     )
 
+    release_cmd = sub.add_parser(
+        "prepare-prod-release",
+        help="Offline compare workspace to a PROD pull/backup tree (no live PROD session)",
+    )
+    release_cmd.add_argument(
+        "prod_tree",
+        help="Path to PROD pull workspace root or export_backup directory",
+    )
+    release_cmd.add_argument(
+        "--channel-id",
+        action="append",
+        dest="channel_ids",
+        default=None,
+        help="Limit comparison to channel id (repeatable)",
+    )
+    release_cmd.add_argument(
+        "--no-code-templates",
+        action="store_true",
+        help="Skip code_templates/ comparison",
+    )
+    release_cmd.add_argument(
+        "--json",
+        action="store_true",
+        help="Print PrepareProdReleaseResult JSON",
+    )
+
     args = parser.parse_args(argv)
 
     if args.command == "compile":
@@ -191,6 +217,56 @@ def main(argv: list[str] | None = None) -> int:
             if payload.get("detail"):
                 print(payload["detail"])
         return 0 if payload.get("ok") else 1
+
+    if args.command == "prepare-prod-release":
+        from mirthcraft.tools.release import prepare_prod_release
+
+        settings, profile, _defaults = resolve_active_profile(Settings())
+        if not is_tool_allowed("prepare_prod_release", profile.policy):
+            print(
+                f"Refusing prepare-prod-release under policy={profile.policy.value} "
+                f"(target={profile.key}). DEV or PROD only.",
+                file=sys.stderr,
+            )
+            return 2
+        release_result = prepare_prod_release(
+            settings.workspace,
+            args.prod_tree,
+            channel_ids=args.channel_ids,
+            include_code_templates=not args.no_code_templates,
+        )
+        release_payload = release_result.as_dict()
+        if args.json:
+            print(json.dumps(release_payload, indent=2))
+        else:
+            print(
+                f"prepare-prod-release identical={release_payload.get('identical')} "
+                f"layout={release_payload.get('prod_layout')} "
+                f"channels={len(release_payload.get('channels') or [])} "
+                f"templates={len(release_payload.get('code_templates') or [])}"
+            )
+            for channel in release_payload.get("channels") or []:
+                if not isinstance(channel, dict):
+                    continue
+                print(
+                    f"  channel [{channel.get('presence')}] "
+                    f"{channel.get('channel_name') or channel.get('channel_id')} "
+                    f"identical={channel.get('identical')}"
+                )
+                for change in channel.get("script_changes") or []:
+                    if isinstance(change, dict):
+                        print(f"    [{change.get('change')}] {change.get('path')}")
+            for library in release_payload.get("code_templates") or []:
+                if not isinstance(library, dict):
+                    continue
+                print(
+                    f"  template [{library.get('presence')}] "
+                    f"{library.get('library_name') or library.get('library_id')} "
+                    f"identical={library.get('identical')}"
+                )
+            if release_payload.get("detail"):
+                print(release_payload["detail"])
+        return 0 if release_payload.get("ok") and release_payload.get("identical") else 1
 
     if args.command == "push":
         import asyncio
