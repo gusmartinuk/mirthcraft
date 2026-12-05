@@ -143,6 +143,22 @@ def _materialize_backup_channels(prod_tree: Path, staging: Path) -> Path:
     return staging
 
 
+def _materialize_backup_tree(prod_tree: Path, staging: Path) -> Path:
+    """Materialize backup channels + copy pull-shaped code_templates/ if present."""
+    _materialize_backup_channels(prod_tree, staging)
+    src_templates = prod_tree / "code_templates"
+    if src_templates.is_dir():
+        dest = staging / "code_templates"
+        dest.mkdir(parents=True, exist_ok=True)
+        for child in sorted(src_templates.iterdir()):
+            if child.is_dir():
+                target = dest / child.name
+                if target.exists():
+                    shutil.rmtree(target)
+                shutil.copytree(child, target)
+    return staging
+
+
 def _resolve_prod_tree(prod_tree: str | Path) -> Path:
     path = Path(prod_tree).expanduser().resolve()
     if not path.is_dir():
@@ -190,7 +206,7 @@ def prepare_prod_release(
         compare_root = prod_root
         if layout == "backup":
             staging = Path(tempfile.mkdtemp(prefix="mirthcraft-prod-release-"))
-            compare_root = _materialize_backup_channels(prod_root, staging)
+            compare_root = _materialize_backup_tree(prod_root, staging)
 
         wanted = set(channel_ids) if channel_ids else None
         dev_channels = _index_channel_dirs(workspace / "channels")
@@ -248,8 +264,7 @@ def prepare_prod_release(
         notes: list[str] = []
         if include_code_templates:
             prod_templates_dir = compare_root / "code_templates"
-            # export_backup only writes channels/*.xml — skip false-positive
-            # "dev_only" template drift against backup layouts.
+            # Older channel-only backups lack code_templates/; skip false-positive drift.
             if layout == "backup" and not prod_templates_dir.is_dir():
                 notes.append(
                     "Skipped code template compare: PROD backup layout has no code_templates/"

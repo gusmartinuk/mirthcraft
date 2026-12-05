@@ -468,14 +468,28 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
     if "export_backup" in registered:
 
         @mcp.tool()
-        async def export_backup(channel_ids: list[str] | None = None) -> dict[str, Any]:
-            """Export timestamped channel XML backups under the workspace backups folder."""
+        async def export_backup(
+            channel_ids: list[str] | None = None,
+            library_ids: list[str] | None = None,
+            include_code_templates: bool = True,
+        ) -> dict[str, Any]:
+            """Export timestamped channel XML + code template backups under workspace/backups/."""
             client = await _get_client()
             backup_root = settings.workspace / "backups"
             return await _run(
                 "export_backup",
-                {"channel_ids": channel_ids},
-                workspace.export_backup(client, backup_root, channel_ids=channel_ids),
+                {
+                    "channel_ids": channel_ids,
+                    "library_ids": library_ids,
+                    "include_code_templates": include_code_templates,
+                },
+                workspace.export_backup(
+                    client,
+                    backup_root,
+                    channel_ids=channel_ids,
+                    library_ids=library_ids,
+                    include_code_templates=include_code_templates,
+                ),
             )
 
     if "prepare_prod_release" in registered:

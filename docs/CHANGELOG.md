@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:34:41Z — Composer (Cursor)
+
+- **MC-072:** `export_backup` writes pull-shaped `code_templates/` (+ meta); `prepare_prod_release` materializes them from backup trees; CLI `--channels-only` / `--library-id`.
+- **Verification:** `make check` 112 passed.
+
 ### 2026-12-05T17:33:59Z — Composer (Cursor)
 
 - **MC-071:** CLI parity — `list-channels`, `pull`, `backup`, `topology`, `deploy`, `control` (PROD-safe; deploy/control default dry-run / `--apply`).

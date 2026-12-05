@@ -134,7 +134,7 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 - Phase 1 tools may return plain `dict`/`list` JSON.
 - From Phase 2 onward, all MCP tool inputs/outputs and structured errors **must** use strict Pydantic v2 models.
 - Redaction is mandatory on all profiles (`DEV`/`TEST`/`PROD`); no disable flag.
-- `export_backup` Phase 1: channels only. Phase 2+: also code templates + global scripts.
+- `export_backup`: channels XML + code template libraries (pull-shaped under `code_templates/`). Global scripts reserved until a stable REST surface exists (`global_scripts: null` in meta).
 - `prepare_prod_release` compares offline PROD pull/backup trees to DEV workspace (no dual live sessions).
 
 ## 10. Non-goals (current)
@@ -149,6 +149,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T17:14:38Z  
+Updated: 2026-12-05T17:34:41Z  
 AI: Composer (Cursor)  
-Change: mirth_oss lab marked live (Connect 4.5.2).
+Change: export_backup includes code templates; global scripts still reserved.

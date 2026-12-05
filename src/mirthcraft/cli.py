@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
 
     backup_cmd = sub.add_parser(
         "backup",
-        help="Export timestamped channel XML backup under workspace/backups/",
+        help="Export timestamped channel XML + code template backup under workspace/backups/",
     )
     backup_cmd.add_argument(
         "--channel-id",
@@ -241,6 +241,18 @@ def main(argv: list[str] | None = None) -> int:
         dest="channel_ids",
         default=None,
         help="Limit backup to channel id (repeatable)",
+    )
+    backup_cmd.add_argument(
+        "--library-id",
+        action="append",
+        dest="library_ids",
+        default=None,
+        help="Limit code-template backup to library id (repeatable)",
+    )
+    backup_cmd.add_argument(
+        "--channels-only",
+        action="store_true",
+        help="Skip code template libraries (legacy channel-only backup)",
     )
     backup_cmd.add_argument(
         "--out",
@@ -388,20 +400,29 @@ def main(argv: list[str] | None = None) -> int:
 
         async def _backup(client: MirthClient) -> dict[str, Any]:
             return await workspace_tools.export_backup(
-                client, backup_root, channel_ids=args.channel_ids
+                client,
+                backup_root,
+                channel_ids=args.channel_ids,
+                library_ids=args.library_ids,
+                include_code_templates=not args.channels_only,
             )
 
         meta = _run_with_client(settings, profile, defaults, _backup)
         if args.json:
             print(json.dumps(meta, indent=2))
         else:
+            libs = meta.get("code_template_libraries") or []
             print(
                 f"backup target={meta.get('target')} "
                 f"files={len(meta.get('files') or [])} "
+                f"libraries={len(libs)} "
                 f"created_at={meta.get('created_at')}"
             )
             for path in meta.get("files") or []:
-                print(f"  {path}")
+                print(f"  channel {path}")
+            for lib in libs:
+                if isinstance(lib, dict):
+                    print(f"  library {lib.get('id')} -> {lib.get('path')}")
         return 0
 
     if args.command == "topology":

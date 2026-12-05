@@ -168,7 +168,18 @@ async def export_backup(
     backup_root: Path,
     *,
     channel_ids: list[str] | None = None,
+    library_ids: list[str] | None = None,
+    include_code_templates: bool = True,
 ) -> dict[str, Any]:
+    """Export timestamped channel XMLs (+ code template libraries when enabled).
+
+    Layout under ``backup-<stamp>/``:
+    - ``channels/*.xml`` — flat channel XML (legacy backup shape)
+    - ``code_templates/<slug>/`` — pull-shaped libraries (``.mirth_base.xml`` + ``*.js``)
+    - ``backup.meta.json``
+
+    Global scripts are not exported yet (no stable REST surface); recorded as null.
+    """
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out = backup_root / f"backup-{stamp}"
     channels_dir = out / "channels"
@@ -189,10 +200,20 @@ async def export_backup(
             raise ValueError(f"Refusing to write backup outside target dir: {path}")
         path.write_text(xml, encoding="utf-8")
         written.append(str(path))
+
+    libraries: list[dict[str, Any]] = []
+    if include_code_templates:
+        template_manifest = await pull_code_templates(
+            client, out, library_ids=library_ids
+        )
+        libraries = list(template_manifest.get("libraries") or [])
+
     meta = {
         "created_at": stamp,
         "target": client.profile.key,
         "files": written,
+        "code_template_libraries": libraries,
+        "global_scripts": None,
     }
     (out / "backup.meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta

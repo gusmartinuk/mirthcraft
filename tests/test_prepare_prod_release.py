@@ -115,6 +115,43 @@ def test_prepare_prod_release_backup_skips_dev_templates(tmp_path: Path) -> None
     assert result.detail and "Skipped code template compare" in result.detail
 
 
+def test_prepare_prod_release_backup_compares_templates(tmp_path: Path) -> None:
+    """Newer backups with code_templates/ should compare against DEV libraries."""
+    dev = tmp_path / "dev"
+    _seed_workspace(dev)
+    for root in (dev,):
+        lib = root / "code_templates" / "lib-abcd1234"
+        lib.mkdir(parents=True)
+        (lib / "library.meta.json").write_text(
+            json.dumps({"id": "lib-1", "name": "Shared"}) + "\n",
+            encoding="utf-8",
+        )
+        (lib / "helper.js").write_text("function a(){ return 1; }\n", encoding="utf-8")
+
+    backup = tmp_path / "backup-20260101T000000Z"
+    channels = backup / "channels"
+    channels.mkdir(parents=True)
+    shutil.copy(SAMPLE, channels / "sample.xml")
+    (backup / "backup.meta.json").write_text(
+        json.dumps({"created_at": "20260101T000000Z", "files": []}) + "\n",
+        encoding="utf-8",
+    )
+    prod_lib = backup / "code_templates" / "lib-abcd1234"
+    prod_lib.mkdir(parents=True)
+    (prod_lib / "library.meta.json").write_text(
+        json.dumps({"id": "lib-1", "name": "Shared"}) + "\n",
+        encoding="utf-8",
+    )
+    (prod_lib / "helper.js").write_text("function a(){}\n", encoding="utf-8")
+
+    result = prepare_prod_release(dev, backup)
+    assert result.ok
+    assert result.identical is False
+    assert len(result.code_templates) == 1
+    assert result.code_templates[0].presence == "both"
+    assert result.code_templates[0].identical is False
+
+
 def test_prepare_prod_release_code_templates(tmp_path: Path) -> None:
     dev = tmp_path / "dev"
     prod = tmp_path / "prod"
