@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:41:53Z — Composer (Cursor)
+
+- **MC-077:** `scaffold_channel` / CLI `scaffold` clones a pulled `.mirth_base.xml` or fixture (retarget id/name only; no invented XStream).
+- **Verification:** `make check` 126 passed.
+
 ### 2026-12-05T17:41:17Z — Composer (Cursor)
 
 - **MC-076:** Server global scripts via `GET`/`PUT /api/server/globalScripts`; workspace `global_scripts/` layout; MCP/CLI pull + push (dry-run default); export_backup + lint coverage.

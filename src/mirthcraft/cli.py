@@ -82,6 +82,28 @@ def main(argv: list[str] | None = None) -> int:
     info = sub.add_parser("info", help="Show active profile and registered tools")
     info.add_argument("--json", action="store_true")
 
+    scaffold_cmd = sub.add_parser(
+        "scaffold",
+        help="Clone a channel workspace from a pulled base or fixture (no invented XML)",
+    )
+    scaffold_cmd.add_argument("--name", required=True, help="New channel display name")
+    scaffold_cmd.add_argument(
+        "--from-channel-dir",
+        default=None,
+        help="Existing pulled channel dir/slug under workspace/channels/",
+    )
+    scaffold_cmd.add_argument(
+        "--from-xml",
+        default=None,
+        help="Fixture or channel XML path (e.g. sample_channel.xml under tests/fixtures)",
+    )
+    scaffold_cmd.add_argument(
+        "--channel-id",
+        default=None,
+        help="Optional UUID (default: random)",
+    )
+    scaffold_cmd.add_argument("--json", action="store_true")
+
     compile_cmd = sub.add_parser(
         "compile",
         help="Patch-compile a pulled channel directory into XML (writes channel.compiled.xml)",
@@ -612,6 +634,35 @@ def main(argv: list[str] | None = None) -> int:
             )
             if payload.get("detail"):
                 print(payload["detail"])
+        return 0 if payload.get("ok") else 1
+
+    if args.command == "scaffold":
+        from mirthcraft.tools.scaffold import scaffold_channel
+
+        settings, profile, _defaults = resolve_active_profile(Settings())
+        if not is_tool_allowed("scaffold_channel", profile.policy):
+            return _refuse_policy("scaffold", profile, hint="scaffold_channel not allowed.")
+        if bool(args.from_channel_dir) == bool(args.from_xml):
+            print("Provide exactly one of --from-channel-dir / --from-xml", file=sys.stderr)
+            return 2
+        try:
+            payload = scaffold_channel(
+                settings.workspace,
+                name=args.name,
+                from_channel_dir=args.from_channel_dir,
+                from_xml=args.from_xml,
+                channel_id=args.channel_id,
+            )
+        except (FileNotFoundError, ValueError, PermissionError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"scaffold ok={payload.get('ok')} name={payload.get('channel_name')} "
+                f"id={payload.get('channel_id')} -> {payload.get('path')}"
+            )
         return 0 if payload.get("ok") else 1
 
     if args.command == "compile":

@@ -280,6 +280,38 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
             return await _run("validate_workspace", {}, _validate())
 
+    if "scaffold_channel" in registered:
+
+        @mcp.tool()
+        async def scaffold_channel(
+            name: str,
+            from_channel_dir: str | None = None,
+            from_xml: str | None = None,
+            channel_id: str | None = None,
+        ) -> dict[str, Any]:
+            """Clone a channel workspace from a pulled base or fixture (no invented XML)."""
+            from mirthcraft.tools.scaffold import scaffold_channel as _scaffold
+
+            async def _run_scaffold() -> dict[str, Any]:
+                return _scaffold(
+                    settings.workspace,
+                    name=name,
+                    from_channel_dir=from_channel_dir,
+                    from_xml=from_xml,
+                    channel_id=channel_id,
+                )
+
+            return await _run(
+                "scaffold_channel",
+                {
+                    "name": name,
+                    "from_channel_dir": from_channel_dir,
+                    "from_xml": from_xml,
+                    "channel_id": channel_id,
+                },
+                _run_scaffold(),
+            )
+
     if "diff_channel" in registered:
 
         @mcp.tool()

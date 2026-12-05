@@ -21,6 +21,7 @@ def test_prod_server_omits_write_tools(
     assert "list_channels" in names
     assert "pull_channels" in names
     assert "validate_workspace" in names
+    assert "scaffold_channel" in names
     assert "diff_channel" in names
     assert "prepare_prod_release" in names
     assert "push_channel" not in names

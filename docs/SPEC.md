@@ -65,7 +65,7 @@ Redaction is mandatory and non-disableable on **all** profiles (`DEV` / `TEST` /
 
 ### Phase 1 (MVP — complete)
 
-Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `export_backup`.
+Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel`, `export_backup`.
 
 Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profile`, `mirthcraft://workspace/manifest`.
 
@@ -156,6 +156,6 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T17:42:00Z  
+Updated: 2026-12-05T17:43:30Z  
 AI: Composer (Cursor)  
-Change: Global scripts workspace + `/api/server/globalScripts` (MC-076).
+Change: `scaffold_channel` clones pulled base/fixture (MC-077).
