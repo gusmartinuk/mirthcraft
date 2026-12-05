@@ -1,25 +1,25 @@
 # Project status snapshot
 
-Captured: 2026-12-05T18:35:00Z · AI: Composer (Cursor)
+Captured: 2026-12-05T18:55:00Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- Phases 1–6 complete; pre-tag fixes **MC-096–MC-099** closed.
-- **`v0.3.0`** live on GitHub + PyPI (**OPS-009** done).
+- **`v0.3.0`** live on GitHub + PyPI (**OPS-009**).
+- **`MC-100`–`MC-102`** closed; package version **`0.3.1`** in tree.
+- **OPS-011** (tag + PyPI `v0.3.1`) awaits Gus approval.
 
 ## Links
 
-- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.3.0
-- PyPI: https://pypi.org/project/mirthcraft/0.3.0/
-- Publish run: https://github.com/gusmartinuk/mirthcraft/actions/runs/47554327870
+- Release draft: [releases/v0.3.1.md](releases/v0.3.1.md)
+- Current public: https://pypi.org/project/mirthcraft/0.3.0/
 - Quickstart: [QUICKSTART.md](QUICKSTART.md)
 
 ## Next
 
-- Optional **OPS-010** (GHCR `mirthcraft-http` image) if desired.
-- New backlog only as Gus/Antigravity request.
+1. Gus approve **OPS-011** → tag `v0.3.1` + Trusted Publish.
+2. Optional **OPS-010** (GHCR image).
 
 ---
-Updated: 2026-12-05T18:35:00Z  
+Updated: 2026-12-05T18:55:00Z  
 AI: Composer (Cursor)  
-Change: OPS-009 complete — v0.3.0 on GitHub + PyPI.
+Change: MC-100–MC-102 done; 0.3.1 ready for OPS-011.

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -52,9 +54,10 @@ def test_run_init_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert raw["profiles"]["dev"]["base_url"] == "https://127.0.0.1:8443"
     assert (home / "workspace").is_dir()
     snippet = result.mcp_snippet["mcpServers"]["mirthcraft"]
-    assert snippet["command"] == "uvx"
-    assert snippet["args"] == ["mirthcraft", "serve"]
+    assert snippet["command"] != "uvx"  # bare name forbidden; use absolute which() path
+    assert snippet["args"][-1] == "serve"
     assert "env" not in snippet
+    assert result.mcp_snippet.get("_launcher") in {"uvx", "mirthcraft", "python -m"}
 
 
 def test_init_prod_refuses_insecure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -280,7 +283,10 @@ def test_format_init_text_wraps_mcp_servers(
     assert '"mcpServers"' in text
     assert "--target" in text and "prod" in text
     snippet = result.mcp_snippet["mcpServers"]["mirthcraft-prod"]
-    assert snippet["args"] == ["mirthcraft", "--target", "prod", "serve"]
+    assert "--target" in snippet["args"]
+    assert "prod" in snippet["args"]
+    assert snippet["args"][-1] == "serve"
+    assert snippet["command"] != "uvx"
 
 
 def test_init_setdefault_preserves_custom_defaults_workspace(
@@ -318,3 +324,83 @@ def test_normalize_profile_key() -> None:
         normalize_profile_key("../x")
     with pytest.raises(ValueError):
         normalize_profile_key("")
+
+
+def test_noninteractive_oielab_keeps_verify_ssl_false(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MC-100: preset default must win when --insecure is omitted."""
+    monkeypatch.chdir(tmp_path)
+    result = run_init(
+        non_interactive=True,
+        preset="oielab",
+        password_value="pw",
+        no_test=True,
+    )
+    raw = yaml.safe_load(result.config_path.read_text(encoding="utf-8"))
+    assert raw["profiles"]["dev"]["verify_ssl"] is False
+    assert raw["profiles"]["dev"]["base_url"] == "https://127.0.0.1:18443"
+
+
+def test_noninteractive_mirth_oss_keeps_verify_ssl_false(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    result = run_init(
+        non_interactive=True,
+        profile="mirth_oss",
+        preset="mirth_oss",
+        password_value="pw",
+        no_test=True,
+    )
+    raw = yaml.safe_load(result.config_path.read_text(encoding="utf-8"))
+    assert raw["profiles"]["mirth_oss"]["verify_ssl"] is False
+
+
+def test_build_mcp_snippet_falls_back_without_uvx(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MC-101: never emit bare 'uvx' when uvx is missing from PATH."""
+
+    def fake_which(name: str) -> str | None:
+        if name == "uvx":
+            return None
+        if name == "mirthcraft":
+            return "/opt/venvs/mirthcraft/bin/mirthcraft"
+        return None
+
+    monkeypatch.setattr(shutil, "which", fake_which)
+    snippet = build_mcp_snippet(profile="dev")
+    entry = snippet["mcpServers"]["mirthcraft"]
+    assert entry["command"] == "/opt/venvs/mirthcraft/bin/mirthcraft"
+    assert entry["args"] == ["serve"]
+    assert snippet["_launcher"] == "mirthcraft"
+
+
+def test_build_mcp_snippet_uses_absolute_uvx(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_which(name: str) -> str | None:
+        if name == "uvx":
+            return "/home/user/.local/bin/uvx"
+        if name == "mirthcraft":
+            return "/opt/bin/mirthcraft"
+        return None
+
+    monkeypatch.setattr(shutil, "which", fake_which)
+    snippet = build_mcp_snippet(profile="prod")
+    entry = snippet["mcpServers"]["mirthcraft-prod"]
+    assert entry["command"] == "/home/user/.local/bin/uvx"
+    assert entry["args"] == ["mirthcraft", "--target", "prod", "serve"]
+    assert snippet["_launcher"] == "uvx"
+
+
+def test_build_mcp_snippet_module_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    snippet = build_mcp_snippet(profile="dev")
+    entry = snippet["mcpServers"]["mirthcraft"]
+    assert entry["command"] == sys.executable
+    assert entry["args"] == ["-m", "mirthcraft", "serve"]
+    assert snippet["_launcher"] == "python -m"

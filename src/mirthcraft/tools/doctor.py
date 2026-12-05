@@ -376,6 +376,16 @@ def format_doctor_text(report: DoctorReport) -> str:
         if check.ok and check.severity == "warning":
             mark = "WARN"
         lines.append(f"[{mark}] {check.name}: {check.message}")
+        if check.name == "connectivity" and check.ok and check.details:
+            version = check.details.get("engine_version")
+            channels = check.details.get("channel_count")
+            extras: list[str] = []
+            if version is not None:
+                extras.append(f"engine={version}")
+            if channels is not None:
+                extras.append(f"channels={channels}")
+            if extras:
+                lines.append(f"       {', '.join(extras)}")
         if check.hint:
             lines.append(f"       hint: {check.hint}")
     return "\n".join(lines)

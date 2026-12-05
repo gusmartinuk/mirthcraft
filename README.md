@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring — with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha — Phases 1–6 complete; **`mirthcraft==0.3.0`** on PyPI  
+**Status:** Alpha — Phases 1–6 complete; **`mirthcraft==0.3.1`** (tag/PyPI via OPS-011)  
 **Python:** 3.12+
 
 ## Quick start
@@ -53,7 +53,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.3.0
+# pin: pip install mirthcraft==0.3.1
 
 mirthcraft info
 mirthcraft doctor --offline

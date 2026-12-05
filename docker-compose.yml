@@ -5,7 +5,7 @@ x-mirthcraft: &mirthcraft
   build:
     context: .
     dockerfile: docker/Dockerfile
-  image: mirthcraft:0.3.0
+  image: mirthcraft:0.3.1
   restart: "no"
   environment:
     MIRTHCRAFT_TARGET: ${MIRTHCRAFT_TARGET:-dev}

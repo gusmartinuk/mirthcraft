@@ -1,7 +1,7 @@
 # Publishing `mirthcraft` to PyPI
 
 Package name: **`mirthcraft`** — live at https://pypi.org/project/mirthcraft/  
-Current release: **`0.3.0`** on PyPI (Trusted Publishing via `publish.yml` + env `pypi`; workflow runs ruff/mypy/pytest + tag/version match).
+Current public: **`0.3.0`** on PyPI. In-tree target for **OPS-011:** **`0.3.1`** (Trusted Publishing via `publish.yml` + env `pypi`).
 
 ## Automated path (Trusted Publishing)
 
@@ -30,15 +30,15 @@ Never commit the token. Prefer Trusted Publishing.
 ## Install
 
 ```bash
-pip install mirthcraft==0.3.0
+pip install mirthcraft==0.3.1
 # or: uvx mirthcraft --version
 mirthcraft --version
 python -m mirthcraft info
 ```
 
-IDE MCP wiring (Cursor / Antigravity): [MCP.md](MCP.md) · [QUICKSTART.md](QUICKSTART.md). Release notes: [releases/v0.3.0.md](releases/v0.3.0.md).
+IDE MCP wiring (Cursor / Antigravity): [MCP.md](MCP.md) · [QUICKSTART.md](QUICKSTART.md). Release notes: [releases/v0.3.1.md](releases/v0.3.1.md) (after OPS-011).
 
 ---
-Updated: 2026-12-05T18:35:00Z  
+Updated: 2026-12-05T18:55:00Z  
 AI: Composer (Cursor)  
-Change: OPS-009 — mirthcraft==0.3.0 published.
+Change: Prep docs for 0.3.1 / OPS-011.

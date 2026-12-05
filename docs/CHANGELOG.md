@@ -5,6 +5,23 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T18:55:00Z — Composer (Cursor)
+
+- **MC-100–MC-102:** Onboarding polish — non-interactive oielab/mirth_oss keep `verify_ssl: false`; MCP snippet absolute `uvx` / `mirthcraft` / `python -m` fallback; interactive Cursor write prompt; TLS `(Y/n)`/`(y/N)`; Standard+Custom before labs; doctor engine/channel lines; Windows PowerShell `uv` in Quickstart.
+- **Version:** Bump to `0.3.1` (tag/PyPI via **OPS-011** after Gus approval).
+- **Verification:** `make check` **174** passed; `make verify-onboarding` OK (`mirthcraft-0.3.1` wheel).
+
+### 2026-12-05T18:49:15Z — Antigravity
+
+- **Live outside-user trial (`mirthcraft==0.3.0`):** Verified end-to-end foreign-`/tmp` onboarding (`demo`, interactive TTY `init`, `doctor`, `list-channels`, `pull`, `validate`, `diff`, `push --dry-run`, `scaffold`, `backup`, `prepare-prod-release`, and live MCP `stdio` handshake against both Mirth 4.5.2 and OIE 4.7.0).
+- **Backlog (`v0.3.1` queued):** Filed `MC-101` (`P1` `build_mcp_snippet()` fallback when `uvx` absent + GUI full path), `MC-102` (`P2` interactive `--write-cursor` prompt, TLS prompt casing, preset ordering, `doctor` version/channel output, Windows PowerShell `uv` command in `QUICKSTART.md`), and `OPS-011`.
+
+### 2026-12-05T18:37:45Z — Antigravity
+
+- **MC-100 (`v0.3.1` queued):** Filed minor `init_wizard.py:279` (`tls_answer`) follow-up so `--non-interactive --preset oielab|mirth_oss` (without `--insecure`) preserves preset `verify_ssl: false` default (`docs/QUICKSTART.md`).
+
+## [0.3.0] — 2026-12-05
+
 ### 2026-12-05T18:35:00Z — Composer (Cursor)
 
 - **OPS-009:** Tag + GitHub Release `v0.3.0` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47554327870)).
@@ -290,6 +307,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T18:28:52Z  
+Updated: 2026-12-05T18:49:15Z  
 AI: Antigravity  
-Change: Recorded v0.3.0 pre-tag audit findings MC-096–MC-099; hold OPS-009.
+Change: Logged MC-101–MC-102 and OPS-011 for v0.3.1 polish from live user trial.

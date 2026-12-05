@@ -145,8 +145,22 @@ def main() -> int:
         if info_payload.get("target") != "dev":
             print(f"FAIL: info target={info_payload.get('target')!r}", file=sys.stderr)
             return 1
-        if info_payload.get("version") != "0.3.0":
-            print(f"FAIL: info version={info_payload.get('version')!r}", file=sys.stderr)
+        ver_probe = _run(
+            [
+                str(venv_dir / "bin" / "python"),
+                "-c",
+                "from mirthcraft import __version__; print(__version__)",
+            ],
+            cwd=foreign,
+            env=base_env,
+        )
+        expected_version = (ver_probe.stdout or "").strip()
+        if info_payload.get("version") != expected_version:
+            print(
+                f"FAIL: info version={info_payload.get('version')!r} "
+                f"expected={expected_version!r}",
+                file=sys.stderr,
+            )
             return 1
         expected_ws = (home / "workspace").resolve()
         if Path(str(info_payload.get("workspace"))).resolve() != expected_ws:

@@ -5,8 +5,14 @@ Two paths: **offline demo in ~30 seconds**, or **live Mirth/OIE setup in ~2 minu
 Requires [uv](https://docs.astral.sh/uv/) (`uvx`) **or** Python 3.12+ with `pipx` / `pip`.
 
 ```bash
-# Install uv (once)
+# Install uv (once) — Linux / macOS
 curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://astral.sh/uv/install.ps1 | iex
 ```
 
 Fallbacks without uv:
@@ -118,6 +124,6 @@ uvx mirthcraft pull
 ```
 
 ---
-Updated: 2026-12-05T18:20:00Z  
+Updated: 2026-12-05T18:55:00Z  
 AI: Composer (Cursor)  
-Change: Phase 6 single-page quickstart (MC-094).
+Change: Windows PowerShell uv install (MC-102).

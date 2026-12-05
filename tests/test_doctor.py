@@ -86,6 +86,23 @@ def test_doctor_tls_wrapped_in_connect_error() -> None:
     assert _is_tls_cert_error(httpx.ConnectError("connection refused")) is False
 
 
+def test_format_doctor_text_includes_engine_and_channels() -> None:
+    from mirthcraft.tools.doctor import DoctorCheck, DoctorReport, format_doctor_text
+
+    report = DoctorReport(ok=True, target="dev")
+    report.add(
+        DoctorCheck(
+            name="connectivity",
+            ok=True,
+            message="Connected to https://127.0.0.1:18443",
+            details={"engine_version": "4.7.0", "channel_count": 3},
+        )
+    )
+    text = format_doctor_text(report)
+    assert "engine=4.7.0" in text
+    assert "channels=3" in text
+
+
 def test_doctor_skips_file_mode_when_env_password_wins(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

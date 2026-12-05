@@ -137,36 +137,57 @@ def _scoped_env_names(profile: str, policy: PolicyProfile) -> tuple[str, str]:
 
 
 def build_mcp_snippet(*, profile: str = "dev") -> dict[str, Any]:
-    """Zero-secret MCP server entry (uvx-first)."""
+    """Zero-secret MCP server entry.
+
+    Prefer absolute ``uvx`` (GUI PATH-safe), else ``mirthcraft`` console script,
+    else ``sys.executable -m mirthcraft``. Never emit a bare ``uvx`` command when
+    ``uvx`` is not on PATH (avoids Cursor ``spawn uvx ENOENT``).
+    """
     profile = normalize_profile_key(profile)
-    args = ["mirthcraft", "serve"]
-    if profile != "dev":
-        args = ["mirthcraft", "--target", profile, "serve"]
-    entry: dict[str, Any] = {
-        "command": "uvx",
-        "args": args,
-    }
-    which = shutil.which("mirthcraft")
     target_args = ["--target", profile] if profile != "dev" else []
-    fallbacks: list[dict[str, Any]] = [
-        {
-            "command": sys.executable,
-            "args": ["-m", "mirthcraft", *target_args, "serve"],
-        }
-    ]
-    if which:
-        fallbacks.insert(
-            0,
-            {
-                "command": which,
-                "args": [*target_args, "serve"],
-            },
-        )
+    uvx_path = shutil.which("uvx")
+    mirth_path = shutil.which("mirthcraft")
+
+    uvx_entry: dict[str, Any] | None = (
+        {"command": uvx_path, "args": ["mirthcraft", *target_args, "serve"]}
+        if uvx_path
+        else None
+    )
+    binary_entry: dict[str, Any] | None = (
+        {"command": mirth_path, "args": [*target_args, "serve"]} if mirth_path else None
+    )
+    module_entry: dict[str, Any] = {
+        "command": sys.executable,
+        "args": ["-m", "mirthcraft", *target_args, "serve"],
+    }
+
+    if uvx_entry is not None:
+        entry = uvx_entry
+        launcher = "uvx"
+    elif binary_entry is not None:
+        entry = binary_entry
+        launcher = "mirthcraft"
+    else:
+        entry = module_entry
+        launcher = "python -m"
+
+    fallbacks: list[dict[str, Any]] = []
+    for candidate in (uvx_entry, binary_entry, module_entry):
+        if candidate is None:
+            continue
+        if (
+            candidate.get("command") == entry.get("command")
+            and candidate.get("args") == entry.get("args")
+        ):
+            continue
+        fallbacks.append(candidate)
+
     return {
         "mcpServers": {
             "mirthcraft" if profile == "dev" else f"mirthcraft-{profile}": entry
         },
         "_fallbacks": fallbacks,
+        "_launcher": launcher,
     }
 
 
@@ -275,23 +296,26 @@ def run_init(
     if insecure and policy_enum == PolicyProfile.PROD:
         raise RuntimeError("Refusing to disable TLS verification for PROD policy")
 
-    # Track whether the operator explicitly answered the TLS question.
-    tls_answer: bool | None = insecure if non_interactive else None
+    # Explicit TLS override: only --insecure (non-interactive) or interactive answer.
+    # Non-interactive without --insecure leaves tls_answer=None so preset verify_ssl wins
+    # (oielab/mirth_oss stay verify_ssl=false — MC-100).
+    tls_answer: bool | None = True if (non_interactive and insecure) else None
+    ask_write_cursor = False
 
     if not non_interactive and sys.stdin.isatty() and interactive_in is None:
         print("MirthCraft init — create ~/.mirthcraft config (no secrets in mcp.json)")
         profile = _prompt("Profile key", profile) or profile
         print("Presets:")
         print("  1) Standard Mirth/OIE https://localhost:8443")
-        print("  2) Local oielab :18443")
-        print("  3) Local mirthoss :19443")
-        print("  4) Custom URL")
+        print("  2) Custom URL")
+        print("  3) Local oielab :18443")
+        print("  4) Local mirthoss :19443")
         choice = _prompt("Choose preset", "1")
         preset_map: dict[str, PresetName] = {
             "1": "standard",
-            "2": "oielab",
-            "3": "mirth_oss",
-            "4": "custom",
+            "2": "custom",
+            "3": "oielab",
+            "4": "mirth_oss",
         }
         preset = preset_map.get(choice, "custom")
         if preset == "custom":
@@ -309,8 +333,9 @@ def run_init(
             if preset in PRESETS:
                 preset_verify = bool(PRESETS[preset]["verify_ssl"])
             default_ans = "Y" if preset_verify else "n"
+            yn_hint = "(Y/n)" if preset_verify else "(y/N)"
             verify_ans = _prompt(
-                "Use HTTPS certificate verification? (Y/n)",
+                f"Use HTTPS certificate verification? {yn_hint}",
                 default_ans,
             )
             lowered = verify_ans.strip().lower()
@@ -322,6 +347,8 @@ def run_init(
                 use_verify = preset_verify
             tls_answer = not use_verify  # True ⇒ insecure
             insecure = bool(tls_answer)
+        if not write_cursor:
+            ask_write_cursor = True
 
     profile = normalize_profile_key(profile)
 
@@ -416,6 +443,10 @@ def run_init(
 
     snippet = build_mcp_snippet(profile=profile)
     cursor_path = None
+    if ask_write_cursor and not write_cursor:
+        cursor_ans = _prompt("Write Cursor ~/.cursor/mcp.json now? (Y/n)", "Y")
+        if cursor_ans.strip().lower() in {"", "y", "yes"}:
+            write_cursor = True
     if write_cursor:
         cursor_path = merge_cursor_mcp(snippet, cursor_config=cursor_config)
 
@@ -446,9 +477,13 @@ def run_init(
 def format_init_text(result: InitResult) -> str:
     servers = result.mcp_snippet.get("mcpServers") or {}
     mcp_json = {"mcpServers": servers}
-    # Prefer the first server entry's args for the summary line.
-    first_entry = next(iter(servers.values()), {"command": "uvx", "args": ["mirthcraft", "serve"]})
+    first_entry = next(
+        iter(servers.values()),
+        {"command": "uvx", "args": ["mirthcraft", "serve"]},
+    )
+    cmd = first_entry.get("command") or "uvx"
     args = first_entry.get("args") or ["mirthcraft", "serve"]
+    launcher = result.mcp_snippet.get("_launcher") or "uvx"
     lines = [
         result.message,
         f"  home:    {result.home}",
@@ -459,7 +494,7 @@ def format_init_text(result: InitResult) -> str:
         "Cursor / Antigravity mcp.json (no secrets):",
         json.dumps(mcp_json, indent=2),
         "",
-        f'Prefer: command=uvx args={json.dumps(args)} after `mirthcraft init`.',
+        f"Launcher: {launcher} → command={cmd!r} args={json.dumps(args)}",
     ]
     for warning in result.warnings or []:
         lines.append(f"warning: {warning}")

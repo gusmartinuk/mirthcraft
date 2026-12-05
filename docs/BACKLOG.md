@@ -136,6 +136,14 @@ Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation detai
 | MC-098 | P1 | done | Fix `doctor.py` TLS cert-error detection inside `httpx.ConnectError`, truly read-only missing-dir check, and password-source permission check; decouple `demo.py` from `resolve_active_profile()` + sort `*.js` ([V3-03, V3-04](reviews/2026-12-05-v0.3.0-pretag-audit.md)) |
 | MC-099 | P2 | done | Bump `docker-compose.yml` image to `0.3.0`, update `docs/PYPI.md`, draft `docs/releases/v0.3.0.md`, and replace `pass` stub with real assertions in `scripts/verify_wheel_onboarding.py` ([V3-06](reviews/2026-12-05-v0.3.0-pretag-audit.md)) |
 
+## Post-v0.3.0 Polish (v0.3.1)
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-100 | P2 | done | Fix `init_wizard.py` (`tls_answer`) so `--non-interactive --preset oielab\|mirth_oss` (without `--insecure`) respects preset `verify_ssl: false` default, matching `docs/QUICKSTART.md` |
+| MC-101 | P1 | done | Fix `build_mcp_snippet()` in `init_wizard.py` to detect `shutil.which("uvx")` (using full path for GUI PATH safety) and fall back to `shutil.which("mirthcraft")` or `sys.executable -m mirthcraft` when `uvx` is not installed (prevents `spawn uvx ENOENT` for `pip`/`pipx` users) |
+| MC-102 | P2 | done | Polish onboarding UX: interactive `init` prompt to auto-write Cursor `mcp.json` (`Y/n`), match `(Y/n)` vs `(y/N)` casing to preset default, list `Standard :8443` + `Custom URL` before lab presets, print engine version & channel count in `format_doctor_text()`, and add Windows PowerShell `uv` install command to `docs/QUICKSTART.md` |
+
 ## Human / ops follow-ups (not blocking agents)
 
 | ID | Priority | Status | Item |
@@ -150,8 +158,9 @@ Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation detai
 | OPS-008 | P1 | done | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
 | OPS-009 | P1 | done | Cut GitHub Release `v0.3.0` + PyPI Trusted Publish ([releases/v0.3.0.md](releases/v0.3.0.md)); MC-090–MC-099 closed |
 | OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
+| OPS-011 | P2 | todo | Cut `v0.3.1` patch release + PyPI Trusted Publish after `MC-100`–`MC-102` + Gus approval ([releases/v0.3.1.md](releases/v0.3.1.md)) |
 
 ---
-Updated: 2026-12-05T18:35:00Z  
+Updated: 2026-12-05T18:55:00Z  
 AI: Composer (Cursor)  
-Change: OPS-009 done — v0.3.0 GitHub Release + PyPI.
+Change: Closed MC-100–MC-102; package 0.3.1 ready for OPS-011.
