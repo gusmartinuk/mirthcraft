@@ -66,7 +66,7 @@ Redaction is mandatory and non-disableable on `PROD`.
 ### Phase 1 (MVP — in progress)
 
 Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `pull_channels`, `validate_workspace`, `export_backup`.
-Phase 2 (DEV): `push_channel`, `push_code_template` (default `dry_run=true`).
+Phase 2 (DEV): `push_channel`, `push_code_template` (default `dry_run=true`), `deploy_channels`, `control_channel`.
 
 Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profile`, `mirthcraft://workspace/manifest`.
 

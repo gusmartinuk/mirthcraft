@@ -15,7 +15,7 @@ Read-only discovery, diagnostics, redaction, pull, backup.
 
 ## Phase 2 — Authoring + validation + tests (active)
 
-Patch compile (**MC-020**), linter (**MC-021**), push (**MC-022**) done; next deploy/control + synthetic test runner.
+Authoring stack through deploy/control (**MC-020–023**) done; next `run_test_scenario` (MC-024).
 
 ## Phase 3 — Release prep + HTTP packaging
 
@@ -33,6 +33,6 @@ Out-of-process read-only `db-mcp` workflows (Mirth message tables + EXPLAIN).
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T16:21:50Z  
+Updated: 2026-12-05T16:22:28Z  
 AI: Composer (Cursor)  
-Change: Phase 2 — MC-020–022 done; next MC-023 deploy/control.
+Change: Phase 2 — MC-020–023 done; next MC-024 test runner.

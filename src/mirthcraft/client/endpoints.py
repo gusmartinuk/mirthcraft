@@ -48,3 +48,15 @@ def message_path(channel_id: str, message_id: str) -> str:
 
 def code_template_path(template_id: str) -> str:
     return ApiPaths.CODE_TEMPLATE.format(template_id=_q(template_id))
+
+
+def channel_deploy_path(channel_id: str) -> str:
+    return f"{channel_path(channel_id)}/_deploy"
+
+
+def channel_undeploy_path(channel_id: str) -> str:
+    return f"{channel_path(channel_id)}/_undeploy"
+
+
+def channel_control_path(channel_id: str, action: str) -> str:
+    return f"{channel_path(channel_id)}/_{action}"

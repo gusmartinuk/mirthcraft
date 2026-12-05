@@ -34,6 +34,7 @@ flowchart LR
 | `core/xml_engine.py` | Decompile / patch compile |
 | `core/linter.py` | Coding-standards gate (`validate_workspace`) |
 | `tools/authoring.py` | Compile + lint + push (dry-run default) |
+| `tools/lifecycle.py` | Deploy / undeploy / start-stop-pause-resume-halt |
 | `core/redactor.py` | HL7 / JSON / XML PHI-PII masking |
 | `core/topology.py` | Channel dependency graph |
 | `core/audit.py` | JSONL audit trail (no raw payloads) |
@@ -54,6 +55,6 @@ flowchart LR
 | Streamable HTTP | Phase 3 | Docker shared service |
 
 ---
-Updated: 2026-12-05T16:21:50Z  
+Updated: 2026-12-05T16:22:28Z  
 AI: Composer (Cursor)  
-Change: Added authoring push module map.
+Change: Added lifecycle deploy/control module.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
 
@@ -10,8 +11,11 @@ from lxml import etree
 
 from mirthcraft.client.endpoints import (
     ApiPaths,
+    channel_control_path,
+    channel_deploy_path,
     channel_path,
     channel_statistics_path,
+    channel_undeploy_path,
     code_template_path,
     message_path,
     messages_path,
@@ -333,6 +337,69 @@ class MirthClient:
             accept="application/json, text/plain, application/xml, */*",
         )
         return _as_bool(response)
+
+    async def deploy_channel(self, channel_id: str, *, return_errors: bool = True) -> None:
+        await self.request(
+            "POST",
+            channel_deploy_path(channel_id),
+            params={"returnErrors": "true" if return_errors else "false"},
+            accept="application/json, application/xml, */*",
+        )
+
+    async def undeploy_channel(self, channel_id: str, *, return_errors: bool = True) -> None:
+        await self.request(
+            "POST",
+            channel_undeploy_path(channel_id),
+            params={"returnErrors": "true" if return_errors else "false"},
+            accept="application/json, application/xml, */*",
+        )
+
+    async def deploy_channels(
+        self, channel_ids: list[str], *, return_errors: bool = True
+    ) -> None:
+        if len(channel_ids) == 1:
+            await self.deploy_channel(channel_ids[0], return_errors=return_errors)
+            return
+        await self.request(
+            "POST",
+            f"{ApiPaths.CHANNELS}/_deploy",
+            content=json.dumps(channel_ids),
+            headers={"Content-Type": "application/json"},
+            params={"returnErrors": "true" if return_errors else "false"},
+            accept="application/json, application/xml, */*",
+        )
+
+    async def undeploy_channels(
+        self, channel_ids: list[str], *, return_errors: bool = True
+    ) -> None:
+        if len(channel_ids) == 1:
+            await self.undeploy_channel(channel_ids[0], return_errors=return_errors)
+            return
+        await self.request(
+            "POST",
+            f"{ApiPaths.CHANNELS}/_undeploy",
+            content=json.dumps(channel_ids),
+            headers={"Content-Type": "application/json"},
+            params={"returnErrors": "true" if return_errors else "false"},
+            accept="application/json, application/xml, */*",
+        )
+
+    async def control_channel(
+        self,
+        channel_id: str,
+        action: str,
+        *,
+        return_errors: bool = True,
+    ) -> None:
+        allowed = {"start", "stop", "pause", "resume", "halt"}
+        if action not in allowed:
+            raise MirthApiError(f"Unsupported control action: {action}")
+        await self.request(
+            "POST",
+            channel_control_path(channel_id, action),
+            params={"returnErrors": "true" if return_errors else "false"},
+            accept="application/json, application/xml, */*",
+        )
 
 
 def _as_bool(response: httpx.Response) -> bool:

@@ -19,7 +19,7 @@ from mirthcraft.config import (
 )
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.redactor import Redactor
-from mirthcraft.tools import authoring, diagnostics, discovery, workspace
+from mirthcraft.tools import authoring, diagnostics, discovery, lifecycle, workspace
 
 T = TypeVar("T")
 
@@ -300,6 +300,63 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "override": override,
                 },
                 _push(),
+            )
+
+    if "deploy_channels" in registered:
+
+        @mcp.tool()
+        async def deploy_channels(
+            channel_ids: list[str],
+            undeploy: bool = False,
+            dry_run: bool = False,
+        ) -> dict[str, Any]:
+            """Deploy or undeploy channels (DEV only)."""
+            client = await _get_client()
+
+            async def _deploy() -> dict[str, Any]:
+                result = await lifecycle.deploy_channels(
+                    client,
+                    channel_ids,
+                    undeploy=undeploy,
+                    dry_run=dry_run,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "deploy_channels",
+                {"channel_ids": channel_ids, "undeploy": undeploy, "dry_run": dry_run},
+                _deploy(),
+            )
+
+    if "control_channel" in registered:
+
+        @mcp.tool()
+        async def control_channel(
+            channel_id: str,
+            action: str,
+            dry_run: bool = False,
+        ) -> dict[str, Any]:
+            """Start/stop/pause/resume/halt a channel (DEV only)."""
+            client = await _get_client()
+
+            async def _control() -> dict[str, Any]:
+                normalized = action.strip().lower()
+                if normalized not in {"start", "stop", "pause", "resume", "halt"}:
+                    raise ValueError(
+                        "action must be one of: start, stop, pause, resume, halt"
+                    )
+                result = await lifecycle.control_channel(
+                    client,
+                    channel_id,
+                    normalized,
+                    dry_run=dry_run,
+                )
+                return result.as_dict()
+
+            return await _run(
+                "control_channel",
+                {"channel_id": channel_id, "action": action, "dry_run": dry_run},
+                _control(),
             )
 
     if "export_backup" in registered:

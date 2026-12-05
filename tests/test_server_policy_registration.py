@@ -49,6 +49,8 @@ def test_dev_server_registers_discovery(tmp_path: Path, monkeypatch: pytest.Monk
     assert "validate_workspace" in names
     assert "push_channel" in names
     assert "push_code_template" in names
+    assert "deploy_channels" in names
+    assert "control_channel" in names
 
 
 def test_test_profile_omits_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -66,4 +68,6 @@ def test_test_profile_omits_push(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert "validate_workspace" in names
     assert "push_channel" not in names
     assert "push_code_template" not in names
+    assert "deploy_channels" not in names
+    assert "control_channel" not in names
     assert "run_test_scenario" not in names  # not registered until implemented

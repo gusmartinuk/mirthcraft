@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:22:28Z — Composer (Cursor)
+
+- **MC-023:** `deploy_channels` / `control_channel` (start/stop/pause/resume/halt) via Mirth engine/status APIs; DEV MCP registration + dry-run.
+- **Verification:** `pytest` 53 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:21:50Z — Composer (Cursor)
 
 - **MC-022:** `push_channel` / `push_code_template` with lint gate, default `dry_run=true`, Mirth PUT/create client methods, `mirthcraft push` CLI.
@@ -67,6 +72,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:21:50Z  
+Updated: 2026-12-05T16:22:28Z  
 AI: Composer (Cursor)  
-Change: MC-022 push_channel / push_code_template dry-run.
+Change: MC-023 deploy/control lifecycle tools.
