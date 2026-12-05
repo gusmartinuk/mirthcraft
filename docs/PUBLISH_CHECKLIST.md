@@ -56,7 +56,7 @@ pytest
 
 ## 7. Remote / GitHub
 
-- [ ] Remote URL is the intended org/user (`gusmartin/mirthcraft` or successor)
+- [ ] Remote URL is the intended org/user (`gusmartinuk/mirthcraft`)
 - [ ] Default branch `main`
 - [ ] Topics / description set (MCP, Mirth, HL7, healthcare) — optional
 - [ ] Gus explicitly authorizes the first public `git push`

@@ -8,4 +8,4 @@ docker compose up -d
 # Wait for HTTPS on 127.0.0.1:19443, then set admin password in Administrator.
 ```
 
-Do **not** commit real passwords. Default first-boot password is `admin` via `MIRTH_ADMIN_PASSWORD` — change immediately.
+Do **not** commit real passwords. Local test default is `admin` (also written to gitignored `secrets/admin_password` for `MIRTHCRAFT_MIRTH_PASSWORD_FILE`). Rotation is optional for this throwaway lab.

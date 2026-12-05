@@ -14,7 +14,7 @@ Antigravity Phase 1 audit (`docs/reviews/2026-12-05-phase1-audit.md`) found P0 P
 3. **Code template workspace:** `workspace/code_templates/<library_slug>/.mirth_base.xml`, `<template_slug>.js`, and `library.meta.json`.
 4. **`prepare_prod_release` (Phase 3):** Offline compare of a PROD read-only pull/backup tree against the DEV workspace. Do not open a second live PROD session inside a DEV-locked MCP process.
 5. **Redaction:** Mandatory and non-disableable on **all** profiles including `DEV`. No “raw PHI to LLM” escape hatch.
-6. **Public hygiene:** Move Turkish draft `spec1.md` to gitignored `scratch/`. GitHub URL `https://github.com/gusmartin/mirthcraft` is correct. `git init` on `main` is authorized.
+6. **Public hygiene:** Move Turkish draft `spec1.md` to gitignored `scratch/`. Public GitHub URL resolved to `https://github.com/gusmartinuk/mirthcraft` (authenticated owner). `git init` on `main` is authorized.
 7. **Pydantic models:** Strict Pydantic v2 request/response/error models are mandatory from Phase 2; introduce them on tools touched during Phase 1 P0 fixes when practical.
 8. **Dual lab (later maturity):** Provision a separate open-source Mirth Connect Docker lab from upstream/GitHub (standard install, outside `oielab`). Run automated tests against **both** OIE oielab and Mirth OSS (`MC-051` expanded).
 

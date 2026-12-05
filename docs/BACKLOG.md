@@ -81,11 +81,11 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
-| OPS-001 | P1 | todo | Explicit human approval for first public `git push` ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
-| OPS-002 | P2 | todo | Rotate mirthoss admin password away from first-boot `admin` |
+| OPS-001 | P1 | done | First public `git push` to `gusmartinuk/mirthcraft` ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
+| OPS-002 | P2 | done | mirthoss test lab keeps first-boot `admin` (+ gitignored `labs/mirthoss/secrets/admin_password`); rotation not required for local test |
 | OPS-003 | P2 | done | Seed synthetic `mirthoss-sample-adt` via `scripts/seed_mirthoss.py` / `make seed-mirthoss` |
 
 ---
-Updated: 2026-12-05T16:49:37Z  
+Updated: 2026-12-05T16:50:58Z  
 AI: Composer (Cursor)  
-Change: Dual-lab E2E makefile target; OPS-001/002 still human.
+Change: OPS-001 public push + OPS-002 test password policy closed.

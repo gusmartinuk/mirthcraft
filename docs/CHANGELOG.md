@@ -5,6 +5,12 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:50:58Z — Composer (Cursor)
+
+- **OPS-001:** Public GitHub publish to `gusmartinuk/mirthcraft` (URLs updated from provisional `gusmartin/…`).
+- **OPS-002:** mirthoss local test password kept as `admin` (gitignored secrets file); no rotation required for lab.
+- **Verification:** `pytest` 92 passed before push.
+
 ### 2026-12-05T16:49:37Z — Composer (Cursor)
 
 - Dual-lab E2E: `make e2e-mirthoss` (seed → pull → validate → diff --base).

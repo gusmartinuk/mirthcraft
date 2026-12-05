@@ -52,9 +52,9 @@ dev = [
 mirthcraft = "mirthcraft.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/gusmartin/mirthcraft"
-Documentation = "https://github.com/gusmartin/mirthcraft/tree/main/docs"
-Issues = "https://github.com/gusmartin/mirthcraft/issues"
+Homepage = "https://github.com/gusmartinuk/mirthcraft"
+Documentation = "https://github.com/gusmartinuk/mirthcraft/tree/main/docs"
+Issues = "https://github.com/gusmartinuk/mirthcraft/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mirthcraft"]
