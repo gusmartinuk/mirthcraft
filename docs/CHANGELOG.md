@@ -5,6 +5,10 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T19:28:00Z · Composer (Cursor)
+
+- **OPS-012 prep:** Expanded [outreach/youtube-script.md](outreach/youtube-script.md) with OIE JS-step shell requirement, demo workspace MCP env, Scene 2/3/5 realism, and MC-105 GIF cut notes. Live oielab ADT restored + MLLP `MSA|AA` verified.
+
 ### 2026-12-05T19:25:00Z · Composer (Cursor)
 
 - **Review:** Accepted Antigravity `MC-106` + Phase 7 outreach drafts; `make check` **176** passed. Commit on `main` held for Gus push confirmation.
@@ -333,6 +337,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T19:25:00Z  
+Updated: 2026-12-05T19:28:00Z  
 AI: Composer (Cursor)  
-Change: Reviewed MC-106 + outreach drafts; make check 176; commit held for push.
+Change: OPS-012 youtube-script prep for live OIE demo + MC-105 GIF cut.

@@ -9,11 +9,40 @@
 
 ## Pre-Recording Setup Checklist
 
-1. Start sibling `oielab` (`cd ../OpenIntegration && make up`) and open the OIE Administrator / Dashboard on the right half of the screen.
-2. Confirm MirthCraft `0.3.1+` is wired to `oielab` (`dev` profile) in Cursor (`mirthcraft doctor` all green).
-3. Start from a clean demo workspace (`~/.mirthcraft/workspace` empty or freshly pulled) so `pull_channels` visibly populates the file tree.
-4. Prepare a second terminal tab ready with `mirthcraft --target prod info` (or a `PROD` MCP profile) for Scene 6.
-5. Verify no real passwords, tokens, or personal hostnames appear in open tabs or terminal history.
+### Lab & channels (OIE 4.7.0)
+
+1. Start sibling `oielab` (`cd ../OpenIntegration && make up`) and open Web Admin on the right half: `https://127.0.0.1:18443/oie-webadmin/` (self-signed).
+2. Confirm live channels:
+   - **`oielab-hl7-adt-mllp`** (`ca3ba3d7-…`) **STARTED**, MLLP host port **`16661`** (container `6661`).
+   - Ignore **`oielab-rbac-probe`** (invalid / disabled; do not open it on camera).
+3. **Critical (once before Scene 2):** MirthCraft patches existing script nodes only; it does not invent new XStream filter/transformer elements. In OIE Admin, edit `oielab-hl7-adt-mllp`:
+   - Source **Filter** → Add → **JavaScript** named `ADT type gate` with body `return true;`
+   - Source **Transformer** → Add → **JavaScript** named `ADT normalize` with body:
+     `channelMap.put("msgType", "ADT"); logger.info("OIELAB ADT baseline");`
+   - Save → Deploy. Verify `make send-hl7` (from OpenIntegration) still returns `MSA|AA`.
+4. Optional: clear Dashboard message counters (or note current Received/Sent) so Scene 5 increments are obvious.
+
+### MirthCraft / Cursor wiring
+
+5. Use a dedicated demo workspace (already staged at `~/.mirthcraft-demo/workspace`). Cursor MCP `env` for recording:
+
+```json
+{
+  "MIRTHCRAFT_TARGET": "dev",
+  "MIRTHCRAFT_VERIFY_SSL": "false",
+  "MIRTHCRAFT_PASSWORD_FILE": "/home/gusmartin/GUSDEV/2026/OpenIntegration/secrets/admin_password",
+  "MIRTHCRAFT_WORKSPACE": "/home/gusmartin/.mirthcraft-demo/workspace"
+}
+```
+
+6. `mirthcraft doctor` all green; package `0.3.1+` (editable checkout or `uvx mirthcraft==0.3.1` plus local unreleased `document_channel` if showing MC-106 before the next PyPI cut).
+7. Before rolling camera: empty `channels/` under the demo workspace (or delete the ADT folder only) so `pull_channels` visibly populates the tree. Keep `tests/scenarios.yaml` on the ADT channel after pull (or re-copy from `~/.mirthcraft-demo/` notes) with scenario `adt_a01_smoke` → `127.0.0.1:16661`.
+8. Second terminal tab ready for Scene 6: `mirthcraft --target prod info` (PROD omits write/deploy tools).
+9. Screen layout: 50/50 split, font large, hide password files / `.env` / OS notifications. Synthetic HL7 only (`DOE^JOHN`, `PAT001`).
+
+### MC-105 GIF cut (from the same take)
+
+10. After recording, export a 30 to 45s silent loop for README: Scene 2 pull+edit+OIE refresh (about 15s) + Scene 5 MLLP counters + `[REDACTED]` flash (about 15 to 20s). Target width 1280px; no audio required.
 
 ---
 
@@ -30,9 +59,9 @@
 ### Scene 2: Pull & Edit a Live HL7 Channel (`0:30–1:30`) *[LinkedIn Cut Start]*
 
 - **Left (Cursor):** Type prompt:
-  > `Pull the HL7 ADT channel from OIE into the workspace, then add a source filter accepting only ADT^A01 and ADT^A08, wrap the transformer in try/catch with logger.error, validate, diff against the server, and run a dry-run push.`
+  > `Pull the HL7 ADT channel from OIE into the workspace, then edit the existing source filter to accept only ADT^A01 and ADT^A08, wrap the existing transformer in try/catch with logger.error, validate, diff against the server, and run a dry-run push.`
 - **On screen:**
-  - `pull_channels` creates `channels/oielab-hl7-adt-mllp-.../` with `.mirth_base.xml` (untouched) and clean per-step `.js` / `.json` files.
+  - `pull_channels` creates `channels/oielab-hl7-adt-mllp-.../` with `.mirth_base.xml` (untouched) and clean per-step `.js` / `.json` files (filter + transformer shells from the OIE prep step).
   - Cursor edits only the `.js` step files, runs `validate_workspace` (coding standards + Rhino E4X syntax check), runs `diff_channel`, and runs `push_channel(dry_run=true)`.
 - **Left (Cursor):** Approve apply + deploy:
   > `Apply the push and deploy the channel.`
@@ -45,11 +74,12 @@
 ### Scene 3: Create a New Channel Without Writing XML (`1:30–2:10`)
 
 - **Left (Cursor):** Type prompt:
-  > `Scaffold a new channel named "Lab ORU Alert" from our pulled base XML, add a transformer step that logs abnormal OBX-8 flags, validate, push, and deploy it.`
-- **On screen:** `scaffold_channel` clones the known-good base XML with a fresh UUID and name, Cursor edits the transformer `.js`, lints, pushes, and deploys.
+  > `Scaffold a new channel named "Lab ORU Alert" from the pulled ADT base XML, validate, push, and deploy it.`
+- **On screen:** `scaffold_channel` clones the known-good `.mirth_base.xml` with a fresh UUID and name (no hand-written XStream), lints, pushes, and deploys. Optional: tweak the cloned transformer `.js` logger line before push if you want a visible script delta.
 - **Right (OIE Web UI):** Click **Refresh** on Dashboard. Show **`Lab ORU Alert`** appearing live as **`STARTED`**.
 - **Narration:**
   > "Even creating a brand-new channel never invents XStream XML from scratch. MirthCraft clones a verified base, retargets only the top-level ID and name, and deploys it cleanly."
+- **Cleanup after take:** undeploy/delete `Lab ORU Alert` from OIE so the lab stays tidy.
 
 ---
 
@@ -70,14 +100,15 @@
 ### Scene 5: Live MLLP Test + Redacted Error Forensics (`2:50–3:45`) *[LinkedIn Cut Core]*
 
 - **Left (Cursor):** Type prompt:
-  > `Run the synthetic HL7 ADT^A01 MLLP test scenario against the ADT channel.`
-- **On screen:** `run_test_scenario` sends framed MLLP HL7 to `:16661` and receives `MSA|AA`.
-- **Right (OIE Web UI):** Click **Refresh** on Dashboard. Show **`Received: 1, Sent: 1`** live.
-- **Left (Cursor):** Show an error trace via `search_error_messages` / `get_message_trace`:
-  - Point to OIE message store (synthetic `PATIENT^DEMO` visible in OIE).
-  - Point to Cursor response (`PID` / patient fields automatically replaced with `[REDACTED]`, while the JS stack trace and HL7 structure stay intact for debugging).
+  > `Run the synthetic HL7 ADT^A01 MLLP test scenario adt_a01_smoke against the ADT channel.`
+- **On screen:** `run_test_scenario` sends framed MLLP HL7 to `:16661` and receives `MSA|AA` (ACK message type may show as `[REDACTED_NAME]` in the tool result: that is the redactor).
+- **Right (OIE Web UI):** Click **Refresh** on Dashboard. Show Received/Sent counters increment live.
+- **Left (Cursor):** Open message forensics via `search_error_messages` and/or `get_message_trace` on the ADT channel:
+  - Optional live ERROR: temporarily set the transformer to `throw "demo";`, push+deploy, send one HL7, then restore the try/catch script (keeps an ERROR row in the message store for the cut).
+  - Point to OIE message store (synthetic `DOE^JOHN` / `PAT001` visible in OIE).
+  - Point to Cursor response (`PID` / patient fields automatically replaced with `[REDACTED]`, while HL7 structure and any stack text stay usable for debugging).
 - **Narration:**
-  > "When we inspect an errored message, MirthCraft's deterministic redactor strips PHI before the payload ever reaches the model. The AI still sees the exact error and segment structure, never the patient identity." *[LinkedIn Cut End]*
+  > "When we inspect a message, MirthCraft's deterministic redactor strips PHI before the payload ever reaches the model. The AI still sees the segment structure and errors, never the patient identity." *[LinkedIn Cut End]*
 
 ---
 
@@ -131,6 +162,6 @@ Trademarks: Mirth(R) and Mirth Connect(R) are registered trademarks of NextGen H
 ```
 
 ---
-Updated: 2026-12-05T19:16:49Z  
-AI: Antigravity  
-Change: Drafted split-screen OIE + Cursor YouTube script, LinkedIn cut markers, and description (OPS-012).
+Updated: 2026-12-05T19:28:00Z  
+AI: Composer (Cursor)  
+Change: Added OIE JS-step prep, demo workspace MCP env, Scene 2/3/5 realism notes, MC-105 GIF cut.
