@@ -26,7 +26,7 @@ Same codebase standards as Cursor. Use this repo’s English docs as source of t
 **Operators / MCP clients (PyPI):**
 
 ```bash
-pip install -U "mirthcraft==0.1.2"
+pip install -U "mirthcraft==0.2.0"
 mirthcraft info --json
 # or: python -m mirthcraft info --json
 ```
@@ -46,7 +46,11 @@ mirthcraft info --json
 Live labs: sibling oielab (`../OpenIntegration` → `make up`) and/or `labs/mirthoss` (`docker compose up -d`).  
 Do not public-push without Gus ([PUBLISH_CHECKLIST.md](../PUBLISH_CHECKLIST.md)).
 
+## Full check (v0.2.0 pre-tag)
+
+When Gus requests a full check, follow [reviews/2026-12-05-v0.2.0-antigravity-brief.md](../reviews/2026-12-05-v0.2.0-antigravity-brief.md). File findings as backlog IDs; do not cut the release tag yourself.
+
 ---
-Updated: 2026-12-05T17:39:30Z  
+Updated: 2026-12-05T17:45:00Z  
 AI: Composer (Cursor)  
-Change: PyPI-first MCP + link to MCP.md (MC-075).
+Change: v0.2.0 pin + full-check brief link.

@@ -31,7 +31,7 @@ Do **not** public-push without Gus approval ([PUBLISH_CHECKLIST.md](../PUBLISH_C
 Canonical snippets: [MCP.md](../MCP.md).
 
 ```bash
-pip install -U "mirthcraft==0.1.2"
+pip install -U "mirthcraft==0.2.0"
 # mcp.json → absolute …/bin/mirthcraft  OR  …/bin/python -m mirthcraft
 # env → MIRTHCRAFT_PASSWORD_FILE (oielab) / MIRTHCRAFT_MIRTH_PASSWORD_FILE (mirthoss)
 ```
@@ -39,6 +39,6 @@ pip install -U "mirthcraft==0.1.2"
 Editable clone is for hacking this repo only (`pip install -e ".[dev]"` → `.venv/bin/mirthcraft`).
 
 ---
-Updated: 2026-12-05T17:39:30Z  
+Updated: 2026-12-05T17:45:00Z  
 AI: Composer (Cursor)  
-Change: Point at docs/MCP.md (MC-075).
+Change: Pin MCP install to 0.2.0.

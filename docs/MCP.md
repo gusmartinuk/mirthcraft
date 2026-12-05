@@ -7,7 +7,7 @@ Day-to-day IDE wiring uses the **PyPI** package. Clone + editable install is onl
 ```bash
 python3 -m venv ~/.venvs/mirthcraft
 source ~/.venvs/mirthcraft/bin/activate
-pip install -U "mirthcraft==0.1.2"
+pip install -U "mirthcraft==0.2.0"
 
 which mirthcraft          # console script on PATH
 python -m mirthcraft --version   # same entry via module
@@ -103,6 +103,6 @@ mirthcraft info --json
 Expect `registered_tools` and the active `target` / `base_url`. If login fails, check the password **file** path for that target (oielab vs `MIRTHCRAFT_MIRTH_PASSWORD_FILE`).
 
 ---
-Updated: 2026-12-05T17:44:00Z  
+Updated: 2026-12-05T17:45:00Z  
 AI: Composer (Cursor)  
-Change: Dual-lab recipe link (MC-079).
+Change: Pin install snippet to 0.2.0.

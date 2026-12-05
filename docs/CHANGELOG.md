@@ -5,6 +5,15 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+_(empty — `0.2.0` tree prepared; tag/PyPI = OPS-008)_
+
+## [0.2.0] — 2026-12-05 (pre-tag)
+
+### 2026-12-05T17:45:21Z — Composer (Cursor)
+
+- **v0.2.0 prep:** Bump `pyproject` / `__version__` / Compose image to `0.2.0`; release notes + Antigravity brief. Do not tag until Antigravity full check + Gus (OPS-008).
+- **Verification:** `make check` 129 passed; `make smoke-labs` OK (oielab + db + mirthoss).
+
 ### 2026-12-05T17:43:16Z — Composer (Cursor)
 
 - **MC-080:** `prepare-prod-release --prod-tree` alias; `notes[]` + clearer empty/skipped-template messaging (empty compare is not ok).
