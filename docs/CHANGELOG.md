@@ -5,12 +5,19 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+_(empty)_
+
+## [0.2.0] — 2026-12-05
+
+### 2026-12-05T17:57:00Z — Composer (Cursor)
+
+- **OPS-008:** Tag + GitHub Release `v0.2.0` → Trusted Publish to PyPI.
+- **Verification:** `make check` 138 passed pre-tag.
+
 ### 2026-12-05T17:55:52Z — Composer (Cursor)
 
 - **MC-081–MC-085:** Pre-tag audit fixes — Settings ENV/TARGET + CLI `--target` without env mutation; CLI audit for deploy/control/push-global-scripts; scaffold overwrite guard; global scripts in `prepare_prod_release` + MCP `export_backup` toggle; E4X normalizer hardening; CHANGELOG `0.1.2` header; unconditional publish version check; bulk_update re-login retry.
 - **Verification:** `make check` 138 passed.
-
-## [0.2.0] — 2026-12-05 (pre-tag)
 
 ### 2026-12-05T17:51:50Z — Antigravity
 

@@ -1,24 +1,18 @@
 # Project status snapshot
 
-Captured: 2026-12-05T17:55:52Z · AI: Composer (Cursor)
+Captured: 2026-12-05T17:57:00Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- Phases 1–5 complete; pre-tag audit **MC-081–MC-085 closed**.
-- Tree version **`0.2.0`**. Tag/PyPI still **OPS-008** (awaiting Gus).
+- Phases 1–5 + pre-tag audit **MC-081–MC-085** closed.
+- Cutting **OPS-008**: GitHub Release / PyPI **`v0.2.0`**.
 - Offline gates: `make check` → **138** pytest passed.
-
-## Live labs
-
-| Lab | Status |
-| --- | --- |
-| oielab / mirthoss | Available for smoke |
 
 ## Next
 
-**OPS-008** — tag `v0.2.0` + GitHub Release / Trusted Publish when Gus approves.
+Confirm PyPI `mirthcraft==0.2.0` after Trusted Publish workflow completes.
 
 ---
-Updated: 2026-12-05T17:55:52Z  
+Updated: 2026-12-05T17:57:00Z  
 AI: Composer (Cursor)  
-Change: MC-081–MC-085 fixed; ready for OPS-008.
+Change: OPS-008 release in progress.
