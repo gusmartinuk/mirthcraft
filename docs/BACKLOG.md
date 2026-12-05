@@ -86,6 +86,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | OPS-003 | P2 | done | Seed synthetic `mirthoss-sample-adt` via `scripts/seed_mirthoss.py` / `make seed-mirthoss` |
 
 ---
-Updated: 2026-12-05T16:49:26Z  
+Updated: 2026-12-05T16:49:37Z  
 AI: Composer (Cursor)  
-Change: OPS-003 mirthoss sample channel seeded; OPS-001/002 still human.
+Change: Dual-lab E2E makefile target; OPS-001/002 still human.

@@ -5,15 +5,12 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
-### 2026-12-05T16:49:26Z — Composer (Cursor)
+### 2026-12-05T16:49:37Z — Composer (Cursor)
 
-- **OPS-003:** `scripts/seed_mirthoss.py` / `make seed-mirthoss` idempotently creates synthetic `mirthoss-sample-adt`.
-- Polish: Makefile `check`/`smoke-labs`/`e2e-phase2`; README/ARCHITECTURE/.env.example/CI; absolute `pull_channels` paths; OPS-001–002 remain human-gated.
-- **Verification:** `pytest` 92 passed; mirthoss smoke channels=1; oielab smoke OK.
-
-### 2026-12-05T16:49:06Z — Composer (Cursor)
-
-- (superseded stamp detail rolled into 16:49:26Z)
+- Dual-lab E2E: `make e2e-mirthoss` (seed → pull → validate → diff --base).
+- Agent guides (Antigravity/OpenHands) aligned to `make check` + publish gate.
+- **OPS-003** seed script; OPS-001/002 remain human-gated.
+- **Verification:** `pytest` 92 passed; oielab + mirthoss live E2E OK.
 
 ### 2026-12-05T16:44:45Z — Composer (Cursor)
 

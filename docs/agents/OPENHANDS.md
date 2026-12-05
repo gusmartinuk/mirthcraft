@@ -17,9 +17,9 @@ pip install -e ".[dev]"
 
 ## Loop
 
-1. Parse [`../BACKLOG.md`](../BACKLOG.md); claim one `P0`/`P1` `todo` by setting it to `doing`.
+1. Parse [`../BACKLOG.md`](../BACKLOG.md); claim one `P0`/`P1` `todo` by setting it to `doing` (or OPS follow-ups that do not require human push).
 2. Implement with tests.
-3. Run `pytest` (required) and `ruff check src tests` (required when Python changes).
+3. Run `make check` (ruff + mypy + pytest).
 4. Update docs + CHANGELOG with UTC + `OpenHands`.
 5. Stop and mark `blocked` only for missing secrets, destructive lab ops, or public publish.
 
@@ -36,6 +36,6 @@ pip install -e ".[dev]"
 When asked to review only: run tests, read diff + CHANGELOG, write findings under a new backlog ID, do not drive-by refactor unrelated modules.
 
 ---
-Updated: 2026-12-05T15:44:13Z  
+Updated: 2026-12-05T16:50:00Z  
 AI: Composer (Cursor)  
-Change: Initial OpenHands agent guide.
+Change: make check; note OPS vs public publish block.

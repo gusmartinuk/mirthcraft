@@ -27,13 +27,14 @@ Same codebase standards as Cursor. Use this repo’s English docs as source of t
 cd /path/to/MirthCraft
 source .venv/bin/activate
 pip install -e ".[dev]"
+make check
 mirthcraft info --json
-pytest
 ```
 
-For live DEV tests, start sibling oielab first (`../OpenIntegration` → `make up`).
+Live labs: sibling oielab (`../OpenIntegration` → `make up`) and/or `labs/mirthoss` (`docker compose up -d`).  
+Do not public-push without Gus ([PUBLISH_CHECKLIST.md](../PUBLISH_CHECKLIST.md)).
 
 ---
-Updated: 2026-12-05T15:44:13Z  
+Updated: 2026-12-05T16:50:00Z  
 AI: Composer (Cursor)  
-Change: Initial Antigravity agent guide.
+Change: make check + dual labs + publish gate.
