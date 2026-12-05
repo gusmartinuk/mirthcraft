@@ -9,10 +9,10 @@ _(empty)_
 
 ## [0.2.0] — 2026-12-05
 
-### 2026-12-05T17:57:00Z — Composer (Cursor)
+### 2026-12-05T17:58:00Z — Composer (Cursor)
 
-- **OPS-008:** Tag + GitHub Release `v0.2.0` → Trusted Publish to PyPI.
-- **Verification:** `make check` 138 passed pre-tag.
+- **OPS-008:** Tag + GitHub Release `v0.2.0` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47550771211)).
+- **Verification:** `make check` 138 passed; `pip install mirthcraft==0.2.0` → `mirthcraft 0.2.0`.
 
 ### 2026-12-05T17:55:52Z — Composer (Cursor)
 

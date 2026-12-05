@@ -1,18 +1,23 @@
 # Project status snapshot
 
-Captured: 2026-12-05T17:57:00Z · AI: Composer (Cursor)
+Captured: 2026-12-05T17:58:00Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- Phases 1–5 + pre-tag audit **MC-081–MC-085** closed.
-- Cutting **OPS-008**: GitHub Release / PyPI **`v0.2.0`**.
+- Phases 1–5 + audit fixes **MC-081–MC-085** closed.
+- **`v0.2.0`** on GitHub + PyPI (**OPS-008** done).
 - Offline gates: `make check` → **138** pytest passed.
+
+## Links
+
+- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.2.0
+- PyPI: https://pypi.org/project/mirthcraft/0.2.0/
 
 ## Next
 
-Confirm PyPI `mirthcraft==0.2.0` after Trusted Publish workflow completes.
+No open Phase 5 / pre-tag items. Optional: next backlog / Antigravity follow-up as needed.
 
 ---
-Updated: 2026-12-05T17:57:00Z  
+Updated: 2026-12-05T17:58:00Z  
 AI: Composer (Cursor)  
-Change: OPS-008 release in progress.
+Change: OPS-008 complete — v0.2.0 live on PyPI.

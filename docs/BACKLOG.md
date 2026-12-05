@@ -125,9 +125,9 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | OPS-005 | P2 | done | GitHub Release `v0.1.0` (+ patch `v0.1.1` bundled config) |
 | OPS-006 | P2 | done | PyPI `mirthcraft==0.1.1` / `0.1.2` via Trusted Publishing ([PYPI.md](PYPI.md)) |
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
-| OPS-008 | P1 | doing | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
+| OPS-008 | P1 | done | Cut GitHub Release `v0.2.0` + PyPI Trusted Publish after Gus approval ([releases/v0.2.0.md](releases/v0.2.0.md)); MC-081–MC-085 closed |
 
 ---
-Updated: 2026-12-05T17:55:52Z  
+Updated: 2026-12-05T17:58:00Z  
 AI: Composer (Cursor)  
-Change: Closed MC-081–MC-085 from pre-tag audit; OPS-008 awaits Gus.
+Change: OPS-008 v0.2.0 GitHub Release + PyPI published.

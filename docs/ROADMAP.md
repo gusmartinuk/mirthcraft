@@ -27,7 +27,7 @@ Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids`
 
 ## Phase 5 / v0.2.0 — Ergonomics + completeness (complete)
 
-**MC-070–MC-080** closed: CLI/MCP parity, backups + global scripts, template seed/E2E, PyPI MCP snippets, channel scaffold, dual-lab MCP ergonomics, prepare-prod-release UX. Triggered by post-`v0.1.2` [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md). Package cut (**v0.2.0** tag/PyPI) waits on Gus.
+**MC-070–MC-080** + pre-tag **MC-081–MC-085** closed. Triggered by post-`v0.1.2` [live dual-lab tour](reviews/2026-12-05-live-dual-lab-tour.md). Package **`v0.2.0`** published to GitHub + PyPI (**OPS-008**).
 
 ## Cross-cutting (all phases)
 
@@ -37,6 +37,6 @@ Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids`
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T17:43:16Z  
+Updated: 2026-12-05T17:58:00Z  
 AI: Composer (Cursor)  
-Change: Phase 5 MC-070–080 marked complete.
+Change: Phase 5 + v0.2.0 PyPI release complete.
