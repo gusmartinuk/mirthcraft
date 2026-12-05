@@ -5,6 +5,12 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:38:36Z — Composer (Cursor)
+
+- **MC-040:** Documented out-of-process `db-mcp` contract + agent workflow (`docs/db-mcp.md`).
+- **MC-041:** Offline `channel_id` ↔ `local_channel_id` map helper + `mirthcraft map-channel-ids` CLI.
+- **Verification:** `pytest` 87 passed; `ruff`/`mypy` clean.
+
 ### 2026-12-05T16:37:46Z — Composer (Cursor)
 
 - **MC-032:** `mirthcraft serve --transport http|streamable-http` (host/port/path); Compose `mirthcraft-http` profile publishes `127.0.0.1:18090:8080`.

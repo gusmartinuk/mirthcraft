@@ -83,7 +83,7 @@ Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profi
 
 ### Phase 4
 
-Separate read-only `db-mcp` integration (out of process).
+Separate read-only `db-mcp` integration (out of process). See [`db-mcp.md`](db-mcp.md). Offline `mirthcraft map-channel-ids` maps `channel_id` ↔ `local_channel_id` from a `d_channels` dump (no DB session inside MirthCraft).
 
 ## 7. Workspace layout after `pull_channels`
 
@@ -149,6 +149,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T16:37:46Z  
+Updated: 2026-12-05T16:38:36Z  
 AI: Composer (Cursor)  
-Change: Phase 3 streamable-http transport + Compose http profile.
+Change: Phase 4 db-mcp companion + map-channel-ids.

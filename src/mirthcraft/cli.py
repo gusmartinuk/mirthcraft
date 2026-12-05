@@ -143,6 +143,27 @@ def main(argv: list[str] | None = None) -> int:
         help="Print PrepareProdReleaseResult JSON",
     )
 
+    map_cmd = sub.add_parser(
+        "map-channel-ids",
+        help="Resolve channel_id ↔ local_channel_id from an offline d_channels dump",
+    )
+    map_cmd.add_argument(
+        "map_file",
+        help="CSV or JSON dump of d_channels (channel_id, local_channel_id)",
+    )
+    map_cmd.add_argument(
+        "--channel-id",
+        default=None,
+        help="Look up local_channel_id for this UUID",
+    )
+    map_cmd.add_argument(
+        "--local-channel-id",
+        type=int,
+        default=None,
+        help="Look up channel_id for this numeric local id",
+    )
+    map_cmd.add_argument("--json", action="store_true", help="Print JSON mapping/result")
+
     args = parser.parse_args(argv)
 
     if args.command == "compile":
@@ -281,6 +302,52 @@ def main(argv: list[str] | None = None) -> int:
             if release_payload.get("detail"):
                 print(release_payload["detail"])
         return 0 if release_payload.get("ok") and release_payload.get("identical") else 1
+
+    if args.command == "map-channel-ids":
+        from pathlib import Path
+
+        from mirthcraft.tools.db_bridge import (
+            load_channel_id_map,
+            resolve_channel_id,
+            resolve_local_channel_id,
+        )
+
+        mapping = load_channel_id_map(Path(args.map_file))
+        if args.channel_id:
+            local_id = resolve_local_channel_id(args.channel_id, mapping)
+            payload_map: dict[str, Any] = {
+                "channel_id": args.channel_id,
+                "local_channel_id": local_id,
+            }
+        elif args.local_channel_id is not None:
+            channel_id = resolve_channel_id(args.local_channel_id, mapping)
+            payload_map = {
+                "channel_id": channel_id,
+                "local_channel_id": args.local_channel_id,
+            }
+        else:
+            payload_map = {
+                "count": len(mapping),
+                "channels": [
+                    {"channel_id": cid, "local_channel_id": lid}
+                    for cid, lid in sorted(mapping.items(), key=lambda item: item[1])
+                ],
+            }
+        if args.json:
+            print(json.dumps(payload_map, indent=2))
+        elif "channels" in payload_map:
+            print(f"mapped_channels={payload_map['count']}")
+            channels = payload_map["channels"]
+            assert isinstance(channels, list)
+            for row in channels:
+                if isinstance(row, dict):
+                    print(f"  {row['local_channel_id']}\t{row['channel_id']}")
+        else:
+            print(
+                f"channel_id={payload_map['channel_id']} "
+                f"local_channel_id={payload_map['local_channel_id']}"
+            )
+        return 0
 
     if args.command == "push":
         import asyncio

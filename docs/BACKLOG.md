@@ -66,8 +66,8 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
-| MC-040 | P2 | todo | Document `db-mcp` contract and sample agent workflow |
-| MC-041 | P2 | todo | Optional helper to map `channel_id` → `local_channel_id` |
+| MC-040 | P2 | done | Document `db-mcp` contract and sample agent workflow ([db-mcp.md](db-mcp.md)) |
+| MC-041 | P2 | done | Offline helper + CLI `map-channel-ids` for `channel_id` ↔ `local_channel_id` |
 
 ## Labs / ops
 
@@ -78,6 +78,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:37:46Z  
+Updated: 2026-12-05T16:38:36Z  
 AI: Composer (Cursor)  
-Change: MC-032 streamable-http + Compose http profile; Phase 3 complete.
+Change: MC-040/041 db-mcp docs + offline channel id map.

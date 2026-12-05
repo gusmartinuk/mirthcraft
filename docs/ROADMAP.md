@@ -21,9 +21,9 @@ Phase 2 authoring + validation + lifecycle + synthetic MLLP tests (**MC-020–02
 
 `prepare_prod_release`, MCP prompts, streamable-http CLI + Compose `http` profile (**MC-030–032**).
 
-## Phase 4 — DB performance companion
+## Phase 4 — DB performance companion (docs + helpers)
 
-Out-of-process read-only `db-mcp` workflows (Mirth message tables + EXPLAIN).
+Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids` helper shipped (**MC-040–041**). Live SQL stays outside MirthCraft.
 
 ## Cross-cutting (all phases)
 
@@ -33,6 +33,6 @@ Out-of-process read-only `db-mcp` workflows (Mirth message tables + EXPLAIN).
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T16:37:46Z  
+Updated: 2026-12-05T16:38:36Z  
 AI: Composer (Cursor)  
-Change: Phase 3 (MC-030–032) complete; Phase 4 next.
+Change: Phase 4 MC-040/041 done; labs MC-051/052 remain.
