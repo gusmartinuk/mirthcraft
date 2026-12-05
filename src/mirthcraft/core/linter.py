@@ -1,0 +1,252 @@
+"""Deterministic coding-standards gate for workspace channel scripts."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, Field
+
+
+class LintFinding(BaseModel):
+    path: str
+    line: int | None = None
+    rule: str
+    severity: str = "error"
+    message: str
+
+
+class LintReport(BaseModel):
+    ok: bool
+    findings: list[LintFinding] = Field(default_factory=list)
+    files_scanned: int = 0
+
+    def as_dict(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+class ForbiddenPattern(BaseModel):
+    pattern: str
+    message: str
+
+
+class CodingStandards(BaseModel):
+    version: int = 1
+    rules: dict[str, Any] = Field(default_factory=dict)
+    forbidden_patterns: list[ForbiddenPattern] = Field(default_factory=list)
+    naming: dict[str, str] = Field(default_factory=dict)
+
+
+def load_coding_standards(path: Path) -> CodingStandards:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    patterns = [
+        ForbiddenPattern.model_validate(item) for item in raw.get("forbidden_patterns") or []
+    ]
+    return CodingStandards(
+        version=int(raw.get("version") or 1),
+        rules=dict(raw.get("rules") or {}),
+        forbidden_patterns=patterns,
+        naming=dict(raw.get("naming") or {}),
+    )
+
+
+# Standard namespaces / schemas that must not trip the hardcoded-URL rule.
+_URL_ALLOWLIST_RE = re.compile(
+    r"^https?://(?:"
+    r"www\.w3\.org/"
+    r"|hl7\.org/"
+    r"|schemas\.xmlsoap\.org/"
+    r"|purl\.org/"
+    r"|xmlns\."
+    r")",
+    re.IGNORECASE,
+)
+# Avoid treating the // in https:// as a line comment.
+_JS_LINE_COMMENT_RE = re.compile(r"(?<!:)//.*?$")
+_JS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+
+
+class WorkspaceLinter:
+    def __init__(self, standards: CodingStandards) -> None:
+        self.standards = standards
+        self._forbidden = [
+            (re.compile(item.pattern), item.message) for item in standards.forbidden_patterns
+        ]
+        key_pat = standards.rules.get("channel_map_key_pattern")
+        self._channel_map_key_re = re.compile(str(key_pat)) if key_pat else None
+        self._channel_map_put_re = re.compile(
+            r"channelMap\s*\.\s*put\s*\(\s*['\"]([^'\"]+)['\"]",
+            re.IGNORECASE,
+        )
+        self._url_find_re = re.compile(r"https?://[^\s'\"]+", re.IGNORECASE)
+
+    @classmethod
+    def from_yaml(cls, path: Path) -> WorkspaceLinter:
+        return cls(load_coding_standards(path))
+
+    def lint_workspace(self, workspace: Path) -> LintReport:
+        findings: list[LintFinding] = []
+        files_scanned = 0
+        channels_root = workspace / "channels"
+        if not channels_root.is_dir():
+            return LintReport(ok=True, findings=[], files_scanned=0)
+
+        for channel_dir in sorted(p for p in channels_root.iterdir() if p.is_dir()):
+            findings.extend(self._lint_channel_dir(channel_dir, workspace))
+            for js_file in sorted(channel_dir.rglob("*.js")):
+                files_scanned += 1
+                findings.extend(self._lint_js_file(js_file, workspace))
+
+        errors = [f for f in findings if f.severity == "error"]
+        return LintReport(ok=len(errors) == 0, findings=findings, files_scanned=files_scanned)
+
+    def lint_text(self, text: str, *, path: str = "<memory>") -> list[LintFinding]:
+        return self._lint_js_content(text, path)
+
+    def _lint_channel_dir(self, channel_dir: Path, workspace: Path) -> list[LintFinding]:
+        findings: list[LintFinding] = []
+        rel_channel = _rel(channel_dir, workspace)
+        slug_pat = self.standards.naming.get("channel_slug")
+        if slug_pat:
+            name = channel_dir.name
+            if not re.fullmatch(slug_pat.lstrip("^").rstrip("$"), name):
+                findings.append(
+                    LintFinding(
+                        path=rel_channel,
+                        rule="naming.channel_slug",
+                        message=f"Channel directory {name!r} does not match naming.channel_slug",
+                    )
+                )
+        dest_prefix = self.standards.naming.get("destination_prefix")
+        dest_root = channel_dir / "scripts" / "destinations"
+        if dest_prefix and dest_root.is_dir():
+            for dest in dest_root.iterdir():
+                if dest.is_dir() and not re.match(dest_prefix, dest.name):
+                    findings.append(
+                        LintFinding(
+                            path=_rel(dest, workspace),
+                            rule="naming.destination_prefix",
+                            message=(
+                                f"Destination folder {dest.name!r} must match "
+                                f"{dest_prefix!r}"
+                            ),
+                        )
+                    )
+        return findings
+
+    def _lint_js_file(self, path: Path, workspace: Path) -> list[LintFinding]:
+        text = path.read_text(encoding="utf-8")
+        rel = _rel(path, workspace)
+        findings = self._lint_js_content(text, rel)
+        posix = path.as_posix()
+        is_transformer = "transformer" in path.name or "/transformer/" in posix
+        if (
+            self.standards.rules.get("require_try_catch_in_transformers")
+            and is_transformer
+            and text.strip()
+            and "try" not in text
+        ):
+            findings.append(
+                LintFinding(
+                    path=rel,
+                    rule="require_try_catch_in_transformers",
+                    message="Transformer scripts should wrap logic in try/catch.",
+                    severity="warning",
+                )
+            )
+        if (
+            self.standards.rules.get("require_logger_on_catch")
+            and "catch" in text
+            and "logger." not in text
+        ):
+            findings.append(
+                LintFinding(
+                    path=rel,
+                    rule="require_logger_on_catch",
+                    message="catch blocks should log via logger.*",
+                    severity="warning",
+                )
+            )
+        return findings
+
+
+    def _lint_js_content(self, text: str, path: str) -> list[LintFinding]:
+        findings: list[LintFinding] = []
+        # Strip block comments before line scan so // inside blocks don't confuse offsets.
+        scrubbed = _JS_BLOCK_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+        lines = scrubbed.splitlines()
+        for line_no, line in enumerate(lines, start=1):
+            code = _JS_LINE_COMMENT_RE.sub("", line)
+            for pattern, message in self._forbidden:
+                if "Hardcoded external URLs" in message:
+                    for url in self._url_find_re.findall(code):
+                        if _URL_ALLOWLIST_RE.match(url):
+                            continue
+                        if re.search(r"https?://(?:localhost|127\.0\.0\.1)", url, re.I):
+                            continue
+                        findings.append(
+                            LintFinding(
+                                path=path,
+                                line=line_no,
+                                rule="forbid_hardcoded_prod_urls",
+                                message=message,
+                            )
+                        )
+                    continue
+                if pattern.search(code):
+                    rule = "forbidden_pattern"
+                    if "System.exit" in message:
+                        rule = "forbid_system_exit"
+                    elif "Hardcoded secrets" in message:
+                        rule = "forbid_hardcoded_credentials"
+                    findings.append(
+                        LintFinding(
+                            path=path,
+                            line=line_no,
+                            rule=rule,
+                            message=message,
+                        )
+                    )
+            if self._channel_map_key_re:
+                for match in self._channel_map_put_re.finditer(code):
+                    key = match.group(1)
+                    if not self._channel_map_key_re.match(key):
+                        findings.append(
+                            LintFinding(
+                                path=path,
+                                line=line_no,
+                                rule="channel_map_key_pattern",
+                                message=(
+                                    f"channelMap key {key!r} does not match "
+                                    f"{self.standards.rules.get('channel_map_key_pattern')}"
+                                ),
+                            )
+                        )
+        # Basic brace balance (Rhino-friendly heuristic, not a full parser)
+        if text.strip():
+            if text.count("{") != text.count("}"):
+                findings.append(
+                    LintFinding(
+                        path=path,
+                        rule="js_brace_balance",
+                        message="Unbalanced curly braces in script.",
+                    )
+                )
+            if text.count("(") != text.count(")"):
+                findings.append(
+                    LintFinding(
+                        path=path,
+                        rule="js_paren_balance",
+                        message="Unbalanced parentheses in script.",
+                    )
+                )
+        return findings
+
+
+def _rel(path: Path, root: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(root.resolve()))
+    except ValueError:
+        return str(path)

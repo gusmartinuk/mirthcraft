@@ -1,4 +1,4 @@
-"""Workspace pull / backup helpers for Phase 1."""
+"""Workspace pull / backup / validation helpers."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.core.linter import WorkspaceLinter
 from mirthcraft.core.xml_engine import XmlEngine, slugify
 
 _SAFE_ID = re.compile(r"[^a-zA-Z0-9._-]+")
@@ -55,6 +56,17 @@ async def pull_channels(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     return manifest
+
+
+def validate_workspace(
+    workspace: Path,
+    *,
+    standards_path: Path,
+) -> dict[str, Any]:
+    """Lint all channel scripts under workspace against coding_standards.yaml."""
+    linter = WorkspaceLinter.from_yaml(standards_path)
+    report = linter.lint_workspace(workspace)
+    return report.as_dict()
 
 
 async def export_backup(

@@ -49,6 +49,22 @@ def main(argv: list[str] | None = None) -> int:
         help="Output XML path (default: <channel_dir>/channel.compiled.xml)",
     )
 
+    validate_cmd = sub.add_parser(
+        "validate",
+        help="Lint workspace channel scripts against coding_standards.yaml",
+    )
+    validate_cmd.add_argument(
+        "workspace",
+        nargs="?",
+        default=None,
+        help="Workspace root (default: MIRTHCRAFT_WORKSPACE / ./workspace)",
+    )
+    validate_cmd.add_argument(
+        "--json",
+        action="store_true",
+        help="Print full LintReport JSON",
+    )
+
     args = parser.parse_args(argv)
 
     if args.command == "compile":
@@ -62,6 +78,35 @@ def main(argv: list[str] | None = None) -> int:
         out.write_bytes(xml_bytes)
         print(f"wrote {out} ({len(xml_bytes)} bytes)")
         return 0
+
+    if args.command == "validate":
+        from pathlib import Path
+
+        from mirthcraft.tools.workspace import validate_workspace
+
+        settings, _profile, _defaults = resolve_active_profile(Settings())
+        root = Path(args.workspace) if args.workspace else settings.workspace
+        report = validate_workspace(root, standards_path=settings.coding_standards_path())
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            findings = report.get("findings") or []
+            errors = [f for f in findings if f.get("severity") == "error"]
+            warnings = [f for f in findings if f.get("severity") == "warning"]
+            print(
+                f"validate ok={report.get('ok')} "
+                f"files={report.get('files_scanned')} "
+                f"errors={len(errors)} warnings={len(warnings)}"
+            )
+            for finding in findings:
+                loc = finding.get("path", "")
+                if finding.get("line"):
+                    loc = f"{loc}:{finding['line']}"
+                print(
+                    f"  [{finding.get('severity')}] {finding.get('rule')}: "
+                    f"{finding.get('message')} ({loc})"
+                )
+        return 0 if report.get("ok") else 1
 
     if args.command == "info":
         settings, profile, _defaults = resolve_active_profile(Settings())

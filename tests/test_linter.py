@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from mirthcraft.cli import main
+from mirthcraft.config import Settings
+from mirthcraft.core.linter import WorkspaceLinter
+from mirthcraft.tools.workspace import validate_workspace
+
+STANDARDS = Path(__file__).resolve().parents[1] / "config" / "coding_standards.yaml"
+
+
+@pytest.fixture
+def linter() -> WorkspaceLinter:
+    return WorkspaceLinter.from_yaml(STANDARDS)
+
+
+def test_forbidden_system_exit(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text("System.exit(1);\n")
+    assert any(f.rule == "forbid_system_exit" for f in findings)
+
+
+def test_hardcoded_secret(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text("var password = 'hunter2';\n")
+    assert any(f.rule == "forbid_hardcoded_credentials" for f in findings)
+
+
+def test_external_url_flagged_but_namespace_allowed(linter: WorkspaceLinter) -> None:
+    bad = linter.lint_text("var u = 'https://api.vendor.com/v1';\n")
+    assert any(f.rule == "forbid_hardcoded_prod_urls" for f in bad)
+    ok = linter.lint_text("var ns = 'http://www.w3.org/2001/XMLSchema';\n")
+    assert not any(f.rule == "forbid_hardcoded_prod_urls" for f in ok)
+    comment = linter.lint_text("// see https://evil.example.com\nvar x = 1;\n")
+    assert not any(f.rule == "forbid_hardcoded_prod_urls" for f in comment)
+
+
+def test_channel_map_key_pattern(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text("channelMap.put('Bad-Key', 1);\n")
+    assert any(f.rule == "channel_map_key_pattern" for f in findings)
+    ok = linter.lint_text("channelMap.put('patientId', 1);\n")
+    assert not any(f.rule == "channel_map_key_pattern" for f in ok)
+
+
+def test_brace_imbalance(linter: WorkspaceLinter) -> None:
+    findings = linter.lint_text("if (true) {\n")
+    assert any(f.rule == "js_brace_balance" for f in findings)
+
+
+def test_workspace_lint_clean_and_dirty(tmp_path: Path, linter: WorkspaceLinter) -> None:
+    channel = tmp_path / "channels" / "adt-inbound-abcd1234"
+    scripts = channel / "scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "deploy.js").write_text("logger.info('ok');\n", encoding="utf-8")
+    report = linter.lint_workspace(tmp_path)
+    assert report.ok
+    assert report.files_scanned == 1
+
+    dirty = scripts / "transformer" / "01_map.js"
+    dirty.parent.mkdir(parents=True)
+    dirty.write_text("System.exit(0);\n", encoding="utf-8")
+    report2 = linter.lint_workspace(tmp_path)
+    assert not report2.ok
+    assert any(f.rule == "forbid_system_exit" for f in report2.findings)
+
+
+def test_validate_workspace_helper(tmp_path: Path) -> None:
+    (tmp_path / "channels").mkdir()
+    payload = validate_workspace(tmp_path, standards_path=STANDARDS)
+    assert payload["ok"] is True
+    assert payload["files_scanned"] == 0
+
+
+def test_cli_validate_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
+    channels = tmp_path / "channels" / "demo-channel-aabbccdd" / "scripts"
+    channels.mkdir(parents=True)
+    (channels / "deploy.js").write_text("logger.info('hi');\n", encoding="utf-8")
+    code = main(["validate", str(tmp_path), "--json"])
+    assert code == 0
+    out = capsys.readouterr().out
+    assert '"ok": true' in out
+
+
+def test_dev_registers_validate_workspace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+
+    from mirthcraft.server import create_mcp_server
+
+    monkeypatch.delenv("MIRTHCRAFT_ENV", raising=False)
+    monkeypatch.setenv("MIRTHCRAFT_TARGET", "dev")
+    settings = Settings(
+        target="dev",
+        workspace=tmp_path / "workspace",
+        audit_dir=tmp_path / "audit",
+        _env_file=None,
+    )
+    names = {t.name for t in asyncio.run(create_mcp_server(settings).list_tools())}
+    assert "validate_workspace" in names

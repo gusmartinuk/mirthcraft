@@ -5,6 +5,12 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T16:20:10Z — Composer (Cursor)
+
+- **MC-021:** `core/linter.py` enforces `coding_standards.yaml` (forbidden patterns, channelMap keys, naming, brace balance; URL namespace allowlist + comment strip).
+- Registered `validate_workspace` MCP tool (DEV/TEST/PROD); added `mirthcraft validate` CLI.
+- **Verification:** `pytest` + `ruff`/`mypy` on touched paths.
+
 ### 2026-12-05T16:10:00Z — Composer (Cursor)
 
 - Started sibling oielab; live smoke passed (`channels=2`, redacted error search OK).
@@ -55,6 +61,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:10:00Z  
+Updated: 2026-12-05T16:20:10Z  
 AI: Composer (Cursor)  
-Change: Live oielab smoke + MC-020 patch compile.
+Change: MC-021 validation gate (linter + MCP/CLI).

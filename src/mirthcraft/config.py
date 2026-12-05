@@ -23,6 +23,7 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "search_error_messages",
         "get_message_trace",
         "pull_channels",
+        "validate_workspace",
         "export_backup",
     }
 )

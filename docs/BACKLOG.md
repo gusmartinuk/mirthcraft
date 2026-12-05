@@ -39,7 +39,7 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
 | MC-020 | P1 | done | Patch-based XML compile + semantic script round-trip tests + `mirthcraft compile` CLI |
-| MC-021 | P1 | todo | `linter.py` + coding_standards validation gate |
+| MC-021 | P1 | done | `linter.py` + coding_standards validation gate (`validate_workspace` MCP + `mirthcraft validate`) |
 | MC-022 | P1 | todo | `push_channel` / `push_code_template` with dry-run |
 | MC-023 | P1 | todo | `deploy_channels` / `control_channel` |
 | MC-024 | P1 | todo | `run_test_scenario` against oielab HL7 listener |
@@ -69,6 +69,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-052 | P2 | todo | Public GitHub repo publish checklist |
 
 ---
-Updated: 2026-12-05T16:10:00Z  
+Updated: 2026-12-05T16:20:10Z  
 AI: Composer (Cursor)  
-Change: Live oielab smoke OK; MC-020 compile engine done; PROD password-file isolation tightened.
+Change: MC-021 linter + validate_workspace MCP/CLI gate done.

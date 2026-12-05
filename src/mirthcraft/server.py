@@ -218,6 +218,20 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 workspace.pull_channels(client, settings.workspace, channel_ids=channel_ids),
             )
 
+    if "validate_workspace" in registered:
+
+        @mcp.tool()
+        async def validate_workspace() -> dict[str, Any]:
+            """Lint workspace channel scripts against coding_standards.yaml (gate before push)."""
+
+            async def _validate() -> dict[str, Any]:
+                return workspace.validate_workspace(
+                    settings.workspace,
+                    standards_path=settings.coding_standards_path(),
+                )
+
+            return await _run("validate_workspace", {}, _validate())
+
     if "export_backup" in registered:
 
         @mcp.tool()

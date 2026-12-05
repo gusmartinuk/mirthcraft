@@ -31,7 +31,8 @@ flowchart LR
 | `server.py` | MCPServer (mcp≥2.3) bootstrap; policy-gated tool registration |
 | `config.py` | Settings, YAML profiles, tool allow-lists |
 | `client/mirth_api.py` | Async REST client (login, CSRF, TLS, retry) |
-| `core/xml_engine.py` | Decompile / (Phase 2) patch compile |
+| `core/xml_engine.py` | Decompile / patch compile |
+| `core/linter.py` | Coding-standards gate (`validate_workspace`) |
 | `core/redactor.py` | HL7 / JSON / XML PHI-PII masking |
 | `core/topology.py` | Channel dependency graph |
 | `core/audit.py` | JSONL audit trail (no raw payloads) |
@@ -52,6 +53,6 @@ flowchart LR
 | Streamable HTTP | Phase 3 | Docker shared service |
 
 ---
-Updated: 2026-12-05T15:44:13Z  
+Updated: 2026-12-05T16:20:10Z  
 AI: Composer (Cursor)  
 Change: Initial architecture diagram and module map.
