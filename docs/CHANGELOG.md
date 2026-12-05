@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:39:16Z — Composer (Cursor)
+
+- **MC-075:** `docs/MCP.md` PyPI-first Cursor/Antigravity snippets; `python -m mirthcraft` via `__main__.py`; agent/README/PYPI links.
+- **Verification:** `make check` 117 passed.
+
 ### 2026-12-05T17:38:40Z — Composer (Cursor)
 
 - **MC-074:** Empty workspace `validate` now returns `ok=False` + `no_scripts_scanned` warning (CLI exit 1 + hint).

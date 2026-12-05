@@ -23,6 +23,18 @@ Same codebase standards as Cursor. Use this repo’s English docs as source of t
 
 ## Environment
 
+**Operators / MCP clients (PyPI):**
+
+```bash
+pip install -U "mirthcraft==0.1.2"
+mirthcraft info --json
+# or: python -m mirthcraft info --json
+```
+
+Wire MCP with absolute `mirthcraft` / `python -m mirthcraft` + `PASSWORD_FILE` — see [MCP.md](../MCP.md).
+
+**Contributors (editable clone):**
+
 ```bash
 cd /path/to/MirthCraft
 source .venv/bin/activate
@@ -35,6 +47,6 @@ Live labs: sibling oielab (`../OpenIntegration` → `make up`) and/or `labs/mirt
 Do not public-push without Gus ([PUBLISH_CHECKLIST.md](../PUBLISH_CHECKLIST.md)).
 
 ---
-Updated: 2026-12-05T16:50:00Z  
+Updated: 2026-12-05T17:39:30Z  
 AI: Composer (Cursor)  
-Change: make check + dual labs + publish gate.
+Change: PyPI-first MCP + link to MCP.md (MC-075).

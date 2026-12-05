@@ -18,6 +18,7 @@ All committed project records are **English**. Local operator commands may be Tu
 | [STATUS.md](STATUS.md) | Current project/lab status snapshot |
 | [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md) | Pre-public GitHub publish gate |
 | [PYPI.md](PYPI.md) | PyPI Trusted Publishing setup |
+| [MCP.md](MCP.md) | PyPI-first Cursor/Antigravity MCP snippets |
 | [releases/](releases/) | GitHub Release note drafts |
 | [db-mcp.md](db-mcp.md) | Out-of-process DB companion contract |
 | [CHANGELOG.md](CHANGELOG.md) | Chronological changes |
@@ -50,6 +51,6 @@ Change: Initial docs index and governance rules.
 - [`../README.md`](../README.md) — project overview
 
 ---
-Updated: 2026-12-05T16:49:06Z  
+Updated: 2026-12-05T17:39:30Z  
 AI: Composer (Cursor)  
-Change: Deduped reviews row; publish/db-mcp already indexed.
+Change: Indexed MCP.md (MC-075).

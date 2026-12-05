@@ -97,7 +97,7 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | MC-072 | P1 | done | `export_backup` include code template libraries (+ global scripts when API exposes them) per SPEC §9 |
 | MC-073 | P1 | done | Seed synthetic code-template library on oielab + mirthoss; E2E pull → edit → dry-run push |
 | MC-074 | P1 | done | `validate_workspace` / CLI `validate`: warn or non-ok when zero script files scanned (avoid empty-workspace false confidence) |
-| MC-075 | P1 | todo | PyPI-first Cursor/Antigravity MCP snippets (`pip install mirthcraft` + PATH/`python -m mirthcraft` + PASSWORD_FILE); keep clone/editable as alternate |
+| MC-075 | P1 | done | PyPI-first Cursor/Antigravity MCP snippets (`pip install mirthcraft` + PATH/`python -m mirthcraft` + PASSWORD_FILE); keep clone/editable as alternate |
 | MC-076 | P2 | todo | Global scripts workspace layout + pull/push (patch-based; preserve `.mirth_base.xml`) |
 | MC-077 | P2 | todo | Channel scaffold from pulled base / fixture (still no invented XStream graphs) |
 | MC-078 | P2 | todo | Optional live `db-mcp` lab wiring notes + smoke against oielab Postgres read-only role |
@@ -117,6 +117,6 @@ Grounded in SPEC gaps + [live dual-lab tour](reviews/2026-12-05-live-dual-lab-to
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 
 ---
-Updated: 2026-12-05T17:38:40Z  
+Updated: 2026-12-05T17:39:16Z  
 AI: Composer (Cursor)  
-Change: Closed MC-074 empty-workspace validate guard.
+Change: Closed MC-075 PyPI-first MCP snippets + `python -m mirthcraft`.

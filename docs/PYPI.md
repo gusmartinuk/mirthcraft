@@ -31,10 +31,12 @@ Never commit the token. Prefer Trusted Publishing.
 ```bash
 pip install mirthcraft==0.1.2
 mirthcraft --version
-mirthcraft info
+python -m mirthcraft info
 ```
 
+IDE MCP wiring (Cursor / Antigravity): [MCP.md](MCP.md).
+
 ---
-Updated: 2026-12-05T17:14:38Z  
+Updated: 2026-12-05T17:39:30Z  
 AI: Composer (Cursor)  
-Change: Point docs at v0.1.2 publish path.
+Change: Module entry + MCP.md link (MC-075).

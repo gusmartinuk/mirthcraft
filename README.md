@@ -56,6 +56,7 @@ mirthcraft info
 
 ```bash
 mirthcraft serve --transport stdio
+# or: python -m mirthcraft serve --transport stdio
 ```
 
 Streamable HTTP (loopback):
@@ -65,7 +66,7 @@ mirthcraft serve --transport http --host 127.0.0.1 --port 8080
 # or: docker compose --profile http up mirthcraft-http
 ```
 
-Point Cursor / Antigravity / OpenHands at the `mirthcraft` CLI. See [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md) and [docs/agents/CURSOR.md](docs/agents/CURSOR.md).
+Point Cursor / Antigravity / OpenHands at the PyPI `mirthcraft` binary (absolute path) or `python -m mirthcraft`, with `MIRTHCRAFT_*_PASSWORD_FILE`. Copy-paste snippets: [docs/MCP.md](docs/MCP.md). Agent loop: [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md).
 
 ### Docker
 

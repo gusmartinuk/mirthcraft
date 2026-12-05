@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,18 @@ from mirthcraft.cli import main
 from mirthcraft.core.xml_engine import XmlEngine
 
 SAMPLE = Path(__file__).resolve().parent / "fixtures" / "sample_channel.xml"
+
+
+def test_module_entry_version() -> None:
+    """`python -m mirthcraft` must work for PyPI / MCP hosts without PATH scripts."""
+    proc = subprocess.run(
+        [sys.executable, "-m", "mirthcraft", "--version"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0
+    assert "mirthcraft" in proc.stdout.lower() or "0." in proc.stdout
 
 
 def test_cli_info_json(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
