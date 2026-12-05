@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mirthcraft"
-version = "0.1.1"
+version = "0.1.2"
 description = "MCP bridge for Mirth Connect and Open Integration Engine with safe XML authoring, PHI redaction, and environment policy gates."
 readme = "README.md"
 license = "Apache-2.0"
@@ -35,7 +35,6 @@ dependencies = [
 
 [project.optional-dependencies]
 http = [
-  "fastapi>=0.115.0",
   "uvicorn[standard]>=0.34.0",
 ]
 dev = [

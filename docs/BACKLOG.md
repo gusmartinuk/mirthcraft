@@ -77,6 +77,15 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | MC-051 | P2 | done | Mirth OSS lab scaffold (`labs/mirthoss`, ADR-0009) + skip-friendly `smoke_mirth_oss.py` dual-lab hook |
 | MC-052 | P2 | done | Public GitHub repo publish checklist ([PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md)) |
 
+## Post-v0.1.1 Hardening (v0.1.2 — [Antigravity Audit](reviews/2026-12-05-v0.1.1-release-audit.md))
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-060 | P0 | done | Fall back to `bundled_config_dir()` in `redaction_rules_path()` / `coding_standards_path()` when custom `MIRTHCRAFT_CONFIG` lacks sibling YAMLs; add YAML sync test ([R-01](reviews/2026-12-05-v0.1.1-release-audit.md)) |
+| MC-061 | P0 | done | Handle Rhino E4X syntax (`msg.PID.@id`, `msg..PID`, `msg.OBX.(...)`, `default xml namespace`) in `js_syntax.py` / `linter.py` without false `js_syntax` errors ([R-02](reviews/2026-12-05-v0.1.1-release-audit.md)) |
+| MC-062 | P1 | done | Fix `prepare_prod_release` false `dev_only` template drift on `backup` layout, `MirthClient` atomic `_session_generation` re-login, `mllp.py` total deadline + buffer cap, `paths.py` basename/wheel root, `pull/push_code_template` edge cases ([R-03–R-07](reviews/2026-12-05-v0.1.1-release-audit.md)) |
+| MC-063 | P1 | done | Refresh PyPI `README.md` (remove `0.1.0` / optional publish text), gate `publish.yml` on tests + version match, clean `CHANGELOG.md` release headers, align `SPEC.md`/`ROADMAP.md`/`docker-compose.yml`/`pyproject.toml` `[http]` ([R-08–R-10](reviews/2026-12-05-v0.1.1-release-audit.md)) |
+
 ## Human / ops follow-ups (not blocking agents)
 
 | ID | Priority | Status | Item |
@@ -90,6 +99,6 @@ Agents must update this file when starting/finishing an item, with stamp in [CHA
 | OPS-007 | P2 | done | Cursor MCP snippets for public clone + mirth_oss |
 
 ---
-Updated: 2026-12-05T17:06:53Z  
+Updated: 2026-12-05T17:14:38Z  
 AI: Composer (Cursor)  
-Change: OPS-006 closed — mirthcraft 0.1.1 on PyPI.
+Change: Closed MC-060–MC-063 for v0.1.2 hardening.

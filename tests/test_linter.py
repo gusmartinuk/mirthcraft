@@ -60,6 +60,21 @@ def test_tree_sitter_accepts_valid_js(linter: WorkspaceLinter) -> None:
     assert not any(f.rule == "js_syntax" for f in findings)
 
 
+@pytest.mark.parametrize(
+    "snippet",
+    [
+        "var v = msg.PID['PID.5'];\n",
+        "var v = msg.PID.@id;\n",
+        "var v = msg..PID;\n",
+        "var x = msg.OBX.(OBX.2 == 'NM');\n",
+        "default xml namespace = 'urn:hl7-org:v3';\nvar v = msg.PID.@id;\n",
+    ],
+)
+def test_rhino_e4x_does_not_hard_fail(linter: WorkspaceLinter, snippet: str) -> None:
+    findings = linter.lint_text(snippet)
+    assert not any(f.rule == "js_syntax" and f.severity == "error" for f in findings)
+
+
 def test_paren_in_comment_does_not_warn(linter: WorkspaceLinter) -> None:
     findings = linter.lint_text("// 1) validate PID\nlogger.info('ok :)');\n")
     assert not any(f.rule in {"js_brace_balance", "js_paren_balance"} for f in findings)

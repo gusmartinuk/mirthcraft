@@ -87,6 +87,34 @@ def test_prepare_prod_release_backup_layout(tmp_path: Path) -> None:
     assert result.channels[0].presence == "both"
 
 
+def test_prepare_prod_release_backup_skips_dev_templates(tmp_path: Path) -> None:
+    """Backup export has no code_templates/; do not mark DEV libs as drift."""
+    dev = tmp_path / "dev"
+    _seed_workspace(dev)
+    lib = dev / "code_templates" / "lib-abcd1234"
+    lib.mkdir(parents=True)
+    (lib / "library.meta.json").write_text(
+        json.dumps({"id": "lib-1", "name": "Shared"}) + "\n",
+        encoding="utf-8",
+    )
+    (lib / "helper.js").write_text("function a(){}\n", encoding="utf-8")
+
+    backup = tmp_path / "backup-20260101T000000Z"
+    channels = backup / "channels"
+    channels.mkdir(parents=True)
+    shutil.copy(SAMPLE, channels / "sample.xml")
+    (backup / "backup.meta.json").write_text(
+        json.dumps({"created_at": "20260101T000000Z", "files": []}) + "\n",
+        encoding="utf-8",
+    )
+
+    result = prepare_prod_release(dev, backup)
+    assert result.ok
+    assert result.identical is True
+    assert result.code_templates == []
+    assert result.detail and "Skipped code template compare" in result.detail
+
+
 def test_prepare_prod_release_code_templates(tmp_path: Path) -> None:
     dev = tmp_path / "dev"
     prod = tmp_path / "prod"

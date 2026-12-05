@@ -15,7 +15,7 @@ Read-only discovery, diagnostics, redaction, pull, backup.
 
 ## Phase 2 — Authoring + validation + tests (complete)
 
-Phase 2 authoring + validation + lifecycle + synthetic MLLP tests (**MC-020–024**) done; peer-review **MC-026–029** closed; `MC-025` tree-sitter deferred post–Phase 3.
+Phase 2 authoring + validation + lifecycle + synthetic MLLP tests (**MC-020–024**) done; peer-review **MC-026–029** closed; `MC-025` tree-sitter JS gate done (Rhino E4X-aware as of `v0.1.2`).
 
 ## Phase 3 — Release prep + HTTP packaging (complete)
 
@@ -33,6 +33,6 @@ Out-of-process read-only `db-mcp` contract documented; offline `map-channel-ids`
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T16:49:37Z  
+Updated: 2026-12-05T17:20:00Z  
 AI: Composer (Cursor)  
-Change: Core backlog + dual-lab E2E complete; remaining OPS-001 public push + OPS-002 password rotate.
+Change: Align Phase 2 note with MC-025 done + v0.1.2 E4X hardening.

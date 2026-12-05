@@ -66,6 +66,7 @@ class MirthClient:
         )
         self._logged_in = False
         self._login_lock = asyncio.Lock()
+        self._session_generation = 0
 
     async def aclose(self) -> None:
         if self._logged_in:
@@ -81,27 +82,32 @@ class MirthClient:
     async def __aexit__(self, *exc: object) -> None:
         await self.aclose()
 
+    async def _login_unlocked(self) -> None:
+        """Perform login while caller already holds `_login_lock`."""
+        if self._logged_in:
+            return
+        if not self._password:
+            raise MirthApiError(
+                f"Password not set. Export {self.profile.password_env} "
+                f"(or MIRTHCRAFT_PASSWORD_FILE)."
+            )
+        response = await self._client.post(
+            ApiPaths.LOGIN,
+            data={"username": self.profile.username, "password": self._password},
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        if response.status_code >= 400:
+            raise MirthApiError(
+                "Login failed",
+                status_code=response.status_code,
+                body=response.text[:500],
+            )
+        self._logged_in = True
+        self._session_generation += 1
+
     async def login(self) -> None:
         async with self._login_lock:
-            if self._logged_in:
-                return
-            if not self._password:
-                raise MirthApiError(
-                    f"Password not set. Export {self.profile.password_env} "
-                    f"(or MIRTHCRAFT_PASSWORD_FILE)."
-                )
-            response = await self._client.post(
-                ApiPaths.LOGIN,
-                data={"username": self.profile.username, "password": self._password},
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
-            )
-            if response.status_code >= 400:
-                raise MirthApiError(
-                    "Login failed",
-                    status_code=response.status_code,
-                    body=response.text[:500],
-                )
-            self._logged_in = True
+            await self._login_unlocked()
 
     async def logout(self) -> None:
         async with self._login_lock:
@@ -143,6 +149,7 @@ class MirthClient:
         req_headers = dict(headers or {})
         if accept:
             req_headers["Accept"] = accept
+        session_gen = self._session_generation
         response = await self._client.request(
             method,
             path,
@@ -153,8 +160,10 @@ class MirthClient:
         if retry_on_auth and self._should_relogin(response):
             logger.info("Session expired; re-login and retry once")
             async with self._login_lock:
-                self._logged_in = False
-            await self.login()
+                # Only the first waiter for this generation performs re-login.
+                if self._session_generation == session_gen:
+                    self._logged_in = False
+                    await self._login_unlocked()
             response = await self._client.request(
                 method,
                 path,

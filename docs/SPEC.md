@@ -46,7 +46,7 @@ Java is **not** used for the MCP server. Rhino JS syntax checks use **tree-sitte
 | Profile key | System | Binding |
 | --- | --- | --- |
 | `dev` (default) | Sibling OpenIntegration **oielab** (OIE 4.7.0) | `https://127.0.0.1:18443` — see [lab/OIELAB.md](lab/OIELAB.md) |
-| `mirth_oss` | Open-source Mirth Connect lab | Planned — see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md) |
+| `mirth_oss` | Open-source Mirth Connect lab (`labs/mirthoss`, Connect 4.5.2) | `https://127.0.0.1:19443` — see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md) |
 | `test` / `prod` | Operator-defined instances | `config/environments.yaml` |
 
 Labs are **external** (sibling path + env). No git submodule; no shared compose project required.
@@ -149,6 +149,6 @@ workspace/code_templates/<library_slug>/   # Phase 2 pull/push
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-05T16:42:16Z  
+Updated: 2026-12-05T17:14:38Z  
 AI: Composer (Cursor)  
-Change: tree-sitter JS syntax gate documented.
+Change: mirth_oss lab marked live (Connect 4.5.2).

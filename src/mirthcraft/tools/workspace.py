@@ -109,6 +109,7 @@ async def pull_code_templates(
         (lib_dir / ".mirth_base.xml").write_text(xml, encoding="utf-8")
 
         templates_meta: list[dict[str, str]] = []
+        used_slugs: set[str] = set()
         xml_root = fromstring_safe(xml.encode("utf-8"))
         for elem in xml_root.iter():
             if local_name(elem.tag) != "codeTemplate":
@@ -123,10 +124,21 @@ async def pull_code_templates(
                     tname = child.text.strip()
             if not tid:
                 continue
-            tslug = slugify(tname or tid)
+            base_slug = slugify(tname or tid)
+            tslug = base_slug
+            n = 2
+            while tslug in used_slugs:
+                tslug = f"{base_slug}-{n}"
+                n += 1
+            used_slugs.add(tslug)
             code = _template_code_text(elem)
             (lib_dir / f"{tslug}.js").write_text(code, encoding="utf-8")
             templates_meta.append({"id": tid, "name": tname, "slug": tslug})
+
+        keep_js = {f"{item['slug']}.js" for item in templates_meta}
+        for stale in lib_dir.glob("*.js"):
+            if stale.name not in keep_js:
+                stale.unlink()
 
         meta = {
             "id": library_id,

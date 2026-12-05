@@ -535,10 +535,26 @@ async def push_code_template(
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
 
     templates_meta = list(meta.get("templates") or [])
+    if len(templates_meta) > 1 and not template_slug:
+        raise ValueError(
+            "library has multiple code templates; pass template_slug to select one"
+        )
+
+    if template_slug is None and templates_meta:
+        template_slug = str(
+            templates_meta[0].get("slug")
+            or slugify(str(templates_meta[0].get("name") or ""))
+        )
+
     if template_slug:
         js_path = lib_dir / f"{template_slug}.js"
         if not js_path.is_file():
-            raise FileNotFoundError(f"Missing template script: {js_path}")
+            # Legacy single-file layout
+            alt = lib_dir / "template.js"
+            if alt.is_file() and len(templates_meta) <= 1:
+                js_path = alt
+            else:
+                raise FileNotFoundError(f"Missing template script: {js_path}")
         template_id = None
         for item in templates_meta:
             if str(item.get("slug") or "") == template_slug or slugify(
@@ -549,16 +565,11 @@ async def push_code_template(
         if not template_id:
             # Fall back: base XML is a single template
             root = fromstring_safe(base_path.read_bytes())
-            node = (
-                root
-                if local_name(root.tag) == "codeTemplate"
-                else root.find(".//codeTemplate")
-            )
-            if node is not None:
-                for child in node:
-                    if local_name(child.tag) == "id" and child.text:
-                        template_id = child.text.strip()
-                        break
+            node = _find_code_template(root, None)
+            for child in node:
+                if local_name(child.tag) == "id" and child.text:
+                    template_id = child.text.strip()
+                    break
         if not template_id:
             raise ValueError(
                 f"Cannot resolve template id for slug={template_slug!r}; "
@@ -579,50 +590,34 @@ async def push_code_template(
             lint=lint,
         )
 
-    # Whole-library: push base XML as a single codeTemplate if that is the root.
+    # No meta templates: require a single <codeTemplate> in the base XML.
     root = fromstring_safe(base_path.read_bytes())
-    if local_name(root.tag) == "codeTemplate" or root.find(".//codeTemplate") is not None:
-        node = root if local_name(root.tag) == "codeTemplate" else root.find(".//codeTemplate")
-        assert node is not None
-        template_id = ""
-        for child in node:
-            if local_name(child.tag) == "id" and child.text:
-                template_id = child.text.strip()
-                break
-        if not template_id and templates_meta:
-            template_id = str(templates_meta[0].get("id") or "")
-        if not template_id:
-            raise ValueError("code template id missing from .mirth_base.xml / library.meta.json")
-        # If a matching js exists for first/only template, patch it
-        compiled = base_path.read_bytes()
-        if template_slug is None and templates_meta:
-            first = templates_meta[0]
-            slug = str(first.get("slug") or slugify(str(first.get("name") or "")))
-            js_path = lib_dir / f"{slug}.js"
-            if js_path.is_file():
-                compiled = _patch_template_code(
-                    compiled,
-                    js_path.read_text(encoding="utf-8"),
-                    template_id=template_id,
-                )
-        elif (lib_dir / "template.js").is_file():
-            compiled = _patch_template_code(
-                compiled,
-                (lib_dir / "template.js").read_text(encoding="utf-8"),
-                template_id=template_id,
-            )
-        return await _finish_template_push(
-            client,
+    node = _find_code_template(root, None)
+    template_id = ""
+    for child in node:
+        if local_name(child.tag) == "id" and child.text:
+            template_id = child.text.strip()
+            break
+    if not template_id:
+        raise ValueError("code template id missing from .mirth_base.xml / library.meta.json")
+    js_path = lib_dir / "template.js"
+    if js_path.is_file():
+        compiled = _patch_template_code(
+            base_path.read_bytes(),
+            js_path.read_text(encoding="utf-8"),
             template_id=template_id,
-            compiled=compiled,
-            path=lib_dir,
-            dry_run=dry_run,
-            override=override,
-            lint=lint,
         )
-
-    raise ValueError(
-        "Unsupported code template library layout; expected .mirth_base.xml with <codeTemplate>"
+    else:
+        # Always emit a single <codeTemplate> root for PUT /api/codeTemplates/{id}.
+        compiled = etree.tostring(node, encoding="utf-8", xml_declaration=True)
+    return await _finish_template_push(
+        client,
+        template_id=template_id,
+        compiled=compiled,
+        path=lib_dir,
+        dry_run=dry_run,
+        override=override,
+        lint=lint,
     )
 
 

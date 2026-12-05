@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import socket
+import time
 from dataclasses import dataclass
 
 VT = b"\x0b"
 FS = b"\x1c"
 CR = b"\x0d"
+
+# Cap ACK accumulation so a misbehaving peer cannot grow memory unboundedly.
+MAX_ACK_BYTES = 1 << 20
 
 
 @dataclass(frozen=True)
@@ -44,32 +48,40 @@ def send_hl7_mllp(
     *,
     timeout_seconds: float = 10.0,
     ack_timeout_seconds: float = 5.0,
+    max_ack_bytes: int = MAX_ACK_BYTES,
 ) -> MllpSendResult:
     payload = hl7.encode("utf-8") if isinstance(hl7, str) else hl7
     normalized = normalize_hl7_bytes(payload)
     frame = frame_mllp(normalized)
     with socket.create_connection((host, port), timeout=timeout_seconds) as sock:
         sock.sendall(frame)
-        sock.settimeout(ack_timeout_seconds)
-        chunks: list[bytes] = []
+        deadline = time.monotonic() + ack_timeout_seconds
+        buf = bytearray()
         try:
             while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                sock.settimeout(remaining)
                 chunk = sock.recv(8192)
                 if not chunk:
                     break
-                chunks.append(chunk)
-                joined = b"".join(chunks)
-                if FS in joined and joined.rstrip().endswith(CR):
+                buf.extend(chunk)
+                if len(buf) > max_ack_bytes:
+                    raise OSError(
+                        f"MLLP ACK exceeded max_ack_bytes={max_ack_bytes} from {host}:{port}"
+                    )
+                if FS in buf and buf.rstrip().endswith(CR):
                     # Complete MLLP frame once FS then CR observed
-                    if FS + CR in joined or joined.endswith(FS + CR):
+                    if FS + CR in buf or buf.endswith(FS + CR):
                         break
                     # FS present and trailing CR after FS
-                    fs_at = joined.find(FS)
-                    if fs_at >= 0 and CR in joined[fs_at:]:
+                    fs_at = buf.find(FS)
+                    if fs_at >= 0 and CR in buf[fs_at:]:
                         break
         except TimeoutError:
             pass
-        ack = b"".join(chunks)
+        ack = bytes(buf)
     body = strip_mllp(ack).decode("utf-8", errors="replace")
     return MllpSendResult(bytes_sent=len(normalized), ack_raw=ack, ack_body=body)
 

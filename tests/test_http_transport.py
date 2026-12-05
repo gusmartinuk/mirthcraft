@@ -16,7 +16,7 @@ def test_streamable_http_app_builds(
     server = create_mcp_server(settings_factory(target="dev"))
     app = server.streamable_http_app(streamable_http_path="/mcp")
     assert app is not None
-    # Starlette/FastMCP app exposes routes for the MCP path.
+    # MCP streamable HTTP app exposes routes for the MCP path.
     paths = {getattr(route, "path", None) for route in app.routes}
     assert any(path and "/mcp" in path for path in paths)
 

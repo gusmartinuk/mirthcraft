@@ -1,45 +1,36 @@
 # Project status snapshot
 
-Captured: 2026-12-05T17:06:53Z · AI: Composer (Cursor)
+Captured: 2026-12-05T17:14:38Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- All `MC-001`–`MC-052` (including Phase 1–4 + labs) marked **done** on `main`.
-- HEAD tip (at snapshot): see `git log -1 --oneline`.
-- Offline gates: `make check` → pytest, ruff, mypy clean.
+- All `MC-001`–`MC-052` and post-release `MC-060`–`MC-063` marked **done** on `main`.
+- Version: **0.1.2** (pending GitHub Release / PyPI republish).
+- Offline gates: `make check` → **102** pytest, ruff, mypy clean.
 
 ## Live labs (this host)
 
 | Lab | Status | Notes |
 | --- | --- | --- |
-| oielab | Up | Phase 2 E2E (`make e2e-phase2`) passed (MLLP ACK) |
-| mirthoss | Up | Seeded sample + MLLP ADT (`make e2e-mirthoss-mllp`) |
+| oielab | Up | Phase 2 E2E available |
+| mirthoss | Up | MLLP ADT on `:17661` |
 
 ## Ops / release
 
 | ID | Status | Item |
 | --- | --- | --- |
 | OPS-001 | done | Public repo `https://github.com/gusmartinuk/mirthcraft` |
-| OPS-002 | done | mirthoss test password remains `admin` (gitignored file) |
-| OPS-003 | done | Synthetic sample channel seeded |
-| REL-001 | done | GitHub Release `v0.1.0` |
-| REL-001b | done | GitHub Release `v0.1.1` (bundled YAML defaults in wheel) |
-| REL-002 | done | PyPI `https://pypi.org/project/mirthcraft/` (`0.1.1`) |
-| LAB-MLLP | done | mirthoss ADT MLLP on `:17661` (`make e2e-mirthoss-mllp`) |
-
-Further pushes: avoid force-push to main.
+| REL-001 | done | GitHub/PyPI `v0.1.1` |
+| REL-002 | ready | Tag + publish **`v0.1.2`** after this hardening land |
 
 ## Useful commands
 
 ```bash
 make check
-make smoke-labs
-make e2e-phase2
-make e2e-mirthoss
-make e2e-mirthoss-mllp
+pip install mirthcraft==0.1.2   # after release
 ```
 
 ---
-Updated: 2026-12-05T17:06:53Z  
+Updated: 2026-12-05T17:14:38Z  
 AI: Composer (Cursor)  
-Change: OPS-006 / REL-002 closed — mirthcraft on PyPI.
+Change: MC-060–063 implemented; v0.1.2 ready to tag.

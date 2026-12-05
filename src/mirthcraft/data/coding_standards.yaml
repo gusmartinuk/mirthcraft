@@ -14,6 +14,9 @@ rules:
   forbid_system_exit: true
   require_logger_on_catch: true
   channel_map_key_pattern: "^[a-z][a-zA-Z0-9_]*$"
+  # Mirth/OIE Rhino E4X is common in HL7/XML channels; mask before tree-sitter.
+  allow_rhino_e4x: true
+  js_syntax_severity: error
 
 forbidden_patterns:
   - pattern: "System\\.exit\\s*\\("

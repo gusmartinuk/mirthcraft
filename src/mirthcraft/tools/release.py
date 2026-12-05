@@ -245,59 +245,71 @@ def prepare_prod_release(
             )
 
         template_diffs: list[TemplateReleaseDiff] = []
+        notes: list[str] = []
         if include_code_templates:
-            dev_libs = _index_library_dirs(workspace / "code_templates")
-            prod_libs = _index_library_dirs(compare_root / "code_templates")
-            # Backup layout has no templates; empty prod index is OK.
-            all_libs = sorted(set(dev_libs) | set(prod_libs))
-            for lid in all_libs:
-                dev_dir = dev_libs.get(lid)
-                prod_dir = prod_libs.get(lid)
-                if dev_dir is None and prod_dir is not None:
-                    _id, name = _library_meta(prod_dir)
-                    template_diffs.append(
-                        TemplateReleaseDiff(
-                            library_id=lid,
-                            library_name=name,
-                            presence="prod_only",
-                            identical=False,
-                            detail="Present only in PROD tree",
+            prod_templates_dir = compare_root / "code_templates"
+            # export_backup only writes channels/*.xml — skip false-positive
+            # "dev_only" template drift against backup layouts.
+            if layout == "backup" and not prod_templates_dir.is_dir():
+                notes.append(
+                    "Skipped code template compare: PROD backup layout has no code_templates/"
+                )
+            else:
+                dev_libs = _index_library_dirs(workspace / "code_templates")
+                prod_libs = _index_library_dirs(prod_templates_dir)
+                all_libs = sorted(set(dev_libs) | set(prod_libs))
+                for lid in all_libs:
+                    dev_dir = dev_libs.get(lid)
+                    prod_dir = prod_libs.get(lid)
+                    if dev_dir is None and prod_dir is not None:
+                        _id, name = _library_meta(prod_dir)
+                        template_diffs.append(
+                            TemplateReleaseDiff(
+                                library_id=lid,
+                                library_name=name,
+                                presence="prod_only",
+                                identical=False,
+                                detail="Present only in PROD tree",
+                            )
                         )
-                    )
-                    continue
-                if prod_dir is None and dev_dir is not None:
+                        continue
+                    if prod_dir is None and dev_dir is not None:
+                        _id, name = _library_meta(dev_dir)
+                        template_diffs.append(
+                            TemplateReleaseDiff(
+                                library_id=lid,
+                                library_name=name,
+                                presence="dev_only",
+                                identical=False,
+                                detail="Present only in DEV workspace",
+                            )
+                        )
+                        continue
+                    assert dev_dir is not None and prod_dir is not None
                     _id, name = _library_meta(dev_dir)
+                    changes = _script_changes(
+                        _collect_template_scripts(dev_dir),
+                        _collect_template_scripts(prod_dir),
+                    )
                     template_diffs.append(
                         TemplateReleaseDiff(
                             library_id=lid,
                             library_name=name,
-                            presence="dev_only",
-                            identical=False,
-                            detail="Present only in DEV workspace",
+                            presence="both",
+                            identical=len(changes) == 0,
+                            script_changes=changes,
+                            detail=(
+                                None
+                                if not changes
+                                else f"{len(changes)} template difference(s)"
+                            ),
                         )
                     )
-                    continue
-                assert dev_dir is not None and prod_dir is not None
-                _id, name = _library_meta(dev_dir)
-                changes = _script_changes(
-                    _collect_template_scripts(dev_dir),
-                    _collect_template_scripts(prod_dir),
-                )
-                template_diffs.append(
-                    TemplateReleaseDiff(
-                        library_id=lid,
-                        library_name=name,
-                        presence="both",
-                        identical=len(changes) == 0,
-                        script_changes=changes,
-                        detail=None if not changes else f"{len(changes)} template difference(s)",
-                    )
-                )
 
         identical = all(c.identical for c in channel_diffs) and all(
             t.identical for t in template_diffs
         )
-        if not channel_diffs and not template_diffs:
+        if not channel_diffs and not template_diffs and not notes:
             detail = "No channels (or templates) found to compare"
             identical = True
         elif identical:
@@ -307,6 +319,8 @@ def prepare_prod_release(
                 1 for t in template_diffs if not t.identical
             )
             detail = f"{mismatched} artifact(s) differ between DEV workspace and PROD tree"
+        if notes:
+            detail = f"{detail}. {'; '.join(notes)}" if detail else "; ".join(notes)
 
         return PrepareProdReleaseResult(
             ok=True,

@@ -143,11 +143,15 @@ def _load_message(spec: ScenarioSpec, scenarios_file: Path, workspace: Path) -> 
                 return beside_ok.read_bytes()
         except PermissionError:
             pass
+    extra_roots: list[Path] = []
+    fixtures = fixtures_root()
+    if fixtures is not None:
+        extra_roots.append(fixtures)
     path = resolve_readable_file(
         workspace,
         spec.message_file,
         label="message_file",
-        extra_roots=[fixtures_root()],
+        extra_roots=extra_roots,
     )
     return path.read_bytes()
 

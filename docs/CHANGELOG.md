@@ -5,6 +5,17 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-05T17:14:38Z — Composer (Cursor)
+
+- **MC-060–MC-063 / v0.1.2:** Bundled sidecar YAML fallback; Rhino E4X-aware `js_syntax`; backup template compare skip; atomic Mirth re-login; MLLP deadline/cap; safer `paths.py`; code-template pull/push edges; README + gated `publish.yml`; doc/version align.
+- **Verification:** `make check` — pytest **102** passed; ruff/mypy clean.
+
+### 2026-12-05T17:12:08Z — Antigravity
+
+- Completed post-PyPI (`v0.1.1`) end-to-end release audit (`docs/reviews/2026-12-05-v0.1.1-release-audit.md`); filed `MC-060`–`MC-063`.
+
+## [0.1.1] — 2026-12-05
+
 ### 2026-12-05T17:06:53Z — Composer (Cursor)
 
 - **OPS-006:** `mirthcraft==0.1.1` published to PyPI via Trusted Publishing ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47545840660)).
@@ -14,6 +25,8 @@ Format: UTC timestamp · actor · summary.
 
 - **v0.1.1:** Ship default YAML under `mirthcraft/data/` so installed wheels resolve `mirthcraft info` without a checkout.
 - **Verification:** local wheel build + `mirthcraft info` OK from `/tmp`.
+
+## [0.1.0] — 2026-12-05
 
 ### 2026-12-05T16:56:23Z — Composer (Cursor)
 
@@ -167,6 +180,6 @@ Format: UTC timestamp · actor · summary.
 - Added unit tests for redactor, XML pull, policy gate, topology.
 
 ---
-Updated: 2026-12-05T16:32:28Z  
+Updated: 2026-12-05T17:14:38Z  
 AI: Composer (Cursor)  
-Change: ADR-0008 + MC-026–028 P0 fixes.
+Change: Implemented MC-060–MC-063; prepared v0.1.2.

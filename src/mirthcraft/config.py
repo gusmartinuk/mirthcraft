@@ -164,11 +164,21 @@ class Settings(BaseSettings):
     def config_dir(self) -> Path:
         return self.config.expanduser().resolve().parent
 
+    def _sidecar_path(self, name: str) -> Path:
+        """Prefer sibling YAML next to environments.yaml; else packaged defaults."""
+        local = self.config_dir() / name
+        if local.is_file():
+            return local
+        bundled = bundled_config_dir() / name
+        if bundled.is_file():
+            return bundled
+        return local
+
     def redaction_rules_path(self) -> Path:
-        return self.config_dir() / "redaction_rules.yaml"
+        return self._sidecar_path("redaction_rules.yaml")
 
     def coding_standards_path(self) -> Path:
-        return self.config_dir() / "coding_standards.yaml"
+        return self._sidecar_path("coding_standards.yaml")
 
 
 def bundled_config_dir() -> Path:

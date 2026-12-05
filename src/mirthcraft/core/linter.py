@@ -248,10 +248,22 @@ class WorkspaceLinter:
                                 ),
                             )
                         )
-        # Tree-sitter structural syntax (MC-025); brace heuristics remain warnings.
+        # Tree-sitter structural syntax (MC-025/061); brace heuristics remain warnings.
         from mirthcraft.core.js_syntax import check_js_syntax
 
-        findings.extend(check_js_syntax(text, path))
+        allow_e4x = bool(self.standards.rules.get("allow_rhino_e4x", True))
+        js_sev = str(self.standards.rules.get("js_syntax_severity") or "error")
+        if js_sev not in {"error", "warning", "off"}:
+            js_sev = "error"
+        if js_sev != "off":
+            findings.extend(
+                check_js_syntax(
+                    text,
+                    path,
+                    allow_rhino_e4x=allow_e4x,
+                    severity=js_sev,
+                )
+            )
         stripped = _strip_js_noise(text)
         if stripped.strip():
             if stripped.count("{") != stripped.count("}"):

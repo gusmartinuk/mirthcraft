@@ -1,7 +1,7 @@
 # Publishing `mirthcraft` to PyPI
 
 Package name: **`mirthcraft`** — live at https://pypi.org/project/mirthcraft/  
-Published version: **`0.1.1`** (2026-12-05; Trusted Publishing via `publish.yml` + env `pypi`).
+Current target: **`0.1.2`** (Trusted Publishing via `publish.yml` + env `pypi`; workflow now runs ruff/mypy/pytest + tag/version match).
 
 ## Automated path (Trusted Publishing)
 
@@ -11,10 +11,10 @@ Trusted Publisher is already linked. Later releases:
 
 ```bash
 # Tag + GitHub Release (preferred) or:
-gh workflow run publish.yml --ref vX.Y.Z
+gh workflow run publish.yml --ref v0.1.2
 ```
 
-Initial one-time setup (done): pending publisher for owner `gusmartinuk`, repo `mirthcraft`, workflow `publish.yml`, environment `pypi`.
+Trusted Publisher (done): owner `gusmartinuk`, repo `mirthcraft`, workflow `publish.yml`, environment `pypi`.
 
 ## Manual path (API token)
 
@@ -29,12 +29,12 @@ Never commit the token. Prefer Trusted Publishing.
 ## Install
 
 ```bash
-pip install mirthcraft==0.1.1
+pip install mirthcraft==0.1.2
 mirthcraft --version
 mirthcraft info
 ```
 
 ---
-Updated: 2026-12-05T17:06:53Z  
+Updated: 2026-12-05T17:14:38Z  
 AI: Composer (Cursor)  
-Change: Record successful PyPI publish of 0.1.1.
+Change: Point docs at v0.1.2 publish path.

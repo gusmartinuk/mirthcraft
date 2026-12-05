@@ -11,8 +11,10 @@ def package_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
-def fixtures_root() -> Path:
-    return package_root() / "tests" / "fixtures"
+def fixtures_root() -> Path | None:
+    """Repo fixtures dir when present (editable checkout); None for bare wheels."""
+    root = package_root() / "tests" / "fixtures"
+    return root if root.is_dir() else None
 
 
 def ensure_under(path: Path, root: Path, *, label: str = "path") -> Path:
@@ -67,7 +69,10 @@ def resolve_readable_file(
     else:
         for root in roots:
             candidates.append(root / raw)
-            candidates.append(root / Path(raw).name)
+            # Basename-only fallback for bare filenames (no directory component).
+            # Avoids `subdir/missing.hl7` silently matching an unrelated `missing.hl7`.
+            if len(raw.parts) == 1:
+                continue
 
     errors: list[str] = []
     for candidate in candidates:

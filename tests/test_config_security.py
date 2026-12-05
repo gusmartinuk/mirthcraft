@@ -7,11 +7,18 @@ import pytest
 from mirthcraft.config import (
     EnvironmentProfile,
     PolicyProfile,
+    Settings,
+    bundled_config_dir,
     bundled_environments_path,
     resolve_active_profile,
     resolve_runtime_password,
 )
+from mirthcraft.core.linter import WorkspaceLinter
+from mirthcraft.core.redactor import Redactor
 from tests.settings_util import TestSettings
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CONFIG_NAMES = ("environments.yaml", "coding_standards.yaml", "redaction_rules.yaml")
 
 
 def test_env_aliases_target_when_target_unset(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,3 +115,26 @@ def test_resolve_falls_back_to_bundled_config(
     )
     assert settings.config == bundled_environments_path()
     assert profile.key == "dev"
+
+
+def test_bundled_yaml_matches_repo_config() -> None:
+    for name in CONFIG_NAMES:
+        repo = REPO_ROOT / "config" / name
+        bundled = bundled_config_dir() / name
+        assert repo.is_file() and bundled.is_file()
+        assert repo.read_bytes() == bundled.read_bytes(), f"drift: {name}"
+
+
+def test_custom_config_sidecars_fall_back_to_bundled(tmp_path: Path) -> None:
+    custom = tmp_path / "environments.yaml"
+    custom.write_text(
+        (REPO_ROOT / "config" / "environments.yaml").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    settings = Settings(config=custom, target="dev")
+    assert not (tmp_path / "redaction_rules.yaml").exists()
+    assert not (tmp_path / "coding_standards.yaml").exists()
+    assert settings.redaction_rules_path() == bundled_config_dir() / "redaction_rules.yaml"
+    assert settings.coding_standards_path() == bundled_config_dir() / "coding_standards.yaml"
+    Redactor.from_yaml(settings.redaction_rules_path())
+    WorkspaceLinter.from_yaml(settings.coding_standards_path())
