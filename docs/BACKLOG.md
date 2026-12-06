@@ -195,12 +195,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-016 | P1 | done | Cut `v0.3.3` patch release + PyPI Trusted Publish ([releases/v0.3.3.md](releases/v0.3.3.md)); MC-112–MC-114 closed |
 | OPS-017 | P1 | done | Cut `v0.3.4` patch release + PyPI Trusted Publish ([releases/v0.3.4.md](releases/v0.3.4.md)); MC-115 closed |
 | OPS-018 | P1 | done | Cut `v0.3.5` patch release + PyPI Trusted Publish ([releases/v0.3.5.md](releases/v0.3.5.md)); MC-116 closed |
-| OPS-019 | P1 | todo | Cut `v0.3.6` patch release + PyPI Trusted Publish ([releases/v0.3.6.md](releases/v0.3.6.md)); MC-117–MC-121 closed |
+| OPS-019 | P1 | done | Cut `v0.3.6` patch release + PyPI Trusted Publish ([releases/v0.3.6.md](releases/v0.3.6.md)); MC-117–MC-121 closed |
 | OPS-012 | P1 | todo | Produce 4 to 5 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md), [youtube-script.md](outreach/youtube-script.md)); deferred while Gus soaks product on oielab + Mirth Connect |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T11:00:52Z  
+Updated: 2026-12-06T11:02:26Z  
 AI: Composer (Cursor)  
-Change: Opened OPS-019 for v0.3.6 (MC-117–MC-121).
+Change: Closed OPS-019 (v0.3.6 published to GitHub + PyPI).
