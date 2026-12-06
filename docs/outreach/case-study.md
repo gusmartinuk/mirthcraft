@@ -16,7 +16,8 @@ Healthcare integration engines like **Mirth Connect** and **Eclipse Open Integra
 
 - **GitHub:** https://github.com/gusmartinuk/mirthcraft
 - **PyPI:** https://pypi.org/project/mirthcraft/
-- **Video Walkthrough:** *(Embed YouTube link from `OPS-012` here)*
+- **Video Walkthrough (Part 1, NHS ODS API & PHI Redaction):** https://youtu.be/sIrRH7nsMc8
+- **Video Walkthrough (Part 2, TCP/MSSQL & Team Standards):** https://youtu.be/DGy5m_0Fyns
 
 ---
 

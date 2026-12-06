@@ -41,7 +41,8 @@ Case study & full 4-minute walkthrough in the comments.
 ### First Comment for Post 1 (Links)
 
 ```text
-Full 4-minute split-screen walkthrough (YouTube): <YOUTUBE_URL>
+Full split-screen walkthrough Part 1 (YouTube): https://youtu.be/sIrRH7nsMc8
+Part 2 (TCP, MSSQL & Team Standards): https://youtu.be/DGy5m_0Fyns
 Architecture case study on my site: <PERSONAL_SITE_URL>
 Quickstart (Linux, macOS, Windows): https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md
 ```

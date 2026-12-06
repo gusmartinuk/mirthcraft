@@ -5,6 +5,10 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-06T13:50:19Z · Antigravity
+
+- **OPS-012:** Linked live YouTube walkthroughs (Part 1 `https://youtu.be/sIrRH7nsMc8`, Part 2 `https://youtu.be/DGy5m_0Fyns`) in `README.md`, `docs/outreach/case-study.md`, `docs/outreach/linkedin-posts.md`, `docs/outreach/LAUNCH_PLAN.md`, and closed `OPS-012` in `docs/BACKLOG.md`.
+
 ### 2026-12-06T11:23:41Z · Antigravity
 
 - **MC-123 (Mirth Standards):** Added workspace `mirth_standards.yaml` + `MIRTHCRAFT_STANDARDS_FILE` override in `Settings.coding_standards_path()`, non-blocking `require_channel_description` and `require_script_header_comment` warnings in `WorkspaceLinter`, and `team_guidelines` in `coding_standards.yaml` (exposed via `mirthcraft://standards/coding-rules`).

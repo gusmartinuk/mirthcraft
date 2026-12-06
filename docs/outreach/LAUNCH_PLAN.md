@@ -74,7 +74,8 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 
 - [x] Live PyPI `mirthcraft==0.3.1` with clean em-dash-free `README.md` (`OPS-011`)
 - [ ] GitHub repo description and topics (`mcp`, `mirth-connect`, `open-integration-engine`, `hl7`, `healthcare-it`, `python`)
-- [ ] YouTube 3 to 4 min walkthrough + thumbnail (`OPS-012`)
+- [x] YouTube Video 1 live (`https://youtu.be/sIrRH7nsMc8`, `OPS-012`)
+- [x] YouTube Video 2 live (`https://youtu.be/DGy5m_0Fyns`, `OPS-012`)
 - [x] README GIF (`MC-105`, `make record-demo`)
 - [ ] 45 to 60s LinkedIn native clip (`OPS-012`)
 - [ ] Personal site case study page live (`OPS-013`)

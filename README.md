@@ -10,6 +10,8 @@ MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe dis
 
 *Offline walkthrough: `demo` → `doctor` → `validate` → `diff` → `PROD` tool gate. Regenerate with `make record-demo`.*
 
+Live video demos (OpenHands + OIE 4.7.0 Web Admin): [Part 1: Safe AI, NHS ODS API & PHI Redaction](https://youtu.be/sIrRH7nsMc8) · [Part 2: TCP, MSSQL & Team Standards](https://youtu.be/DGy5m_0Fyns)
+
 ## Quick start
 
 Full guide: **[docs/QUICKSTART.md](docs/QUICKSTART.md)** ([ADR-0010](docs/adr/0010-zero-friction-onboarding.md)).
