@@ -1,6 +1,6 @@
 # Designing a Zero-Trust MCP Bridge for Mirth Connect and Open Integration Engine (OIE)
 
-*Engineering Case Study (`OPS-013`) · Draft ready for Gus Martin's personal website*
+*Engineering Case Study (`OPS-013`) · Published: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/*
 
 ---
 

@@ -55,12 +55,13 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 
 - [x] Offline CLI GIF via `make record-demo` → `docs/assets/mirthcraft-demo.gif` embedded near the top of `README.md` (independent of the live OPS-012 OBS take).
 
-### Step 4: Personal Website Engineering Case Study (`OPS-013`)
+### Step 4: Personal Website Engineering Case Study (`OPS-013`) - done
 
-- **Format:** 1-page architectural case study on Gus's personal site (e.g., `/projects/mirthcraft`).
+- **Live:** https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/
+- **Format:** 1-page architectural case study on Gus's personal site.
 - **Working title:** *"Designing a Zero-Trust MCP Bridge for Mirth Connect and Open Integration Engine (OIE)"*.
 - **Sections:** Context & healthcare constraints, 4 core architectural principles (with architecture diagram), dual-engine validation (OIE 4.7.0 + Mirth Connect 4.5.2), embedded YouTube demo, 30-second quickstart, GitHub/PyPI links, trademark disclaimer.
-- **Full draft:** [case-study.md](case-study.md)
+- **Source draft:** [case-study.md](case-study.md)
 
 ### Step 5: LinkedIn Two-Post Series (`OPS-014`)
 
@@ -78,10 +79,10 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [x] YouTube Video 2 live (`https://youtu.be/DGy5m_0Fyns`, `OPS-012`)
 - [x] README GIF (`MC-105`, `make record-demo`)
 - [ ] 45 to 60s LinkedIn native clip (`OPS-012`)
-- [ ] Personal site case study page live (`OPS-013`)
+- [x] Personal site case study page live (`OPS-013`) - https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/
 - [ ] LinkedIn Post 1 and Post 2 published (`OPS-014`)
 
 ---
-Updated: 2026-12-06T10:34:18Z  
-AI: Antigravity  
-Change: Switched OPS-012 production plan to automated Playwright+ffmpeg OpenHands + OIE Web Admin split-screen with dedicated service user and optional OpenAI narration.
+Updated: 2026-12-06T14:50:00Z  
+AI: Composer (Cursor)  
+Change: Marked OPS-013 done; LinkedIn drafts use the live case study URL.

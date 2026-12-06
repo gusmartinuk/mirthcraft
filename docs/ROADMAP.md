@@ -47,7 +47,7 @@ Sector-facing launch through Gus's personal site, YouTube, and LinkedIn ([outrea
 1. Repo polish: trademark notice (**MC-103** done), em dash removal + **ADR-0011** (**MC-104** done), and **`v0.3.1`** release (**OPS-011** done).
 2. YouTube 3 to 4 min demo video + 45 to 60s LinkedIn native clip (**OPS-012**).
 3. README demo GIF / preview (**MC-105**).
-4. Personal website engineering case study (**OPS-013**).
+4. Personal website engineering case study (**OPS-013** done: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/).
 5. LinkedIn two-post launch series (**OPS-014**).
 
 ## Cross-cutting (all phases)

@@ -5,6 +5,10 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-06T14:50:00Z · Composer (Cursor)
+
+- **OPS-013:** Personal site case study live at https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/ ; LinkedIn drafts (`OPS-014`) now include that URL; backlog/status/launch plan updated.
+
 ## [0.3.8] - 2026-12-06
 
 ### 2026-12-06T14:41:13Z · Composer (Cursor)
