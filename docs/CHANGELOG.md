@@ -5,6 +5,25 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.3] - 2026-12-06
+
+### 2026-12-06T10:06:00Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.3` (**OPS-016**: tag + GitHub Release → PyPI Trusted Publish).
+- **Contents:** `MC-112`–`MC-114` (events `limit`, redaction hardening, `search_server_logs`) + Antigravity pre-commit fixes.
+
+### 2026-12-06T10:06:00Z · Composer (Cursor)
+
+- **Pre-commit review (Antigravity):** ANSI strip regex order fixed; `search_server_logs` `next_log_id` advances over filtered rows; PROD `channel_id` rejects whitespace-only; tests for ANSI/secrets, require-channel, and cursor advance.
+
+### 2026-12-06T10:02:00Z · Composer (Cursor)
+
+- **MC-113 / MC-114:** Fail-closed redaction upgrades (`nhs[_-]?number`, embedded JSON, Modulus-11 NHS, secret patterns) plus read-only MCP `search_server_logs` (`GET /api/extensions/serverlog/`, `fetchSize`/`lastLogId`, channel scope, PROD `allow_server_logs` opt-in). Never reads `mirth.log` files.
+
+### 2026-12-06T09:57:00Z · Composer (Cursor)
+
+- **MC-112:** `list_events` / `search_server_events` now send Mirth/OIE `limit` (not `maxResults`); client-slice oversized responses; tests assert the correct query param.
+
 ## [0.3.2] - 2026-12-06
 
 ### 2026-12-06T08:50:00Z · Composer (Cursor)

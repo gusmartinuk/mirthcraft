@@ -274,8 +274,14 @@ class MirthClient:
         return {"message": {"raw": data}}
 
     async def list_events(self, *, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
-        """GET ``/api/events`` (server event log; not channel messages)."""
-        params: dict[str, Any] = {"maxResults": max(1, min(int(limit), 200))}
+        """GET ``/api/events`` (server event log; not channel messages).
+
+        Mirth Connect / OIE ``EventServlet`` paginate with ``limit`` + ``offset``
+        (not ``maxResults``). Cap and slice client-side so a ignored/wrong
+        query still cannot flood the MCP caller.
+        """
+        capped = max(1, min(int(limit), 200))
+        params: dict[str, Any] = {"limit": capped}
         if offset:
             params["offset"] = max(0, int(offset))
         response = await self.request(
@@ -285,13 +291,47 @@ class MirthClient:
             params=params,
         )
         data = _as_json(response)
+        items: list[dict[str, Any]] = []
         for key in ("event", "events", "list"):
-            items = _normalize_list(data, key)
-            if items:
-                return items
-        if isinstance(data, list):
-            return [item for item in data if isinstance(item, dict)]
-        return []
+            found = _normalize_list(data, key)
+            if found:
+                items = found
+                break
+        if not items and isinstance(data, list):
+            items = [item for item in data if isinstance(item, dict)]
+        return items[:capped]
+
+    async def list_server_logs(
+        self,
+        *,
+        fetch_size: int = 50,
+        last_log_id: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """GET ``/api/extensions/serverlog/`` (Server Log plugin; not mirth.log files).
+
+        Query params are ``fetchSize`` + ``lastLogId`` per Mirth ``ServerLogServletInterface``.
+        Always slice client-side: the server does not hard-cap ``fetchSize``.
+        """
+        capped = max(1, min(int(fetch_size), 100))
+        params: dict[str, Any] = {"fetchSize": capped}
+        if last_log_id is not None:
+            params["lastLogId"] = int(last_log_id)
+        response = await self.request(
+            "GET",
+            ApiPaths.SERVER_LOG,
+            accept="application/json",
+            params=params,
+        )
+        data = _as_json(response)
+        items: list[dict[str, Any]] = []
+        for key in ("serverLogItem", "list", "linked-list", "serverLog"):
+            found = _normalize_list(data, key)
+            if found:
+                items = found
+                break
+        if not items and isinstance(data, list):
+            items = [item for item in data if isinstance(item, dict)]
+        return items[:capped]
 
     async def list_code_templates(self) -> list[dict[str, Any]]:
         response = await self.request(

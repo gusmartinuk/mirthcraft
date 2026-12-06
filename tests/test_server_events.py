@@ -59,9 +59,38 @@ async def test_search_server_events_redacts(monkeypatch: pytest.MonkeyPatch) -> 
     async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
         events = await search_server_events(client, Redactor.from_yaml(RULES), limit=10)
     assert route.called
-    assert route.calls.last.request.url.params.get("maxResults") == "10"
+    params = route.calls.last.request.url.params
+    # Mirth/OIE EventServlet uses QueryParam("limit"), not maxResults (MC-112).
+    assert params.get("limit") == "10"
+    assert params.get("maxResults") is None
     assert isinstance(events, list)
     blob = str(events)
     assert "DOE^JOHN" not in blob
     assert "999999" not in blob
     assert "REDACTED" in blob
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_list_events_client_slices_oversized_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Defense in depth when the server ignores pagination."""
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    oversized = {
+        "list": {
+            "event": [{"name": f"E{i}", "id": i} for i in range(50)],
+        }
+    }
+    route = respx.get("https://mirth.test/api/events").mock(
+        return_value=httpx.Response(200, json=oversized)
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        events = await client.list_events(limit=3)
+    assert route.called
+    assert route.calls.last.request.url.params.get("limit") == "3"
+    assert len(events) == 3
+    assert [e["name"] for e in events] == ["E0", "E1", "E2"]

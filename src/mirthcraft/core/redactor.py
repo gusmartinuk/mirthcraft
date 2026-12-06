@@ -80,6 +80,28 @@ def load_redaction_rules(path: Path) -> RedactionRules:
 
 # HL7-style XPN fragments often leak into free-text error messages.
 _HL7_NAME_RE = re.compile(r"\b[A-Z][A-Z0-9]+(?:\^[A-Z][A-Z0-9]+){1,5}\b")
+# UK NHS numbers: 10 digits; validate with Modulus 11 before redacting.
+_NHS_CANDIDATE_RE = re.compile(r"\b(\d{10})\b")
+# Embedded HL7 snippets inside free-text log lines.
+_EMBEDDED_HL7_RE = re.compile(r"(?:^|[\s:])((?:MSH|PID|PV1)\|[^\n\r]*)")
+# Control / ANSI sequences that should never reach the model.
+# ANSI sequences first: ESC (\x1b) is also in the C0 range, so the CSI form must win.
+_CONTROL_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def is_valid_nhs_number(digits: str) -> bool:
+    """Return True when ``digits`` is a 10-digit Modulus-11 NHS number."""
+    if len(digits) != 10 or not digits.isdigit():
+        return False
+    total = sum(
+        int(d) * weight for d, weight in zip(digits[:9], range(10, 1, -1), strict=True)
+    )
+    check = 11 - (total % 11)
+    if check == 11:
+        check = 0
+    if check == 10:
+        return False
+    return check == int(digits[9])
 
 
 class Redactor:
@@ -110,11 +132,8 @@ class Redactor:
                     fields[rule.field] = rule.token
             # Always run text regexes on non-MSH free-text segments (OBX, NTE, etc.)
             joined_fields = "|".join(fields)
-            if segment not in {"MSH", "FHS", "BHS"}:
-                joined_fields = self.redact_text(joined_fields)
-            else:
-                # Still mask emails/SSNs that appear in MSH rarely, without touching encoding chars
-                joined_fields = self.redact_text(joined_fields)
+            # Pattern-only (no embed re-entry): avoids redact_text ↔ redact_hl7 recursion.
+            joined_fields = self._redact_text_patterns(joined_fields)
             out.append(joined_fields)
         joined = "\r".join(out) if use_cr else "\n".join(out)
         if message.endswith("\r") and not joined.endswith("\r"):
@@ -125,12 +144,69 @@ class Redactor:
         return joined
 
     def redact_text(self, text: str) -> str:
+        result = _CONTROL_ANSI_RE.sub("", text)
+        result = self._redact_embedded_json(result)
+        result = self._redact_embedded_hl7(result)
+        return self._redact_text_patterns(result)
+
+    def _redact_text_patterns(self, text: str) -> str:
         result = text
         for pattern, token in self._value_res:
             result = pattern.sub(token, result)
         # Defense in depth for free-text errors that embed HL7 XPNs (DOE^JOHN)
         result = _HL7_NAME_RE.sub("[REDACTED_NAME]", result)
+        result = self._redact_nhs_numbers(result)
         return result
+
+    def _redact_nhs_numbers(self, text: str) -> str:
+        def _replace(match: re.Match[str]) -> str:
+            candidate = match.group(1)
+            if is_valid_nhs_number(candidate):
+                return "[REDACTED_NHS]"
+            return candidate
+
+        return _NHS_CANDIDATE_RE.sub(_replace, text)
+
+    def _redact_embedded_hl7(self, text: str) -> str:
+        if "MSH|" not in text and "PID|" not in text and "PV1|" not in text:
+            return text
+
+        def _replace(match: re.Match[str]) -> str:
+            full = match.group(0)
+            snippet = match.group(1)
+            return full[: -len(snippet)] + self.redact_hl7(snippet)
+
+        return _EMBEDDED_HL7_RE.sub(_replace, text)
+
+    def _redact_embedded_json(self, text: str) -> str:
+        """Parse balanced ``{...}`` / ``[...]`` blobs and key-redact them in place."""
+        if "{" not in text and "[" not in text:
+            return text
+        out: list[str] = []
+        i = 0
+        n = len(text)
+        while i < n:
+            ch = text[i]
+            if ch not in "{[":
+                out.append(ch)
+                i += 1
+                continue
+            end = _find_json_end(text, i)
+            if end is None:
+                out.append(ch)
+                i += 1
+                continue
+            blob = text[i : end + 1]
+            try:
+                parsed = json.loads(blob)
+            except json.JSONDecodeError:
+                out.append(ch)
+                i += 1
+                continue
+            redacted = self.redact_json(parsed)
+            out.append(json.dumps(redacted, ensure_ascii=False, separators=(",", ":")))
+            i = end + 1
+        return "".join(out)
 
     def redact_json(self, data: Any) -> Any:
         """Deep redact; auto-detect HL7/XML strings inside arbitrary JSON values."""
@@ -305,6 +381,36 @@ class Redactor:
             elem.attrib[key] = "[REDACTED]"
         for child in elem:
             self._wipe_element_text(child)
+
+
+def _find_json_end(text: str, start: int) -> int | None:
+    """Return index of matching closer for JSON value starting at ``start``."""
+    stack: list[str] = []
+    pairs = {"{": "}", "[": "]"}
+    in_string = False
+    escape = False
+    for idx in range(start, len(text)):
+        ch = text[idx]
+        if in_string:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+            continue
+        if ch in pairs:
+            stack.append(pairs[ch])
+            continue
+        if stack and ch == stack[-1]:
+            stack.pop()
+            if not stack:
+                return idx
+            continue
+    return None
 
 
 def normalize_xstream_string_map(raw: Any) -> dict[str, Any]:

@@ -29,6 +29,36 @@ def test_json_sensitive_keys() -> None:
     assert out["patient"]["ward"] == "A1"
 
 
+def test_embedded_json_nhs_number_underscore() -> None:
+    redactor = Redactor.from_yaml(RULES)
+    text = 'validators response: {"fields":{"NHS_NUMBER":{"value":"9990000018"}}}'
+    out = redactor.redact_text(text)
+    assert "9990000018" not in out
+    assert "REDACTED" in out
+
+
+def test_modulus11_nhs_in_free_text() -> None:
+    redactor = Redactor.from_yaml(RULES)
+    out = redactor.redact_text("patient nhs 9434765919 and bogus 9990000019")
+    assert "9434765919" not in out
+    assert "[REDACTED_NHS]" in out
+    assert "9990000019" in out  # invalid check digit kept
+
+
+def test_ansi_and_secret_patterns() -> None:
+    redactor = Redactor.from_yaml(RULES)
+    ansi = redactor.redact_text("\x1b[31mERROR\x1b[0m ok")
+    assert ansi == "ERROR ok"
+    secrets = redactor.redact_text(
+        "Authorization: Bearer abc.def-ghi password=hunter2 "
+        "jdbc:postgresql://db/app?user=u&password=p"
+    )
+    assert "abc.def-ghi" not in secrets
+    assert "hunter2" not in secrets
+    assert "jdbc:postgresql" not in secrets
+    assert "REDACTED" in secrets
+
+
 def test_config_map_masking() -> None:
     redactor = Redactor.from_yaml(RULES)
     masked = redactor.mask_config_map(

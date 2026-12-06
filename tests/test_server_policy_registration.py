@@ -20,6 +20,7 @@ def test_prod_server_omits_write_tools(
     names = {tool.name for tool in tools}
     assert "list_channels" in names
     assert "search_server_events" in names
+    assert "search_server_logs" not in names  # PROD opt-in via allow_server_logs
     assert "pull_channels" in names
     assert "validate_workspace" in names
     assert "scaffold_channel" in names
@@ -44,6 +45,7 @@ def test_dev_server_registers_discovery(
     names = {tool.name for tool in tools}
     assert "get_server_info" in names
     assert "search_server_events" in names
+    assert "search_server_logs" in names
     assert "export_backup" in names
     assert "validate_workspace" in names
     assert "diff_channel" in names

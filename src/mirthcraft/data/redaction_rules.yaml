@@ -39,7 +39,7 @@ hl7_v2:
 
 json_xml_text:
   field_name_patterns:
-    - "(?i)nhsNumber"
+    - "(?i)nhs[_-]?number"
     - "(?i)ssn"
     - "(?i)dob"
     - "(?i)dateOfBirth"
@@ -57,6 +57,10 @@ json_xml_text:
   value_regexes:
     - { pattern: "(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", token: "[REDACTED_EMAIL]" }
     - { pattern: "\\b\\d{3}-\\d{2}-\\d{4}\\b", token: "[REDACTED_SSN]" }
+    - { pattern: "(?i)\\b(Bearer)\\s+[A-Za-z0-9._\\-+/=]+", token: "Bearer [REDACTED_TOKEN]" }
+    - { pattern: "(?i)\\b(Basic)\\s+[A-Za-z0-9+/=]+", token: "Basic [REDACTED_TOKEN]" }
+    - { pattern: "(?i)(password|passwd|pwd)\\s*[:=]\\s*[^\\s,;\"']+", token: "[REDACTED_SECRET]" }
+    - { pattern: "(?i)jdbc:[^\\s\"']+", token: "[REDACTED_JDBC]" }
 
 config_map:
   sensitive_key_substrings:

@@ -27,6 +27,7 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "search_error_messages",
         "get_message_trace",
         "search_server_events",
+        "search_server_logs",
         "pull_channels",
         "pull_code_templates",
         "pull_global_scripts",
@@ -67,6 +68,10 @@ TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
     "search_server_events": frozenset(
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
     ),
+    # PROD registration still requires EnvironmentProfile.allow_server_logs=True.
+    "search_server_logs": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
     "pull_channels": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "pull_code_templates": frozenset(
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
@@ -102,6 +107,8 @@ class EnvironmentProfile(BaseModel):
     policy: PolicyProfile
     enabled: bool = True
     notes: str = ""
+    # PROD-only opt-in for search_server_logs (still redacted; channel_id required).
+    allow_server_logs: bool = False
     allowed_test_hosts: list[str] = Field(
         default_factory=lambda: sorted(DEFAULT_TEST_HOSTS)
     )
@@ -369,6 +376,18 @@ def allowed_tools(policy: PolicyProfile) -> list[str]:
 
 def registered_tools_for_policy(policy: PolicyProfile) -> list[str]:
     return sorted(name for name in REGISTERED_TOOLS if is_tool_allowed(name, policy))
+
+
+def registered_tools_for_profile(profile: EnvironmentProfile) -> list[str]:
+    """Policy intersection plus profile-level gates (e.g. PROD server logs opt-in)."""
+    names = registered_tools_for_policy(profile.policy)
+    if (
+        "search_server_logs" in names
+        and profile.policy == PolicyProfile.PROD
+        and not profile.allow_server_logs
+    ):
+        names = [name for name in names if name != "search_server_logs"]
+    return names
 
 
 def is_tool_allowed(tool_name: str, policy: PolicyProfile) -> bool:

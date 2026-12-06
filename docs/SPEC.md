@@ -65,7 +65,7 @@ Redaction is mandatory and non-disableable on **all** profiles (`DEV` / `TEST` /
 
 ### Phase 1 (MVP: complete)
 
-Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `search_server_events`, `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel`, `export_backup`.
+Tools: `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys`, `get_channel_stats`, `search_error_messages`, `get_message_trace`, `search_server_events`, `search_server_logs`, `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel`, `export_backup`.
 
 Resources: `mirthcraft://standards/coding-rules`, `mirthcraft://env/active-profile`, `mirthcraft://workspace/manifest`.
 
@@ -144,6 +144,7 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 - Configuration map arrives as XStream `map.entry`; normalize before masking.
 - Server global scripts: `GET`/`PUT` `/api/server/globalScripts` (XStream `<map>` of Deploy/Undeploy/Preprocessor/Postprocessor).
 - Server events: `GET /api/events` (wrapped as read-only `search_server_events`; redacted; not raw `mirth.log`).
+- Server Log plugin: `GET /api/extensions/serverlog/?fetchSize=&lastLogId=` as read-only `search_server_logs` (fail-closed redaction; never reads log files). DEV/TEST registered; PROD only when `allow_server_logs: true` and `channel_id` is required.
 - Channel / code template import-export uses **raw XML** (XStream fidelity).
 - `push_channel` preflight: refuse zero destinations, known-invalid legacy JS FQCNs, and channel XML `version` newer than the server; after apply, re-read and set `readback_ok` (HTTP accept alone is not success).
 - Support env-specific TLS (`verify_ssl`, `ca_bundle_path`). `PROD` forbids `verify_ssl=false`.
@@ -169,6 +170,6 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-06T08:45:00Z  
+Updated: 2026-12-06T10:02:00Z  
 AI: Composer (Cursor)  
-Change: Documented search_server_events + push compatibility/readback gates (MC-107–MC-111).
+Change: Documented search_server_logs + PROD allow_server_logs gate (MC-113/MC-114).

@@ -164,6 +164,9 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-109 | P2 | done | Documented Raw/MLLP `responseVariable=Postprocessor` + postprocessor `return` recipe in QUICKSTART + MIRTH_OSS; left HL7v2 Auto-generate lab fixtures unchanged (already return AA). |
 | MC-110 | P1 | done | Lint + push preflight reject zero destinations and legacy JS FQCNs; docs describe no-op JavaScript Writer (`return;`); no silent destination insert. |
 | MC-111 | P2 | done | `push_channel` returns `action=rejected` when not accepted (or read-back invalid) with `next_step` hint; revision conflict labeled only from server text; docs cover update-in-place vs DELETE/recreate and Admin restart. |
+| MC-112 | P1 | done | `list_events` sent `maxResults`; Mirth/OIE `EventServlet` expects `QueryParam("limit")` (4.5.2 ignored `maxResults` and returned hundreds). Send `limit`, assert it in tests, client-slice oversized payloads. |
+| MC-113 | P0 | done | Redaction hardening for free-text/server logs: `(?i)nhs[_-]?number`, embedded JSON key-redact, Modulus-11 NHS detection, secret/JDBC/Bearer patterns. |
+| MC-114 | P1 | done | Read-only `search_server_logs` via `GET /api/extensions/serverlog/` (`fetchSize`/`lastLogId`, client caps, channel scope, fail-closed redaction). PROD opt-in `allow_server_logs` + required `channel_id`; never read mirth.log files. |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -181,11 +184,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-010 | P2 | todo | Optional: publish `mirthcraft-http` container image to GHCR for self-hosted teams (not required for local desktop IDE install) |
 | OPS-011 | P1 | done | Cut `v0.3.1` patch release + PyPI Trusted Publish ([releases/v0.3.1.md](releases/v0.3.1.md)); MC-100–MC-104 closed |
 | OPS-015 | P1 | done | Cut `v0.3.2` patch release + PyPI Trusted Publish ([releases/v0.3.2.md](releases/v0.3.2.md)); MC-107–MC-111 closed |
+| OPS-016 | P1 | doing | Cut `v0.3.3` patch release + PyPI Trusted Publish ([releases/v0.3.3.md](releases/v0.3.3.md)); MC-112–MC-114 closed |
 | OPS-012 | P1 | todo | Produce 4 to 5 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md), [youtube-script.md](outreach/youtube-script.md)); deferred while Gus soaks product on oielab + Mirth Connect |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T08:50:00Z  
+Updated: 2026-12-06T10:06:00Z  
 AI: Composer (Cursor)  
-Change: Closed OPS-015 (v0.3.2 published to GitHub + PyPI).
+Change: Opened OPS-016 (v0.3.3 GitHub Release + PyPI) for MC-112–MC-114.

@@ -25,6 +25,7 @@ class ApiPaths:
     CONFIG_MAP = "/api/server/configurationMap"
     GLOBAL_SCRIPTS = "/api/server/globalScripts"
     EVENTS = "/api/events"
+    SERVER_LOG = "/api/extensions/serverlog/"
     SYSTEM_INFO = "/api/system/info"
     SYSTEM_STATS = "/api/system/stats"
 

@@ -19,7 +19,7 @@ from mirthcraft.config import (
     Settings,
     allowed_tools,
     is_tool_allowed,
-    registered_tools_for_policy,
+    registered_tools_for_profile,
     resolve_active_profile,
     resolve_runtime_password,
 )
@@ -1338,7 +1338,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "info":
         settings, profile, _defaults = resolve_active_profile(_cli_settings(args))
-        registered = registered_tools_for_policy(profile.policy)
+        registered = registered_tools_for_profile(profile)
         info_payload: dict[str, Any] = {
             "version": __version__,
             "target": profile.key,
@@ -1347,6 +1347,7 @@ def main(argv: list[str] | None = None) -> int:
             "workspace": str(settings.workspace),
             "registered_tools": registered,
             "policy_allowed_tools": allowed_tools(profile.policy),
+            "allow_server_logs": profile.allow_server_logs,
         }
         if args.json:
             print(json.dumps(info_payload, indent=2))
