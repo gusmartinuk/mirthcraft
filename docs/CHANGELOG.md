@@ -11,9 +11,14 @@ Format: UTC timestamp · actor · summary.
 
 ## [0.3.5] - 2026-12-06
 
+### 2026-12-06T10:37:00Z · Composer (Cursor)
+
+- **OPS-018:** Tag + GitHub Release `v0.3.5` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47639334471)).
+- **Verification:** Publish job success; `https://pypi.org/project/mirthcraft/0.3.5/` live.
+
 ### 2026-12-06T10:36:00Z · Composer (Cursor)
 
-- **Fix:** Sync `mirthcraft.__version__` to `0.3.5` (publish gate failed: pyproject vs `__init__` mismatch).
+- **Fix:** Sync `mirthcraft.__version__` to `0.3.5` (publish gate failed: pyproject vs `__init__` mismatch); add `tests/test_version.py`.
 
 ### 2026-12-06T10:34:00Z · Composer (Cursor)
 

@@ -169,6 +169,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-114 | P1 | done | Read-only `search_server_logs` via `GET /api/extensions/serverlog/` (`fetchSize`/`lastLogId`, client caps, channel scope, fail-closed redaction). PROD opt-in `allow_server_logs` + required `channel_id`; never read mirth.log files. |
 | MC-115 | P0 | done | `list_server_logs` failed to unwrap Mirth 4.5.2 XStream JSON `{"list":{"com.mirth.connect.plugins.serverlog.ServerLogItem":[...]}}` (silent `count:0`). Add FQCN envelope unwrap, treat unknown envelopes as `ok:false`, cover with real-shape unit tests. |
 | MC-116 | P1 | done | `search_server_logs` treated `limit` as fetch window so `level=ERROR` could return silent `count:0` when matches sat outside the newest-N. Wide-scan (~100) when filters active; expose `scanned`/`matched`/`newest_id`/`oldest_id`; add `before_log_id` for older pages; warn in `detail` when matched=0 but scanned>0. |
+| MC-117 | P2 | done | Documented dedicated Mirth/OIE service user (`mirthcraft_dev`/`mirthcraft_ro` vs `admin` for Events auditability) and multi-client MCP install recipes (Antigravity/Cursor default + OpenHands PyPI one-prompt, VS Code Copilot/Cline/Kilo Code, Codex, Gemini CLI, Claude Code); added Playwright+ffmpeg split-screen demo recorder (`scripts/record_split_demo.py`). |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -188,12 +189,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-015 | P1 | done | Cut `v0.3.2` patch release + PyPI Trusted Publish ([releases/v0.3.2.md](releases/v0.3.2.md)); MC-107–MC-111 closed |
 | OPS-016 | P1 | done | Cut `v0.3.3` patch release + PyPI Trusted Publish ([releases/v0.3.3.md](releases/v0.3.3.md)); MC-112–MC-114 closed |
 | OPS-017 | P1 | done | Cut `v0.3.4` patch release + PyPI Trusted Publish ([releases/v0.3.4.md](releases/v0.3.4.md)); MC-115 closed |
-| OPS-018 | P1 | todo | Cut `v0.3.5` patch release + PyPI Trusted Publish ([releases/v0.3.5.md](releases/v0.3.5.md)); MC-116 closed |
+| OPS-018 | P1 | done | Cut `v0.3.5` patch release + PyPI Trusted Publish ([releases/v0.3.5.md](releases/v0.3.5.md)); MC-116 closed |
 | OPS-012 | P1 | todo | Produce 4 to 5 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md), [youtube-script.md](outreach/youtube-script.md)); deferred while Gus soaks product on oielab + Mirth Connect |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T10:34:00Z  
+Updated: 2026-12-06T10:37:00Z  
 AI: Composer (Cursor)  
-Change: Opened OPS-018 for v0.3.5 (MC-116).
+Change: Closed OPS-018 (v0.3.5 published to GitHub + PyPI).
