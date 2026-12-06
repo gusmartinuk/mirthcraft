@@ -1,10 +1,10 @@
 # Project status snapshot
 
-Captured: 2026-12-06T14:56:35Z · AI: Composer (Cursor)
+Captured: 2026-12-06T14:57:48Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- **`v0.3.10`** cut (**OPS-023**): **MC-127** schema-safe allowlist rejections + dict shim.
+- **`v0.3.10`** on GitHub + PyPI (**OPS-023**): **MC-127** schema-safe allowlist rejections + dict shim.
 - Open: **MC-126** (configurable timezone).
 - Outreach: **OPS-012** and **OPS-013** done; **OPS-014** (LinkedIn two-post series) remains.
 
@@ -17,11 +17,10 @@ Captured: 2026-12-06T14:56:35Z · AI: Composer (Cursor)
 
 ## Next
 
-1. Confirm Trusted Publish for `0.3.10`.
-2. Live re-verify unknown-key rejection on real MCP client (no ValidationError).
-3. **OPS-014** LinkedIn launch posts.
+1. Live re-verify unknown-key rejection on real MCP client (no ValidationError).
+2. **OPS-014** LinkedIn launch posts.
 
 ---
-Updated: 2026-12-06T14:56:35Z  
+Updated: 2026-12-06T14:57:48Z  
 AI: Composer (Cursor)  
-Change: Point status at v0.3.10 / OPS-023.
+Change: Point status at v0.3.10 / OPS-023 published.
