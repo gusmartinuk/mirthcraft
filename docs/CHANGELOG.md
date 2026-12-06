@@ -5,7 +5,15 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-06T10:34:18Z · Antigravity
+
+- **MC-117:** Updated `README.md` and `docs/QUICKSTART.md` with dedicated Mirth/OIE service user guidance (`mirthcraft_dev` / `mirthcraft_ro` for Event Log attribution) and multi-client MCP setup recipes (Antigravity + Cursor default; OpenHands one-prompt PyPI, VS Code Copilot/Cline/Kilo Code, Codex, Gemini CLI, Claude Code). Added automated split-screen OpenHands + OIE Web Admin recorder (`scripts/record_split_demo.py`) and updated `docs/outreach/LAUNCH_PLAN.md`.
+
 ## [0.3.5] - 2026-12-06
+
+### 2026-12-06T10:36:00Z · Composer (Cursor)
+
+- **Fix:** Sync `mirthcraft.__version__` to `0.3.5` (publish gate failed: pyproject vs `__init__` mismatch).
 
 ### 2026-12-06T10:34:00Z · Composer (Cursor)
 
