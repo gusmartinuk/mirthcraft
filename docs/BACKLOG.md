@@ -174,8 +174,11 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-119 | P1 | done | `count_messages` MCP tool via `GET /api/channels/{id}/messages/count` with shared fail-closed filters (`since`/`until`/`status`/`text`); PROD requires `since`. Design: [design/message-query.md](design/message-query.md), [ADR-0012](adr/0012-message-query-fail-closed-filters.md). |
 | MC-120 | P1 | done | `list_messages` summary mode (`include_content=false` default, client limit cap, envelope unwrap, `matched`/`truncated`/`newest_id`/`oldest_id`); same filter vocabulary as MC-119. |
 | MC-121 | P2 | done | `get_channel_stats` documents lifetime counters and points agents to `count_messages` for time-window totals. |
-| MC-122 | P2 | todo | `list_messages` content mode + fail-closed redaction / byte budget (after summary mode lands). |
+| MC-122 | P2 | done | `list_messages` content mode: fail-closed redaction + 256 KiB byte budget (live 0.3.7 soak). |
 | MC-123 | P1 | done | Mirth Standards (`mirth_standards.yaml` workspace override + `MIRTHCRAFT_STANDARDS_FILE` env; non-blocking `require_channel_description` & `require_script_header_comment` warnings; `team_guidelines` exposed via `mirthcraft://standards/coding-rules`). |
+| MC-124 | P0 | done | Live 0.3.7: MCP ArgModel `extra=ignore` stripped undeclared keys so `start_date` never reached fail-closed validators. Declare trap aliases on `list_messages`/`count_messages` and reject with hints (`since`/`until`/`limit`). |
+| MC-125 | P1 | done | Live 0.3.7: `list_messages` `truncated=true` when matched==limit on a full final page. `truncated` only for limit-cap or content byte budget; `window_full` alone signals possible further pages. |
+| MC-126 | P3 | todo | Configurable timezone for `today`/`yesterday` message filters (currently fixed `Etc/UTC`). |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -198,11 +201,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-018 | P1 | done | Cut `v0.3.5` patch release + PyPI Trusted Publish ([releases/v0.3.5.md](releases/v0.3.5.md)); MC-116 closed |
 | OPS-019 | P1 | done | Cut `v0.3.6` patch release + PyPI Trusted Publish ([releases/v0.3.6.md](releases/v0.3.6.md)); MC-117–MC-121 closed |
 | OPS-020 | P1 | done | Cut `v0.3.7` patch release + PyPI Trusted Publish (MC-123 Mirth Standards, live YouTube links, absolute PyPI GIF URL) |
+| OPS-021 | P1 | todo | Cut `v0.3.8` patch release + PyPI Trusted Publish ([releases/v0.3.8.md](releases/v0.3.8.md)); MC-122/MC-124/MC-125 closed |
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T11:23:41Z  
-AI: Antigravity  
-Change: Closed MC-123 (Mirth Standards user override + non-blocking style warnings + team_guidelines) and refreshed Phase 7 outreach drafts to v0.3.6+.
+Updated: 2026-12-06T14:39:42Z  
+AI: Composer (Cursor)  
+Change: Opened OPS-021 for v0.3.8 (MC-122/MC-124/MC-125).

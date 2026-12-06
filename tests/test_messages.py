@@ -165,5 +165,52 @@ async def test_list_messages_limit_cap_sets_truncated(
         )
     assert result["ok"] is True
     assert result["limit"] == 100
-    assert result["truncated"] is True
+    assert result["truncated"] is True  # request was capped above MAX_LIMIT
     assert result["window_full"] is True
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_list_messages_rejects_start_date_alias(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await list_messages(
+            client,
+            Redactor.from_yaml(RULES),
+            channel_id="c1",
+            start_date="2026-12-06",
+            limit=3,
+        )
+    assert result["ok"] is False
+    assert "start_date" in result["detail"]
+    assert "since" in result["detail"]
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_exact_page_is_window_full_not_truncated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    rows = [{"messageId": i, "status": "SENT"} for i in range(25, 0, -1)]
+    respx.get("https://mirth.test/api/channels/c1/messages").mock(
+        return_value=httpx.Response(200, json={"list": {"message": rows}})
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await list_messages(
+            client,
+            Redactor.from_yaml(RULES),
+            channel_id="c1",
+            limit=25,
+            include_content=False,
+        )
+    assert result["ok"] is True
+    assert result["matched"] == 25
+    assert result["window_full"] is True
+    assert result["truncated"] is False

@@ -5,6 +5,16 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.8] - 2026-12-06
+
+### 2026-12-06T14:39:42Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.8` (**OPS-021**: tag + GitHub Release → PyPI Trusted Publish).
+- **MC-124:** `list_messages` / `count_messages` declare trap aliases (`start_date`, `startDate`, `maxResults`, …) so MCP cannot strip them; reject with `since`/`until`/`limit` hints (ADR-0012).
+- **MC-125:** `truncated` only for client limit-cap or content byte budget; exact full pages set `window_full` without false `truncated`.
+- **MC-122:** Content-mode 256 KiB byte budget; `search_error_messages` delegates to `list_messages`.
+- **MC-126:** Timezone config for `today`/`yesterday` remains todo (still `Etc/UTC`).
+
 ## [0.3.7] - 2026-12-06
 
 ### 2026-12-06T13:54:18Z · Antigravity

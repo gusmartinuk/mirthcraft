@@ -241,11 +241,18 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             include_content: bool = False,
             limit: int = 20,
             offset: int = 0,
+            # Trap aliases: MCP ArgModels ignore undeclared extras; declare + reject.
+            start_date: str | None = None,
+            end_date: str | None = None,
+            startDate: str | None = None,
+            endDate: str | None = None,
+            maxResults: int | None = None,
+            patient_id: str | None = None,
         ) -> dict[str, Any]:
             """List channel messages with fail-closed filters (summary by default).
 
             since/until: today, yesterday, 24h, 7d, or ISO. PROD requires since.
-            Unknown filter keys are rejected (Mirth would silently ignore them).
+            Unsupported aliases (start_date, startDate, maxResults, ...) are rejected.
             """
             client = await _get_client()
             require_since = profile.policy == PolicyProfile.PROD
@@ -261,6 +268,12 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "include_content": include_content,
                     "limit": limit,
                     "offset": offset,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "startDate": startDate,
+                    "endDate": endDate,
+                    "maxResults": maxResults,
+                    "patient_id": patient_id,
                 },
                 messages_tools.list_messages(
                     client,
@@ -275,6 +288,12 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     limit=limit,
                     offset=offset,
                     require_since=require_since,
+                    start_date=start_date,
+                    end_date=end_date,
+                    startDate=startDate,
+                    endDate=endDate,
+                    maxResults=maxResults,
+                    patient_id=patient_id,
                 ),
             )
 
@@ -288,6 +307,12 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             until: str | None = None,
             text: str | None = None,
             control_id: str | None = None,
+            start_date: str | None = None,
+            end_date: str | None = None,
+            startDate: str | None = None,
+            endDate: str | None = None,
+            maxResults: int | None = None,
+            patient_id: str | None = None,
         ) -> dict[str, Any]:
             """Count channel messages via /messages/count (preferred for 'how many').
 
@@ -304,6 +329,12 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "until": until,
                     "text": text,
                     "control_id": control_id,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "startDate": startDate,
+                    "endDate": endDate,
+                    "maxResults": maxResults,
+                    "patient_id": patient_id,
                 },
                 messages_tools.count_messages(
                     client,
@@ -314,6 +345,12 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     text=text,
                     control_id=control_id,
                     require_since=require_since,
+                    start_date=start_date,
+                    end_date=end_date,
+                    startDate=startDate,
+                    endDate=endDate,
+                    maxResults=maxResults,
+                    patient_id=patient_id,
                 ),
             )
 

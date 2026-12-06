@@ -145,7 +145,7 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 - Server global scripts: `GET`/`PUT` `/api/server/globalScripts` (XStream `<map>` of Deploy/Undeploy/Preprocessor/Postprocessor).
 - Server events: `GET /api/events` (wrapped as read-only `search_server_events`; redacted; not raw `mirth.log`).
 - Server Log plugin: `GET /api/extensions/serverlog/?fetchSize=&lastLogId=` as read-only `search_server_logs` (fail-closed redaction; never reads log files). DEV/TEST registered; PROD only when `allow_server_logs: true` and `channel_id` is required. Mirth filters only by `lastLogId` (newer-than) and keeps ~100 lines in memory; client-side `level`/`channel_id`/`before_log_id` filters wide-scan that buffer so `limit` is matched rows. Response includes `scanned`/`matched`/`newest_id`/`oldest_id` (`next_log_id` = newest for newer-than polling). `truncated` means matched-result cut (limit/byte budget); `window_full` means the fetched Mirth page was full.
-- Channel messages: `list_messages` / `count_messages` share fail-closed filters (`since`/`until`/`status`/`text`; ADR-0012). Client builds Mirth `startDate`/`endDate`/`status` query params; unknown keys are rejected. `include_content` defaults false. PROD requires `since`. `get_channel_stats` returns lifetime counters only; time-window totals use `count_messages`. Design: [design/message-query.md](design/message-query.md).
+- Channel messages: `list_messages` / `count_messages` share fail-closed filters (`since`/`until`/`status`/`text`; ADR-0012). Client builds Mirth `startDate`/`endDate`/`status` query params. MCP ArgModels ignore undeclared extras, so known-bad aliases (`start_date`, `startDate`, `maxResults`, …) are declared on the tools and rejected with replacement hints. `include_content` defaults false (256 KiB budget when true). `truncated` means limit-cap or byte-budget cut; `window_full` means a full Mirth page (page with `offset`). PROD requires `since`. `get_channel_stats` returns lifetime counters only; time-window totals use `count_messages`. Design: [design/message-query.md](design/message-query.md).
 - Channel / code template import-export uses **raw XML** (XStream fidelity).
 - `push_channel` preflight: refuse zero destinations, known-invalid legacy JS FQCNs, and channel XML `version` newer than the server; after apply, re-read and set `readback_ok` (HTTP accept alone is not success).
 - Support env-specific TLS (`verify_ssl`, `ca_bundle_path`). `PROD` forbids `verify_ssl=false`.
@@ -171,6 +171,6 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-06T10:53:10Z  
+Updated: 2026-12-06T14:38:59Z  
 AI: Composer (Cursor)  
-Change: Documented message-query family + truncated/window_full (MC-118–MC-121, ADR-0012).
+Change: Documented MCP trap aliases + truncated vs window_full (MC-124/MC-125).

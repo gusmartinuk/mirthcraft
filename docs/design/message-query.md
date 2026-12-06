@@ -39,10 +39,12 @@ Three tools share one filter vocabulary:
 Rules:
 
 - Unknown filter keys raise a structured error (never silently dropped).
+- MCP SDK ArgModels use `extra=ignore`, so undeclared keys never reach the tool body. Known-bad aliases (`start_date`, `startDate`, `end_date`, `endDate`, `maxResults`, `patient_id`) are **declared** on the MCP tools and rejected with replacement hints (`since` / `until` / `limit` / `text`).
 - Invalid dates/statuses raise a structured error.
 - Response always includes timezone (`Etc/UTC`) and the exact Mirth query params sent.
 - PROD requires `since` for `list_messages` / `count_messages` (unbounded history scans are rejected).
 - Fail-closed redaction on any returned content; byte budget aligned with server logs (~256 KiB).
+- `window_full` means Mirth returned a full page (more may exist). `truncated` means the client capped `limit` or hit the content byte budget; a last page that exactly fills `limit` is not truncated.
 
 ## Trap list (must stay closed)
 
@@ -51,6 +53,7 @@ Rules:
 3. Lifetime stats ≠ message `status=ERROR` counts; keep them separate.
 4. Server does not hard-cap `limit`; client must.
 5. Content is expensive; summary mode is the default.
+6. MCP trap aliases must be declared on tool signatures (ArgModel cannot be relied on to surface extras).
 
 ## Acceptance (lab)
 
@@ -69,13 +72,16 @@ Rules:
 
 | ID | Item |
 | --- | --- |
-| MC-118 | `search_server_logs`: split `truncated` vs `window_full` |
-| MC-119 | `count_messages` |
-| MC-120 | `list_messages` summary mode |
-| MC-121 | `get_channel_stats` lifetime note |
-| MC-122 | `list_messages` content mode + redaction hardening (follow-up) |
+| MC-118 | `search_server_logs`: split `truncated` vs `window_full` (done) |
+| MC-119 | `count_messages` (done) |
+| MC-120 | `list_messages` summary mode (done) |
+| MC-121 | `get_channel_stats` lifetime note (done) |
+| MC-122 | content mode + byte budget (done) |
+| MC-124 | MCP trap aliases for silent-extra ignore (done) |
+| MC-125 | `truncated` false positive on exact full page (done) |
+| MC-126 | Configurable timezone (todo) |
 
 ---
-Updated: 2026-12-06T10:53:10Z  
+Updated: 2026-12-06T14:38:59Z  
 AI: Composer (Cursor)  
-Change: Captured OpenHands message-query soak as English design.
+Change: Noted MCP trap-alias requirement and truncated vs window_full (0.3.7 soak).

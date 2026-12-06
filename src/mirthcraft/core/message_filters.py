@@ -22,10 +22,28 @@ ALLOWED_KEYS = frozenset(
         "limit",
         "offset",
         "require_since",
+        # Trap aliases (declared on MCP tools so pydantic cannot strip them silently).
+        "start_date",
+        "end_date",
+        "startDate",
+        "endDate",
+        "maxResults",
+        "patient_id",
     }
 )
+# MCP SDK builds ArgModels with extra="ignore", so undeclared keys never reach the
+# tool body. Declare these traps on the tool signature and reject when set (ADR-0012).
+FORBIDDEN_ALIAS_HINTS: dict[str, str] = {
+    "start_date": "since",
+    "end_date": "until",
+    "startDate": "since",
+    "endDate": "until",
+    "maxResults": "limit",
+    "patient_id": "text (patient_id is not a Mirth message filter)",
+}
 MAX_LIMIT = 100
 DEFAULT_LIMIT = 20
+MAX_CALL_CHARS = 256 * 1024
 _RELATIVE_RE = re.compile(r"^(\d+)\s*([hdw])$", re.IGNORECASE)
 # Mirth 4.5.2 rejected bare Z / date-only; numeric offset works.
 _MIRTH_DT = "%Y-%m-%dT%H:%M:%S.%f%z"
@@ -33,6 +51,22 @@ _MIRTH_DT = "%Y-%m-%dT%H:%M:%S.%f%z"
 
 class MessageFilterError(ValueError):
     """Raised for unknown keys, bad dates, or policy violations."""
+
+
+def reject_forbidden_aliases(**aliases: Any) -> None:
+    """Fail closed when a known-bad filter alias is present (non-None)."""
+    used = [key for key, value in aliases.items() if value is not None]
+    if not used:
+        return
+    hints = ", ".join(
+        f"{key} -> use {FORBIDDEN_ALIAS_HINTS.get(key, 'a supported filter')}"
+        for key in sorted(used)
+    )
+    raise MessageFilterError(
+        "Unsupported filter key(s): "
+        + hints
+        + ". Mirth silently ignores unknown query params; MirthCraft refuses them."
+    )
 
 
 @dataclass(frozen=True)
@@ -193,9 +227,27 @@ def build_message_filters(
     offset: int = 0,
     require_since: bool = False,
     extra: dict[str, Any] | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    startDate: str | None = None,
+    endDate: str | None = None,
+    maxResults: int | None = None,
+    patient_id: str | None = None,
 ) -> MessageQueryFilters:
     """Validate caller filters and produce Mirth-safe params."""
+    reject_forbidden_aliases(
+        start_date=start_date,
+        end_date=end_date,
+        startDate=startDate,
+        endDate=endDate,
+        maxResults=maxResults,
+        patient_id=patient_id,
+    )
     if extra:
+        # Trap aliases inside extra still reject with hints.
+        trap = {k: extra[k] for k in FORBIDDEN_ALIAS_HINTS if k in extra}
+        if trap:
+            reject_forbidden_aliases(**trap)
         unknown = sorted(set(extra) - ALLOWED_KEYS)
         if unknown:
             raise MessageFilterError(

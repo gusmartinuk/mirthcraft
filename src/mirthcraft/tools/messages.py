@@ -6,6 +6,7 @@ from typing import Any, cast
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.core.message_filters import (
+    MAX_CALL_CHARS,
     MAX_LIMIT,
     MessageFilterError,
     MessageQueryFilters,
@@ -63,7 +64,6 @@ def _summary_item(raw: dict[str, Any], redactor: Redactor) -> dict[str, Any] | N
         elif statuses:
             item["status"] = statuses[0]
             item["statuses"] = statuses
-        # Redact any stringy leftovers in the summary surface.
         return cast(dict[str, Any], redact_message(item, redactor))
     except Exception:
         return None
@@ -88,6 +88,25 @@ def _range_meta(filters: MessageQueryFilters) -> dict[str, Any]:
     }
 
 
+def _alias_kwargs(
+    *,
+    start_date: str | None,
+    end_date: str | None,
+    startDate: str | None,
+    endDate: str | None,
+    maxResults: int | None,
+    patient_id: str | None,
+) -> dict[str, Any]:
+    return {
+        "start_date": start_date,
+        "end_date": end_date,
+        "startDate": startDate,
+        "endDate": endDate,
+        "maxResults": maxResults,
+        "patient_id": patient_id,
+    }
+
+
 async def count_messages(
     client: MirthClient,
     *,
@@ -98,6 +117,12 @@ async def count_messages(
     text: str | None = None,
     control_id: str | None = None,
     require_since: bool = False,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    startDate: str | None = None,
+    endDate: str | None = None,
+    maxResults: int | None = None,
+    patient_id: str | None = None,
 ) -> dict[str, Any]:
     try:
         filters = build_message_filters(
@@ -108,6 +133,14 @@ async def count_messages(
             text=text,
             control_id=control_id,
             require_since=require_since,
+            **_alias_kwargs(
+                start_date=start_date,
+                end_date=end_date,
+                startDate=startDate,
+                endDate=endDate,
+                maxResults=maxResults,
+                patient_id=patient_id,
+            ),
         )
     except MessageFilterError as exc:
         return _error(str(exc))
@@ -147,6 +180,12 @@ async def list_messages(
     limit: int = 20,
     offset: int = 0,
     require_since: bool = False,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    startDate: str | None = None,
+    endDate: str | None = None,
+    maxResults: int | None = None,
+    patient_id: str | None = None,
 ) -> dict[str, Any]:
     try:
         filters = build_message_filters(
@@ -160,6 +199,14 @@ async def list_messages(
             limit=limit,
             offset=offset,
             require_since=require_since,
+            **_alias_kwargs(
+                start_date=start_date,
+                end_date=end_date,
+                startDate=startDate,
+                endDate=endDate,
+                maxResults=maxResults,
+                patient_id=patient_id,
+            ),
         )
     except MessageFilterError as exc:
         return _error(str(exc))
@@ -176,6 +223,8 @@ async def list_messages(
     redaction_failed = 0
     newest_id: int | None = None
     oldest_id: int | None = None
+    used_chars = 0
+    truncated = False
     for raw in raw_items:
         if not isinstance(raw, dict):
             continue
@@ -191,6 +240,12 @@ async def list_messages(
         if safe is None:
             redaction_failed += 1
             continue
+        if filters.include_content:
+            payload_chars = len(str(safe))
+            if used_chars + payload_chars > MAX_CALL_CHARS:
+                truncated = True
+                break
+            used_chars += payload_chars
         items.append(safe)
 
     matched = len(items)
@@ -199,10 +254,11 @@ async def list_messages(
     except (TypeError, ValueError):
         raw_requested = filters.limit
     limit_was_capped = raw_requested > MAX_LIMIT
-    # truncated: matched page hit client limit, or caller asked above the cap.
-    truncated = matched >= filters.limit or limit_was_capped
-    # window_full: Mirth returned a full page (more rows may exist server-side).
+    # window_full: Mirth returned a full page (more rows may exist).
     window_full = len(raw_items) >= filters.limit
+    # truncated: request was capped, or content byte budget cut the page.
+    # A full page alone is NOT truncated (use window_full + offset to page).
+    truncated = truncated or limit_was_capped
 
     return {
         "ok": True,
@@ -223,8 +279,8 @@ async def list_messages(
         "note": (
             "include_content defaults to false (summary fields only). "
             "Use get_message_trace for a single full message. "
-            "truncated=true means the matched page hit the client limit; "
-            "window_full=true means Mirth returned a full page (more may exist). "
-            "Prefer count_messages for totals."
+            "truncated=true means the client capped limit or hit the content byte budget; "
+            "window_full=true means Mirth returned a full page (more may exist; page with "
+            "offset). Prefer count_messages for totals."
         ),
     }

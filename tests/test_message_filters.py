@@ -19,11 +19,16 @@ def test_today_renders_mirth_offset_format() -> None:
 
 
 def test_unknown_key_rejected() -> None:
-    with pytest.raises(MessageFilterError, match="Unknown filter"):
+    with pytest.raises(MessageFilterError, match="Unsupported filter|Unknown filter"):
         build_message_filters(
             channel_id="abc",
             extra={"start_date": "2026-12-06"},
         )
+
+
+def test_start_date_alias_rejected() -> None:
+    with pytest.raises(MessageFilterError, match="start_date"):
+        build_message_filters(channel_id="abc", start_date="2026-12-06")
 
 
 def test_invalid_status_rejected() -> None:

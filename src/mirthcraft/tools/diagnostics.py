@@ -31,8 +31,21 @@ async def search_error_messages(
     *,
     limit: int = 20,
 ) -> list[dict[str, Any]]:
-    messages = await client.search_messages(channel_id, status="ERROR", limit=limit)
-    return [cast(dict[str, Any], redact_message(msg, redactor)) for msg in messages]
+    """Compatibility shim: ERROR messages with content via ``list_messages``."""
+    from mirthcraft.tools.messages import list_messages
+
+    result = await list_messages(
+        client,
+        redactor,
+        channel_id=channel_id,
+        status=["ERROR"],
+        include_content=True,
+        limit=limit,
+    )
+    if not result.get("ok"):
+        return []
+    items = result.get("items")
+    return items if isinstance(items, list) else []
 
 
 async def get_message_trace(
