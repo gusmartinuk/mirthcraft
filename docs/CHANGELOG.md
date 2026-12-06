@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.7] - 2026-12-06
+
+### 2026-12-06T13:54:18Z · Antigravity
+
+- **Version:** Bump to `0.3.7` (**OPS-020**: tag + GitHub Release -> PyPI Trusted Publish).
+- **PyPI README fix:** Switched demo GIF to absolute GitHub raw URL so PyPI renders it cleanly, alongside live YouTube Part 1 & Part 2 links and `MC-123` (`Mirth Standards`).
+
 ### 2026-12-06T13:50:19Z · Antigravity
 
 - **OPS-012:** Linked live YouTube walkthroughs (Part 1 `https://youtu.be/sIrRH7nsMc8`, Part 2 `https://youtu.be/DGy5m_0Fyns`) in `README.md`, `docs/outreach/case-study.md`, `docs/outreach/linkedin-posts.md`, `docs/outreach/LAUNCH_PLAN.md`, and closed `OPS-012` in `docs/BACKLOG.md`.

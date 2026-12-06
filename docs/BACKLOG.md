@@ -197,6 +197,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-017 | P1 | done | Cut `v0.3.4` patch release + PyPI Trusted Publish ([releases/v0.3.4.md](releases/v0.3.4.md)); MC-115 closed |
 | OPS-018 | P1 | done | Cut `v0.3.5` patch release + PyPI Trusted Publish ([releases/v0.3.5.md](releases/v0.3.5.md)); MC-116 closed |
 | OPS-019 | P1 | done | Cut `v0.3.6` patch release + PyPI Trusted Publish ([releases/v0.3.6.md](releases/v0.3.6.md)); MC-117–MC-121 closed |
+| OPS-020 | P1 | done | Cut `v0.3.7` patch release + PyPI Trusted Publish (MC-123 Mirth Standards, live YouTube links, absolute PyPI GIF URL) |
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
