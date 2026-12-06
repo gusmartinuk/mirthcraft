@@ -81,8 +81,11 @@ Rules:
 | MC-125 | `truncated` false positive on exact full page (done) |
 | MC-126 | Configurable timezone (todo) |
 | MC-127 | Shim rejection must match MCP output_schema (done) |
+| MC-128 | Fail-closed for `limit<=0` and `offset<0` (done) |
+| MC-129 | Reject `until < since` (done) |
+| MC-130 | MCP allowlist on all registered tools (done) |
 
 ---
-Updated: 2026-12-06T14:55:45Z  
+Updated: 2026-12-06T15:05:18Z  
 AI: Composer (Cursor)  
-Change: MC-127 shim returns dict; rejection schema + is_error.
+Change: Closed MC-128–MC-130 fail-closed package.

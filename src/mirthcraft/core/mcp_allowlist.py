@@ -1,9 +1,9 @@
-"""Fail-closed MCP argument allowlists (ADR-0012 / MC-124).
+"""Fail-closed MCP argument allowlists (ADR-0012 / MC-124 / MC-130).
 
 MCP Python ArgModels default to ``extra='ignore'``, so undeclared keys never
-reach tool bodies. Re-bind selected tools to ``extra='forbid'`` and intercept
-``call_tool`` so unknown keys return structured ``ok:false`` (``is_error=true``)
-instead of a silent unfiltered Mirth query.
+reach tool bodies. Re-bind every registered tool to ``extra='forbid'`` and
+intercept ``call_tool`` so unknown keys return structured ``ok:false``
+(``is_error=true``) instead of silent drops.
 """
 
 from __future__ import annotations
@@ -31,13 +31,9 @@ except ImportError:  # pragma: no cover - older/newer SDK layouts
         CallToolResult = Any  # type: ignore[misc, assignment]
         TextContent = Any  # type: ignore[misc, assignment]
 
+# Kept for docs/tests that name the historical message-query set.
 MESSAGE_QUERY_TOOLS = frozenset(
     {"list_messages", "count_messages", "search_error_messages"}
-)
-
-_SUPPORTED_HINT = (
-    "Supported keys depend on the tool; common filters: channel_id, status, since, "
-    "until, text, control_id, include_content, limit, offset."
 )
 
 
@@ -45,8 +41,10 @@ class _ForbidArgModel(ArgModelBase):
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
 
 
-def format_unknown_filter_keys(keys: list[str]) -> str:
-    """Human-readable rejection for unknown / trap filter keys."""
+def format_unknown_argument_keys(
+    keys: list[str], *, allowed: set[str] | None = None
+) -> str:
+    """Human-readable rejection for unknown / trap argument keys."""
     parts: list[str] = []
     for key in keys:
         hint = FORBIDDEN_ALIAS_HINTS.get(key)
@@ -54,12 +52,23 @@ def format_unknown_filter_keys(keys: list[str]) -> str:
             parts.append(f"{key} -> use {hint}")
         else:
             parts.append(key)
-    return (
-        "Unknown filter key(s): "
+    msg = (
+        "Unknown argument key(s): "
         + ", ".join(parts)
-        + ". Mirth silently ignores unknown query params; MirthCraft refuses them. "
-        + _SUPPORTED_HINT
+        + ". MirthCraft refuses undeclared tool arguments."
     )
+    if allowed:
+        msg += " Supported: " + ", ".join(sorted(allowed)) + "."
+    elif any(k in FORBIDDEN_ALIAS_HINTS for k in keys):
+        msg += (
+            " Supported message filters include: channel_id, status, since, until, "
+            "text, control_id, include_content, limit, offset."
+        )
+    return msg
+
+
+# Back-compat alias used by older tests/docs wording.
+format_unknown_filter_keys = format_unknown_argument_keys
 
 
 def _allowed_property_names(tool: Any) -> set[str]:
@@ -119,12 +128,30 @@ def _harden_arg_model(tool: Any) -> None:
     tool.parameters = strict.model_json_schema(by_alias=True)
 
 
-def install_message_query_allowlist(mcp: MCPServer) -> None:
-    """Enforce allowlist validation on message-query MCP tools."""
-    for name in MESSAGE_QUERY_TOOLS:
-        tool = mcp._tool_manager.get_tool(name)  # noqa: SLF001
-        if tool is not None:
-            _harden_arg_model(tool)
+def _iter_registered_tools(mcp: MCPServer) -> list[tuple[str, Any]]:
+    manager = mcp._tool_manager  # noqa: SLF001
+    tools = getattr(manager, "_tools", None)
+    if isinstance(tools, dict):
+        return [(name, tool) for name, tool in tools.items()]
+    # Fallback: probe known names via list_tools if available.
+    listed = getattr(manager, "list_tools", None)
+    if callable(listed):
+        out: list[tuple[str, Any]] = []
+        for entry in listed() or []:
+            name = getattr(entry, "name", None) or (entry if isinstance(entry, str) else None)
+            if not name:
+                continue
+            tool = manager.get_tool(name)
+            if tool is not None:
+                out.append((name, tool))
+        return out
+    return []
+
+
+def install_tool_allowlist(mcp: MCPServer) -> None:
+    """Enforce allowlist validation on every registered MCP tool (MC-130)."""
+    for _name, tool in _iter_registered_tools(mcp):
+        _harden_arg_model(tool)
 
     original = mcp.call_tool
 
@@ -133,15 +160,19 @@ def install_message_query_allowlist(mcp: MCPServer) -> None:
         arguments: dict[str, Any],
         context: Any = None,
     ) -> Any:
-        if name in MESSAGE_QUERY_TOOLS:
-            tool = mcp._tool_manager.get_tool(name)  # noqa: SLF001
-            if tool is not None:
-                allowed = _allowed_property_names(tool)
-                unknown = sorted(set(arguments or {}) - allowed)
-                if unknown:
-                    return rejection_call_result(
-                        tool, format_unknown_filter_keys(unknown)
-                    )
+        tool = mcp._tool_manager.get_tool(name)  # noqa: SLF001
+        if tool is not None:
+            allowed = _allowed_property_names(tool)
+            unknown = sorted(set(arguments or {}) - allowed)
+            if unknown:
+                return rejection_call_result(
+                    tool, format_unknown_argument_keys(unknown, allowed=allowed)
+                )
         return await original(name, arguments, context)
 
     mcp.call_tool = call_tool  # type: ignore[method-assign]
+
+
+def install_message_query_allowlist(mcp: MCPServer) -> None:
+    """Back-compat entry point; installs the full tool allowlist (MC-130)."""
+    install_tool_allowlist(mcp)

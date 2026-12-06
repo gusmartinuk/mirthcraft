@@ -180,6 +180,9 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-125 | P1 | done | Live 0.3.7: `list_messages` `truncated=true` when matched==limit on a full final page. `truncated` only for limit-cap or content byte budget; `window_full` alone signals possible further pages. |
 | MC-126 | P3 | todo | Configurable timezone for `today`/`yesterday` message filters (currently fixed `Etc/UTC`). |
 | MC-127 | P0 | done | Live 0.3.9: `search_error_messages` unknown-key rejection returned `{ok:false}` while output_schema required `result` (list wrap); real MCP clients raised ValidationError. Fix: shim returns `dict` like `list_messages`; allowlist rejections are schema-safe + `is_error=true`; tests validate structured_content against output_schema. |
+| MC-128 | P2 | done | Live 0.3.10: `limit<=0` and `offset<0` silently clamped. Now `MessageFilterError` / `ok:false` (no silent clamp); high limits still cap at 100 with `truncated`. |
+| MC-129 | P2 | done | Live 0.3.10: `until < since` returned empty success. Now reject with `MessageFilterError` before Mirth is called. |
+| MC-130 | P3 | done | Live 0.3.10: allowlist was message-query only. `install_tool_allowlist` hardens every registered MCP tool (`extra=forbid` + `call_tool` pre-check). |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -205,11 +208,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-021 | P1 | done | Cut `v0.3.8` patch release + PyPI Trusted Publish ([releases/v0.3.8.md](releases/v0.3.8.md)); MC-122/MC-124/MC-125 closed |
 | OPS-022 | P1 | done | Cut `v0.3.9` patch release + PyPI Trusted Publish ([releases/v0.3.9.md](releases/v0.3.9.md)); MC-124 allowlist closed |
 | OPS-023 | P1 | done | Cut `v0.3.10` patch release + PyPI Trusted Publish ([releases/v0.3.10.md](releases/v0.3.10.md)); MC-127 closed |
+| OPS-024 | P1 | done | Cut `v0.3.11` patch release + PyPI Trusted Publish ([releases/v0.3.11.md](releases/v0.3.11.md)); MC-128–MC-130 closed |
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/); draft [case-study.md](outreach/case-study.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T14:56:35Z  
+Updated: 2026-12-06T15:18:33Z  
 AI: Composer (Cursor)  
-Change: Closed OPS-023 (v0.3.10 cut for MC-127).
+Change: Closed OPS-024 (v0.3.11 cut for MC-128–MC-130).

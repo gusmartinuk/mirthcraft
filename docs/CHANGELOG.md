@@ -5,6 +5,19 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.11] - 2026-12-06
+
+### 2026-12-06T15:18:33Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.11` (**OPS-024**: tag + GitHub Release → PyPI Trusted Publish).
+- **MC-128:** `limit<=0` and `offset<0` now fail closed (`ok:false`); no silent clamp to 1/0.
+- **MC-129:** `until < since` rejected before Mirth (`MessageFilterError` / `ok:false`).
+- **MC-130:** `install_tool_allowlist` applies ArgModel `extra=forbid` + `call_tool` unknown-key rejection to every registered MCP tool (not only message-query).
+
+### 2026-12-06T15:01:06Z · Composer (Cursor)
+
+- **Live soak (0.3.10 / OIE 4.7.0):** 29/29; MC-127 protocol crash gone; `is_error` + Field descriptions confirmed. Filed non-blocking **MC-128** (`limit`/`offset` clamp), **MC-129** (`until < since`), **MC-130** (allowlist scope).
+
 ## [0.3.10] - 2026-12-06
 
 ### 2026-12-06T14:57:48Z · Composer (Cursor)

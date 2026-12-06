@@ -93,7 +93,7 @@ class MessageQueryFilters:
         """Build query pairs Mirth understands (repeatable status)."""
         pairs: list[tuple[str, str]] = [
             ("limit", str(self.limit)),
-            ("offset", str(max(0, self.offset))),
+            ("offset", str(self.offset)),
             ("includeContent", "true" if self.include_content else "false"),
         ]
         if self.start_date:
@@ -159,7 +159,8 @@ def _parse_absolute(value: str) -> datetime:
         raise MessageFilterError(f"Invalid date value: {value!r}") from exc
 
 
-def resolve_time_bound(value: str | None, *, end_of_day: bool = False) -> str | None:
+def resolve_time_bound_dt(value: str | None, *, end_of_day: bool = False) -> datetime | None:
+    """Parse a since/until token to an aware UTC datetime (or None)."""
     if value is None:
         return None
     raw = str(value).strip()
@@ -170,13 +171,13 @@ def resolve_time_bound(value: str | None, *, end_of_day: bool = False) -> str | 
     if lower in {"today"}:
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         if end_of_day:
-            return _format_mirth(start + timedelta(days=1) - timedelta(milliseconds=1))
-        return _format_mirth(start)
+            return start + timedelta(days=1) - timedelta(milliseconds=1)
+        return start
     if lower in {"yesterday"}:
         day = (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
         if end_of_day:
-            return _format_mirth(day + timedelta(days=1) - timedelta(milliseconds=1))
-        return _format_mirth(day)
+            return day + timedelta(days=1) - timedelta(milliseconds=1)
+        return day
     match = _RELATIVE_RE.fullmatch(raw.replace(" ", ""))
     if match:
         amount = int(match.group(1))
@@ -186,8 +187,13 @@ def resolve_time_bound(value: str | None, *, end_of_day: bool = False) -> str | 
             "d": timedelta(days=amount),
             "w": timedelta(weeks=amount),
         }[unit]
-        return _format_mirth(now - delta)
-    return _format_mirth(_parse_absolute(raw))
+        return now - delta
+    return _parse_absolute(raw)
+
+
+def resolve_time_bound(value: str | None, *, end_of_day: bool = False) -> str | None:
+    dt = resolve_time_bound_dt(value, end_of_day=end_of_day)
+    return _format_mirth(dt) if dt is not None else None
 
 
 def _normalize_statuses(status: Any) -> tuple[str, ...]:
@@ -212,11 +218,29 @@ def _normalize_statuses(status: Any) -> tuple[str, ...]:
 
 
 def _cap_limit(limit: Any) -> int:
+    """Cap high limits; reject non-positive / non-integer (MC-128)."""
     try:
         value = int(limit)
-    except (TypeError, ValueError):
-        value = DEFAULT_LIMIT
-    return max(1, min(value, MAX_LIMIT))
+    except (TypeError, ValueError) as exc:
+        raise MessageFilterError(f"Invalid limit: {limit!r}") from exc
+    if value <= 0:
+        raise MessageFilterError(
+            f"limit must be >= 1 (got {value}); refusing silent clamp"
+        )
+    return min(value, MAX_LIMIT)
+
+
+def _normalize_offset(offset: Any) -> int:
+    """Accept offset >= 0; reject negatives / non-integers (MC-128)."""
+    try:
+        value = int(offset)
+    except (TypeError, ValueError) as exc:
+        raise MessageFilterError(f"Invalid offset: {offset!r}") from exc
+    if value < 0:
+        raise MessageFilterError(
+            f"offset must be >= 0 (got {value}); refusing silent clamp"
+        )
+    return value
 
 
 def build_message_filters(
@@ -271,8 +295,14 @@ def build_message_filters(
             "are not allowed)"
         )
 
-    start = resolve_time_bound(since, end_of_day=False)
-    end = resolve_time_bound(until, end_of_day=True)
+    start_dt = resolve_time_bound_dt(since, end_of_day=False)
+    end_dt = resolve_time_bound_dt(until, end_of_day=True)
+    if start_dt is not None and end_dt is not None and end_dt < start_dt:
+        raise MessageFilterError(
+            f"until must be on or after since (got since={since!r}, until={until!r})"
+        )
+    start = _format_mirth(start_dt) if start_dt is not None else None
+    end = _format_mirth(end_dt) if end_dt is not None else None
     # Prefer explicit text; control_id is a convenience alias for textSearch.
     text_search: str | None = None
     if text and str(text).strip():
@@ -282,10 +312,7 @@ def build_message_filters(
 
     statuses = _normalize_statuses(status)
     capped = _cap_limit(limit)
-    try:
-        off = max(0, int(offset))
-    except (TypeError, ValueError):
-        off = 0
+    off = _normalize_offset(offset)
 
     filters = MessageQueryFilters(
         channel_id=channel,

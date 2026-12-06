@@ -58,6 +58,27 @@ def test_limit_capped_and_params() -> None:
     assert statuses == ["ERROR", "SENT"]
 
 
+@pytest.mark.parametrize("bad_limit", [0, -1, -5])
+def test_non_positive_limit_rejected(bad_limit: int) -> None:
+    with pytest.raises(MessageFilterError, match="limit must be >= 1"):
+        build_message_filters(channel_id="c", limit=bad_limit)
+
+
+@pytest.mark.parametrize("bad_offset", [-1, -5, -100])
+def test_negative_offset_rejected(bad_offset: int) -> None:
+    with pytest.raises(MessageFilterError, match="offset must be >= 0"):
+        build_message_filters(channel_id="c", offset=bad_offset)
+
+
+def test_inverted_range_rejected() -> None:
+    with pytest.raises(MessageFilterError, match="until must be on or after since"):
+        build_message_filters(
+            channel_id="c",
+            since="yesterday",
+            until="2020-01-01",
+        )
+
+
 def test_control_id_maps_to_text_search() -> None:
     filters = build_message_filters(channel_id="c", control_id="CTRL-1")
     assert filters.text_search == "CTRL-1"

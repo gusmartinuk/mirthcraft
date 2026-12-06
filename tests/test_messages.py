@@ -214,3 +214,35 @@ async def test_exact_page_is_window_full_not_truncated(
     assert result["matched"] == 25
     assert result["window_full"] is True
     assert result["truncated"] is False
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_list_messages_rejects_limit_offset_and_inverted_range(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MC-128 / MC-129: validation fails before Mirth is called."""
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    route = respx.get("https://mirth.test/api/channels/c1/messages").mock(
+        return_value=httpx.Response(200, json={"list": {"message": []}})
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        redactor = Redactor.from_yaml(RULES)
+        bad_limit = await list_messages(client, redactor, channel_id="c1", limit=0)
+        bad_offset = await list_messages(client, redactor, channel_id="c1", offset=-5)
+        inverted = await list_messages(
+            client,
+            redactor,
+            channel_id="c1",
+            since="yesterday",
+            until="2020-01-01",
+        )
+    assert bad_limit["ok"] is False
+    assert "limit" in str(bad_limit.get("detail"))
+    assert bad_offset["ok"] is False
+    assert "offset" in str(bad_offset.get("detail"))
+    assert inverted["ok"] is False
+    assert "until" in str(inverted.get("detail"))
+    assert not route.called

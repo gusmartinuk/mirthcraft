@@ -23,7 +23,7 @@ from mirthcraft.config import (
     resolve_runtime_password,
 )
 from mirthcraft.core.audit import AuditLogger
-from mirthcraft.core.mcp_allowlist import install_message_query_allowlist
+from mirthcraft.core.mcp_allowlist import install_tool_allowlist
 from mirthcraft.core.redactor import Redactor
 from mirthcraft.prompts import register_prompts
 from mirthcraft.tools import (
@@ -838,7 +838,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 _prepare(),
             )
 
-    install_message_query_allowlist(mcp)
+    install_tool_allowlist(mcp)
     return mcp
 
 

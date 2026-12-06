@@ -185,3 +185,28 @@ def test_list_messages_schema_exposes_field_descriptions(
     since = props.get("since") or {}
     assert since.get("description")
     assert "today" in str(since.get("description"))
+
+
+@pytest.mark.parametrize("tool_name", ["get_channel_stats", "list_channels"])
+def test_mcp_allowlist_covers_non_message_tools(
+    settings_factory: Any, monkeypatch: pytest.MonkeyPatch, tool_name: str
+) -> None:
+    """MC-130: unknown keys rejected on tools outside the message-query set."""
+    server = _server(settings_factory, monkeypatch)
+    tool = server._tool_manager.get_tool(tool_name)
+    assert tool is not None
+    assert (tool.parameters or {}).get("additionalProperties") is False
+
+    args: dict[str, Any] = {"bogus_key": 1}
+    if tool_name == "get_channel_stats":
+        args["channel_id"] = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+
+    async def _call() -> Any:
+        return await server.call_tool(tool_name, args)
+
+    result = asyncio.run(_call())
+    assert getattr(result, "is_error", None) or getattr(result, "isError", None)
+    _assert_structured_matches_schema(result, tool)
+    body = _payload(result)
+    assert body.get("ok") is False
+    assert "bogus_key" in str(body.get("detail"))
