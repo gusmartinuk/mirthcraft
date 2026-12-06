@@ -161,7 +161,14 @@ uvx mirthcraft list-channels
 uvx mirthcraft pull
 ```
 
+## Scaffold / push tips (Mirth 4.5.2 + OIE 4.7.0)
+
+- Offline `mirthcraft demo` and bundled `sample_channel.xml` use a **Mirth 4.5.2-compatible** base (also fine as a starting point on OIE 4.7.0). For live clones, prefer `--from-channel-dir` on a pulled channel.
+- `push` refuses templates newer than the server, zero-destination channels, and known-bad `JavaScriptStep` FQCNs. A write that HTTP-accepts but read-back looks invalid is reported as `action=rejected` (`server_accepted` vs `readback_ok`).
+- Rejected updates use `action=rejected` (not `updated`). Fix in place; avoid delete/recreate with the same id.
+- Raw MLLP empty ACK: set source `responseVariable` to `Postprocessor` and return the ACK from the postprocessor script.
+
 ---
-Updated: 2026-12-05T21:45:00Z  
+Updated: 2026-12-06T08:45:00Z  
 AI: Composer (Cursor)  
-Change: Documented existing Mirth Connect wiring + soak note.
+Change: Scaffold/push dual-lab tips + Raw Postprocessor ACK (MC-107–MC-111).

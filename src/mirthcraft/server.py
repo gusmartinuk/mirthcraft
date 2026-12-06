@@ -228,6 +228,20 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 diagnostics.get_message_trace(client, redactor, channel_id, message_id),
             )
 
+    if "search_server_events" in registered:
+
+        @mcp.tool()
+        async def search_server_events(limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
+            """List Mirth server events (GET /api/events); redacted; not raw mirth.log."""
+            client = await _get_client()
+            return await _run(
+                "search_server_events",
+                {"limit": limit, "offset": offset},
+                diagnostics.search_server_events(
+                    client, redactor, limit=limit, offset=offset
+                ),
+            )
+
     if "pull_channels" in registered:
 
         @mcp.tool()

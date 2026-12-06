@@ -5,6 +5,26 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-06T08:50:00Z · Composer (Cursor)
+
+- **Pre-commit review (Antigravity):** Ignore `.cursor/mcp.json`; tighten `search_server_events` redaction assert; FQCN lint independent of destination rule; `next_step` only on revision conflicts; add `server_accepted`+invalid read-back unit test; note MLLP all-interfaces exception in MIRTH_OSS.
+
+### 2026-12-06T08:45:00Z · Composer (Cursor)
+
+- **MC-107–MC-111 done:** Rebuilt bundled/demo `sample_channel.xml` from **4.5.2** mirthoss shape with `plugins.javascriptstep.JavaScriptStep`. Push/validate refuse zero destinations, legacy JS FQCNs, and templates newer than the server; post-push read-back (`readback_ok`) rejects invalid fallbacks. `action=rejected` + `next_step` when not accepted. New read-only MCP `search_server_events` (`GET /api/events`, redacted). Documented Raw Postprocessor ACK + Admin cache / update-in-place notes.
+
+### 2026-12-06T08:28:00Z · Composer (Cursor)
+
+- **OpenHands Mirth 4.5.2 soak report → backlog:** Expanded **MC-107** (template version/FQCN + refuse-before-apply + post-push re-read validity separate from `server_accepted`). Filed **MC-110** (reject zero destinations in validate/push; document no-op JS Writer). Filed **MC-111** (`action=rejected` when not accepted; document update-in-place vs DELETE/recreate and Admin `_getSummary` cache).
+
+### 2026-12-06T07:24:00Z · Composer (Cursor)
+
+- **Soak findings → backlog:** Expanded **MC-107** (demo XML version **and** wrong `JavaScriptStep` FQCN). Filed **MC-108** (optional `GET /api/events` MCP wrapper; message tools already exist). Filed **MC-109** (document/fix `responseVariable=Postprocessor` ACK recipe vs empty Auto-generate+Raw).
+
+### 2026-12-05T23:15:00Z · Composer (Cursor)
+
+- **MC-107 (todo):** Bundled demo `sample_channel.xml` is version **4.7.0**; scaffold+push onto Mirth Connect **4.5.2** produces an invalid empty connector channel. Tracked in backlog (OpenHands dual-lab soak finding).
+
 ### 2026-12-05T21:45:00Z · Composer (Cursor)
 
 - **Status:** Human product soak: Gus using MirthCraft on oielab; Mirth Connect next (`mirth_oss` and/or existing server). **OPS-012** video deferred (OBS friction; scripts ready).

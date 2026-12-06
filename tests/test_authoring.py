@@ -69,10 +69,14 @@ async def test_push_channel_updates(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
     channel_id = json.loads(meta)["id"]
 
+    compiled_xml = (channel_dir / ".mirth_base.xml").read_text(encoding="utf-8")
     respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
     respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    respx.get("https://mirth.test/api/server/about").mock(
+        return_value=httpx.Response(200, json={"mirthVersion": "4.5.2"})
+    )
     respx.get(f"https://mirth.test/api/channels/{channel_id}").mock(
-        return_value=httpx.Response(200, text="<channel/>")
+        return_value=httpx.Response(200, text=compiled_xml)
     )
     put = respx.put(f"https://mirth.test/api/channels/{channel_id}").mock(
         return_value=httpx.Response(200, text="true")
@@ -89,6 +93,7 @@ async def test_push_channel_updates(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         )
     assert result.ok
     assert result.action == "updated"
+    assert result.readback_ok is True
     assert put.called
     assert put.calls.last.request.url.params.get("override") == "true"
 

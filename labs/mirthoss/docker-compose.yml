@@ -15,8 +15,17 @@ services:
       # Default admin password for first boot; override via file/env for local labs.
       MIRTH_ADMIN_PASSWORD: ${MIRTH_ADMIN_PASSWORD:-admin}
     ports:
+      # Host 19443: MirthCraft / browsers (docs + ADR-0009).
       - "127.0.0.1:19443:8443"
+      # Host 8443: Java Administrator JNLP defaults to https://127.0.0.1:8443
+      # (container HTTPS port). Without this map the Swing client gets connection refused.
+      - "127.0.0.1:8443:8443"
+      # Legacy single MLLP map (e2e-mirthoss-mllp / seed scripts).
       - "127.0.0.1:17661:6661"
+      # MLLP/test listener range for host + sibling containers (OpenHands, etc.).
+      # Bound on all interfaces so docker-bridge clients can use host-gateway:6660-6670.
+      # Avoids oielab 6671-6680. Channel listeners must bind these ports inside Connect.
+      - "6660-6670:6660-6670"
     volumes:
       - mirthoss_appdata:/opt/connect/appdata
     networks:

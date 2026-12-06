@@ -26,6 +26,7 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "get_channel_stats",
         "search_error_messages",
         "get_message_trace",
+        "search_server_events",
         "pull_channels",
         "pull_code_templates",
         "pull_global_scripts",
@@ -63,6 +64,9 @@ TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
     ),
     "get_message_trace": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
+    "search_server_events": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
     "pull_channels": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "pull_code_templates": frozenset(
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}

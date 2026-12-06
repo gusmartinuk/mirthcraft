@@ -13,7 +13,8 @@ Primary **DEV** target for MirthCraft live smoke tests. Not packaged inside Mirt
 | Port | Use |
 | --- | --- |
 | `18443` | HTTPS Admin / REST API / Web Admin |
-| `16661–16665` | HL7 MLLP test listeners |
+| `16661–16665` | HL7 MLLP test listeners (loopback; container `6661–6665`) |
+| `6671–6680` | Extra MLLP/test listeners (all interfaces → container `6671–6680`; host + OpenHands via host-gateway). Avoids mirthoss `6660–6670`. |
 | `18101–18105` | HTTP test listeners |
 
 Web Admin: `https://localhost:18443/oie-webadmin/` (self-signed)
@@ -66,6 +67,6 @@ Message-store SQL stays out of process. Live wiring + skip-friendly smoke: [DB_M
 - No real PHI.
 
 ---
-Updated: 2026-12-05T17:43:00Z  
+Updated: 2026-12-06T06:58:00Z  
 AI: Composer (Cursor)  
-Change: Link DB_MCP live wiring (MC-078).
+Change: Publish OIE MLLP/test ports 6671-6680 for host + OpenHands.

@@ -26,6 +26,8 @@ secrets/
 # IDE / OS
 .idea/
 .vscode/
+# Local MCP launch env (machine paths / password files); keep .cursor/rules/ tracked.
+.cursor/mcp.json
 *.swp
 .DS_Store
 Thumbs.db

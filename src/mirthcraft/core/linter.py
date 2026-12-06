@@ -177,6 +177,48 @@ class WorkspaceLinter:
                             ),
                         )
                     )
+
+        # Structural checks against pulled/compiled base XML (when present).
+        base = channel_dir / ".mirth_base.xml"
+        if base.is_file():
+            from mirthcraft.core.channel_compat import (
+                count_destination_connectors,
+                find_legacy_bad_fqcns,
+            )
+
+            raw = base.read_bytes()
+            # Mirth 4.5.2 Administrator Edit requires >=1 destination.
+            if (
+                bool(self.standards.rules.get("require_destination_connector", True))
+                and count_destination_connectors(raw) < 1
+            ):
+                findings.append(
+                    LintFinding(
+                        path=_rel(base, workspace),
+                        rule="require_destination_connector",
+                        message=(
+                            "Channel has zero destinations. Administrator 4.5.2 "
+                            "cannot Edit empty destination tables; add a destination "
+                            "(no-op JavaScript Writer with `return;` is fine for "
+                            "source-only flows)."
+                        ),
+                    )
+                )
+            # Always flag known-invalid legacy JS FQCNs (independent of dest rule).
+            bad = find_legacy_bad_fqcns(raw)
+            if bad:
+                findings.append(
+                    LintFinding(
+                        path=_rel(base, workspace),
+                        rule="forbid_legacy_javascript_fqcn",
+                        message=(
+                            "Channel XML uses invalid legacy FQCNs: "
+                            + ", ".join(bad)
+                            + ". Use com.mirth.connect.plugins.javascriptstep."
+                            "JavaScriptStep."
+                        ),
+                    )
+                )
         return findings
 
     def _lint_js_file(self, path: Path, workspace: Path) -> list[LintFinding]:

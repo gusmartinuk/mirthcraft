@@ -273,6 +273,26 @@ class MirthClient:
             return {"message": data}
         return {"message": {"raw": data}}
 
+    async def list_events(self, *, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
+        """GET ``/api/events`` (server event log; not channel messages)."""
+        params: dict[str, Any] = {"maxResults": max(1, min(int(limit), 200))}
+        if offset:
+            params["offset"] = max(0, int(offset))
+        response = await self.request(
+            "GET",
+            ApiPaths.EVENTS,
+            accept="application/json",
+            params=params,
+        )
+        data = _as_json(response)
+        for key in ("event", "events", "list"):
+            items = _normalize_list(data, key)
+            if items:
+                return items
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
+        return []
+
     async def list_code_templates(self) -> list[dict[str, Any]]:
         response = await self.request(
             "GET",

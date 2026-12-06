@@ -11,16 +11,33 @@ from lxml import etree
 from pydantic import BaseModel, Field
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
+from mirthcraft.core.channel_compat import (
+    assess_channel_readback,
+    channel_xml_version,
+    count_destination_connectors,
+    find_legacy_bad_fqcns,
+    server_version_from_about,
+    template_newer_than_server,
+)
 from mirthcraft.core.global_scripts import SLUG_TO_SCRIPT_KEY, patch_global_scripts_map
 from mirthcraft.core.linter import LintReport, WorkspaceLinter
 from mirthcraft.core.paths import ensure_under
 from mirthcraft.core.xml_engine import XmlEngine, collect_editable_scripts, slugify
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
+_REJECTED_HINT = (
+    "Update in place (same channel id) after fixing the conflict; "
+    "use --override only after inspecting remote diffs. "
+    "Avoid DELETE then recreate with the same id (Administrator _getSummary "
+    "can keep a stale revision until a full Admin restart)."
+)
+
 
 class PushResult(BaseModel):
     ok: bool
-    action: Literal["dry_run", "updated", "created", "blocked", "error", "prepared"]
+    action: Literal[
+        "dry_run", "updated", "created", "blocked", "error", "prepared", "rejected"
+    ]
     dry_run: bool = True
     target: str | None = None
     channel_id: str | None = None
@@ -32,6 +49,8 @@ class PushResult(BaseModel):
     lint: LintReport | None = None
     detail: str | None = None
     server_accepted: bool | None = None
+    readback_ok: bool | None = None
+    next_step: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return self.model_dump()
@@ -189,6 +208,29 @@ def prepare_channel_push(
 
     compiled = XmlEngine().compile_channel(path)
     cid, name = channel_identity(path, compiled)
+    structural = _structural_push_blockers(compiled)
+    if structural is not None:
+        return (
+            PushResult(
+                ok=False,
+                action="blocked",
+                dry_run=dry_run,
+                target=target,
+                channel_id=cid,
+                channel_name=name,
+                path=str(path),
+                compiled_bytes=len(compiled),
+                override=override,
+                lint=lint,
+                detail=structural,
+                next_step=(
+                    "Add at least one enabled destination (for source-only processing, "
+                    "use a no-op JavaScript Writer with `return;`). Do not leave "
+                    "<destinationConnectors/> empty on Mirth 4.5.2."
+                ),
+            ),
+            None,
+        )
     if dry_run:
         return (
             PushResult(
@@ -223,6 +265,26 @@ def prepare_channel_push(
     )
 
 
+def _structural_push_blockers(compiled: bytes) -> str | None:
+    """Preflight structural refusals before Mirth accepts an invalid channel."""
+    problems: list[str] = []
+    dest_count = count_destination_connectors(compiled)
+    if dest_count < 1:
+        problems.append(
+            "compiled channel has zero destinations "
+            f"(found {dest_count} under <destinationConnectors>)"
+        )
+    bad = find_legacy_bad_fqcns(compiled)
+    if bad:
+        problems.append(
+            "compiled channel contains known-invalid XStream class names: "
+            + ", ".join(bad)
+            + "; use com.mirth.connect.plugins.javascriptstep.JavaScriptStep "
+            "(and plugins.javascriptrule.JavaScriptRule for filters)"
+        )
+    return "; ".join(problems) if problems else None
+
+
 async def push_channel(
     client: MirthClient,
     workspace: Path,
@@ -249,6 +311,27 @@ async def push_channel(
     name = prepared.channel_name
     path = prepared.path
 
+    version_block = await _version_mismatch_block(client, compiled)
+    if version_block is not None:
+        return PushResult(
+            ok=False,
+            action="blocked",
+            dry_run=False,
+            target=client.profile.key,
+            channel_id=cid,
+            channel_name=name,
+            path=path,
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=prepared.lint,
+            detail=version_block,
+            next_step=(
+                "Scaffold from a server-pulled .mirth_base.xml on this target, "
+                "or use a fixture whose channel version is <= the server version "
+                "(bundled sample_channel.xml is Mirth 4.5.2-shaped)."
+            ),
+        )
+
     exists = False
     try:
         await client.get_channel_xml(cid)
@@ -272,14 +355,16 @@ async def push_channel(
     try:
         if exists:
             accepted = await client.update_channel(cid, compiled, override=override)
-            action: Literal["updated", "created"] = "updated"
+            intended: Literal["updated", "created"] = "updated"
         else:
             accepted = await client.create_channel(compiled)
-            action = "created"
+            intended = "created"
     except MirthApiError as exc:
+        detail = f"MirthApiError status={exc.status_code}: {exc}"
+        conflict = _looks_like_revision_conflict(exc)
         return PushResult(
             ok=False,
-            action="error",
+            action="rejected" if conflict else "error",
             dry_run=False,
             target=client.profile.key,
             channel_id=cid,
@@ -288,7 +373,8 @@ async def push_channel(
             compiled_bytes=len(compiled),
             override=override,
             lint=prepared.lint,
-            detail=f"MirthApiError status={exc.status_code}: {exc}",
+            detail=("revision conflict: " + detail) if conflict else detail,
+            next_step=_REJECTED_HINT if conflict else None,
         )
     except PermissionError as exc:
         return PushResult(
@@ -305,9 +391,65 @@ async def push_channel(
             detail=str(exc),
         )
 
+    if not accepted:
+        return PushResult(
+            ok=False,
+            action="rejected",
+            dry_run=False,
+            target=client.profile.key,
+            channel_id=cid,
+            channel_name=name,
+            path=path,
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=prepared.lint,
+            server_accepted=False,
+            detail=(
+                "Server returned false for channel "
+                f"{'update' if exists else 'create'} (often a revision conflict)."
+            ),
+            next_step=_REJECTED_HINT,
+        )
+
+    readback_ok: bool | None = None
+    readback_detail: str | None = None
+    try:
+        remote_xml = await client.get_channel_xml(cid)
+        assessment = assess_channel_readback(remote_xml)
+        readback_ok = assessment.ok
+        readback_detail = assessment.detail
+    except MirthApiError as exc:
+        readback_ok = False
+        readback_detail = f"post-push read-back failed: {exc}"
+
+    if readback_ok is False:
+        return PushResult(
+            ok=False,
+            action="rejected",
+            dry_run=False,
+            target=client.profile.key,
+            channel_id=cid,
+            channel_name=name,
+            path=path,
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=prepared.lint,
+            server_accepted=True,
+            readback_ok=False,
+            detail=(
+                "Server accepted the write, but read-back channel looks invalid: "
+                f"{readback_detail}"
+            ),
+            next_step=(
+                "Do not treat this as a successful push. Pull or scaffold from a "
+                "target-compatible base, fix FQCNs/version/destinations, then update "
+                "in place."
+            ),
+        )
+
     return PushResult(
-        ok=bool(accepted),
-        action=action,
+        ok=True,
+        action=intended,
         dry_run=False,
         target=client.profile.key,
         channel_id=cid,
@@ -316,8 +458,29 @@ async def push_channel(
         compiled_bytes=len(compiled),
         override=override,
         lint=prepared.lint,
-        server_accepted=accepted,
+        server_accepted=True,
+        readback_ok=readback_ok,
     )
+
+
+async def _version_mismatch_block(client: MirthClient, compiled: bytes) -> str | None:
+    try:
+        about = await client.get_server_about()
+    except MirthApiError:
+        return None
+    server_ver = server_version_from_about(about if isinstance(about, dict) else None)
+    channel_ver = channel_xml_version(compiled)
+    if template_newer_than_server(channel_version=channel_ver, server_version=server_ver):
+        return (
+            f"channel XML version {channel_ver!r} is newer than server "
+            f"{server_ver!r}; refusing apply to avoid an invalid fallback channel"
+        )
+    return None
+
+
+def _looks_like_revision_conflict(exc: MirthApiError) -> bool:
+    blob = f"{exc} {exc.body or ''}".lower()
+    return "revision" in blob and ("conflict" in blob or "mismatch" in blob or "overrid" in blob)
 
 
 def _script_changes(local: dict[str, str], remote: dict[str, str]) -> list[ScriptDiff]:

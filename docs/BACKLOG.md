@@ -155,6 +155,16 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-105 | P2 | done | Embed offline CLI demo GIF in `README.md` via `make record-demo` (`docs/demo/readme-demo.tape`, `docs/assets/mirthcraft-demo.gif`); live OBS take remains OPS-012 |
 | MC-106 | P1 | done | Add built-in read-only `document_channel` MCP prompt (works on DEV/TEST/PROD; generates Markdown + Mermaid flow + connector/configMap tables) |
 
+## Post-v0.3.1 bugs / soak findings (OpenHands / dual-lab)
+
+| ID | Priority | Status | Item |
+| --- | --- | --- | --- |
+| MC-107 | P1 | done | Bundled demo/fixture `sample_channel.xml` rebuilt from mirthoss **4.5.2** export shape + real `plugins.javascriptstep.JavaScriptStep`; push refuses channel XML newer than server; post-push read-back sets `readback_ok` and rejects invalid fallbacks even when `server_accepted=true`. |
+| MC-108 | P2 | done | Read-only MCP `search_server_events` wraps `GET /api/events` (redacted, limited); message tools unchanged; no raw `mirth.log` streaming. |
+| MC-109 | P2 | done | Documented Raw/MLLP `responseVariable=Postprocessor` + postprocessor `return` recipe in QUICKSTART + MIRTH_OSS; left HL7v2 Auto-generate lab fixtures unchanged (already return AA). |
+| MC-110 | P1 | done | Lint + push preflight reject zero destinations and legacy JS FQCNs; docs describe no-op JavaScript Writer (`return;`); no silent destination insert. |
+| MC-111 | P2 | done | `push_channel` returns `action=rejected` when not accepted (or read-back invalid) with `next_step` hint; revision conflict labeled only from server text; docs cover update-in-place vs DELETE/recreate and Admin restart. |
+
 ## Human / ops follow-ups (not blocking agents)
 
 | ID | Priority | Status | Item |
@@ -175,6 +185,6 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-05T21:45:00Z  
+Updated: 2026-12-06T08:45:00Z  
 AI: Composer (Cursor)  
-Change: Noted OPS-012 deferred for human soak; Mirth Connect path documented in STATUS/QUICKSTART.
+Change: Closed MC-107–MC-111 (fixture/compat gates, server events, Postprocessor docs, zero-dest lint, rejected push semantics).

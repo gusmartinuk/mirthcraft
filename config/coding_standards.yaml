@@ -17,6 +17,8 @@ rules:
   # Mirth/OIE Rhino E4X is common in HL7/XML channels; mask before tree-sitter.
   allow_rhino_e4x: true
   js_syntax_severity: error
+  # Administrator 4.5.2 Edit requires at least one destination row.
+  require_destination_connector: true
 
 forbidden_patterns:
   - pattern: "System\\.exit\\s*\\("

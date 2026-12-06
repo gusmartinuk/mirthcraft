@@ -2,3 +2,6 @@
 secrets/
 *.password
 .env
+
+# Downloaded Java Admin jars (regen via scripts/launch-admin.sh --sync)
+admin-client/

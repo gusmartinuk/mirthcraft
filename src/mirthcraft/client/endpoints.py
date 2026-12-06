@@ -24,6 +24,7 @@ class ApiPaths:
     CODE_TEMPLATE_LIBRARY = "/api/codeTemplateLibraries/{library_id}"
     CONFIG_MAP = "/api/server/configurationMap"
     GLOBAL_SCRIPTS = "/api/server/globalScripts"
+    EVENTS = "/api/events"
     SYSTEM_INFO = "/api/system/info"
     SYSTEM_STATS = "/api/system/stats"
 

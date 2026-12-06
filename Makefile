@@ -1,4 +1,4 @@
-.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates seed-demo record-demo check verify-onboarding
+.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates seed-demo record-demo check verify-onboarding mirthoss-admin
 
 install:
 	python3 -m venv .venv
@@ -41,6 +41,10 @@ e2e-mirthoss-mllp:
 
 seed-mirthoss:
 	.venv/bin/python scripts/seed_mirthoss.py
+
+# Java Admin without IcedTea/javaws (filesystem jars + OpenJFX). First run: make mirthoss-admin SYNC=1
+mirthoss-admin:
+	labs/mirthoss/scripts/launch-admin.sh $(if $(SYNC),--sync,)
 
 seed-mirthoss-mllp:
 	.venv/bin/python scripts/seed_mirthoss_mllp.py

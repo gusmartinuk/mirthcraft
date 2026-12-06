@@ -33,6 +33,18 @@ async def get_message_trace(
     return cast(dict[str, Any], redact_message(message, redactor))
 
 
+async def search_server_events(
+    client: MirthClient,
+    redactor: Redactor,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict[str, Any]]:
+    """List server events from ``GET /api/events`` (redacted; not mirth.log files)."""
+    events = await client.list_events(limit=limit, offset=offset)
+    return [cast(dict[str, Any], redactor.redact_mirth_payload(event)) for event in events]
+
+
 def redact_message(message: Any, redactor: Redactor) -> Any:
     """Public helper: deep-redact OIE/Mirth message JSON (any nesting)."""
     return redactor.redact_mirth_payload(message)
