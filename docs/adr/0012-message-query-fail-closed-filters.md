@@ -21,9 +21,9 @@ Mirth Connect / OIE message search silently ignores unknown query parameters. A 
 - Agents get honest empty results and transparent `matched`/`count` fields.
 - Slightly more client code than a thin HTTP pass-through; tests must cover silent-ignore traps.
 - `search_error_messages` stays as a compatibility shim until callers migrate.
-- Because MCP Python ArgModels ignore undeclared extras, fail-closed aliases must be **declared** on tool signatures (MC-124); relying only on `build_message_filters(extra=...)` is insufficient at the MCP boundary.
+- Because MCP Python ArgModels ignore undeclared extras, MirthCraft must install an **allowlist** at the MCP boundary (`install_message_query_allowlist`: `extra=forbid` + pre-check). A denylist of trap aliases is not sufficient (MC-124 live 0.3.8 soak).
 
 ---
-Updated: 2026-12-06T14:38:59Z  
+Updated: 2026-12-06T14:48:20Z  
 AI: Composer (Cursor)  
-Change: Documented MCP ArgModel trap-alias requirement (MC-124).
+Change: Require allowlist enforcement, not denylist traps (MC-124).

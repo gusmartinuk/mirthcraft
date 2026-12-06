@@ -39,7 +39,7 @@ Three tools share one filter vocabulary:
 Rules:
 
 - Unknown filter keys raise a structured error (never silently dropped).
-- MCP SDK ArgModels use `extra=ignore`, so undeclared keys never reach the tool body. Known-bad aliases (`start_date`, `startDate`, `end_date`, `endDate`, `maxResults`, `patient_id`) are **declared** on the MCP tools and rejected with replacement hints (`since` / `until` / `limit` / `text`).
+- MCP SDK ArgModels use `extra=ignore` by default, so undeclared keys never reach the tool body. MirthCraft installs an **allowlist** on message-query tools (`extra=forbid` ArgModels + `call_tool` pre-check) so any undeclared key returns structured `ok:false` with hints when known (`from_date` → `since`, `till` → `until`, …).
 - Invalid dates/statuses raise a structured error.
 - Response always includes timezone (`Etc/UTC`) and the exact Mirth query params sent.
 - PROD requires `since` for `list_messages` / `count_messages` (unbounded history scans are rejected).
@@ -82,6 +82,6 @@ Rules:
 | MC-126 | Configurable timezone (todo) |
 
 ---
-Updated: 2026-12-06T14:38:59Z  
+Updated: 2026-12-06T14:48:20Z  
 AI: Composer (Cursor)  
-Change: Noted MCP trap-alias requirement and truncated vs window_full (0.3.7 soak).
+Change: Allowlist enforcement required after 0.3.8 soak (MC-124).

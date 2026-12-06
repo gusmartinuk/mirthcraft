@@ -5,6 +5,14 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.9] - 2026-12-06
+
+### 2026-12-06T14:48:58Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.9` (**OPS-022**: tag + GitHub Release → PyPI Trusted Publish).
+- **MC-124 (real allowlist):** Message-query tools no longer rely on a denylist of trap aliases. `install_message_query_allowlist` rebuilds ArgModels with `extra=forbid` and rejects any undeclared key (`from_date`, `till`, `beginDate`, …) with structured `ok:false` before Mirth is called.
+- **Shim:** `search_error_messages` accepts `since`/`until`/`text`/`control_id` (same filters as `list_messages`) and rejects unknown keys via the same allowlist.
+
 ### 2026-12-06T14:50:00Z · Composer (Cursor)
 
 - **OPS-013:** Personal site case study live at https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/ ; LinkedIn drafts (`OPS-014`) now include that URL; backlog/status/launch plan updated.

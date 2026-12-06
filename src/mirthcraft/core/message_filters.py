@@ -38,6 +38,11 @@ FORBIDDEN_ALIAS_HINTS: dict[str, str] = {
     "end_date": "until",
     "startDate": "since",
     "endDate": "until",
+    "from_date": "since",
+    "date_from": "since",
+    "beginDate": "since",
+    "start": "since",
+    "till": "until",
     "maxResults": "limit",
     "patient_id": "text (patient_id is not a Mirth message filter)",
 }

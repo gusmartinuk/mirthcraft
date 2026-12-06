@@ -22,6 +22,7 @@ from mirthcraft.config import (
     resolve_runtime_password,
 )
 from mirthcraft.core.audit import AuditLogger
+from mirthcraft.core.mcp_allowlist import install_message_query_allowlist
 from mirthcraft.core.redactor import Redactor
 from mirthcraft.prompts import register_prompts
 from mirthcraft.tools import (
@@ -215,17 +216,43 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
     if "search_error_messages" in registered:
 
         @mcp.tool()
-        async def search_error_messages(channel_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        async def search_error_messages(
+            channel_id: str,
+            limit: int = 20,
+            since: str | None = None,
+            until: str | None = None,
+            text: str | None = None,
+            control_id: str | None = None,
+        ) -> list[dict[str, Any]]:
             """Search ERROR messages; PHI/PII is redacted before return.
 
-            Prefer list_messages(status=['ERROR'], include_content=false) for summaries
-            and count_messages for totals.
+            Accepts the same since/until/text filters as list_messages. Prefer
+            list_messages(status=['ERROR'], include_content=false) for summaries
+            and count_messages for totals. Unknown keys are rejected (allowlist).
             """
             client = await _get_client()
+            require_since = profile.policy == PolicyProfile.PROD
             return await _run(
                 "search_error_messages",
-                {"channel_id": channel_id, "limit": limit},
-                diagnostics.search_error_messages(client, redactor, channel_id, limit=limit),
+                {
+                    "channel_id": channel_id,
+                    "limit": limit,
+                    "since": since,
+                    "until": until,
+                    "text": text,
+                    "control_id": control_id,
+                },
+                diagnostics.search_error_messages(
+                    client,
+                    redactor,
+                    channel_id,
+                    limit=limit,
+                    since=since,
+                    until=until,
+                    text=text,
+                    control_id=control_id,
+                    require_since=require_since,
+                ),
             )
 
     if "list_messages" in registered:
@@ -241,18 +268,11 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             include_content: bool = False,
             limit: int = 20,
             offset: int = 0,
-            # Trap aliases: MCP ArgModels ignore undeclared extras; declare + reject.
-            start_date: str | None = None,
-            end_date: str | None = None,
-            startDate: str | None = None,
-            endDate: str | None = None,
-            maxResults: int | None = None,
-            patient_id: str | None = None,
         ) -> dict[str, Any]:
             """List channel messages with fail-closed filters (summary by default).
 
             since/until: today, yesterday, 24h, 7d, or ISO. PROD requires since.
-            Unsupported aliases (start_date, startDate, maxResults, ...) are rejected.
+            Unknown keys (start_date, from_date, till, ...) are rejected (allowlist).
             """
             client = await _get_client()
             require_since = profile.policy == PolicyProfile.PROD
@@ -268,12 +288,6 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "include_content": include_content,
                     "limit": limit,
                     "offset": offset,
-                    "start_date": start_date,
-                    "end_date": end_date,
-                    "startDate": startDate,
-                    "endDate": endDate,
-                    "maxResults": maxResults,
-                    "patient_id": patient_id,
                 },
                 messages_tools.list_messages(
                     client,
@@ -288,12 +302,6 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     limit=limit,
                     offset=offset,
                     require_since=require_since,
-                    start_date=start_date,
-                    end_date=end_date,
-                    startDate=startDate,
-                    endDate=endDate,
-                    maxResults=maxResults,
-                    patient_id=patient_id,
                 ),
             )
 
@@ -307,16 +315,11 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
             until: str | None = None,
             text: str | None = None,
             control_id: str | None = None,
-            start_date: str | None = None,
-            end_date: str | None = None,
-            startDate: str | None = None,
-            endDate: str | None = None,
-            maxResults: int | None = None,
-            patient_id: str | None = None,
         ) -> dict[str, Any]:
             """Count channel messages via /messages/count (preferred for 'how many').
 
             Same filters as list_messages. PROD requires since.
+            Unknown keys are rejected (allowlist).
             """
             client = await _get_client()
             require_since = profile.policy == PolicyProfile.PROD
@@ -329,12 +332,6 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     "until": until,
                     "text": text,
                     "control_id": control_id,
-                    "start_date": start_date,
-                    "end_date": end_date,
-                    "startDate": startDate,
-                    "endDate": endDate,
-                    "maxResults": maxResults,
-                    "patient_id": patient_id,
                 },
                 messages_tools.count_messages(
                     client,
@@ -345,12 +342,6 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                     text=text,
                     control_id=control_id,
                     require_since=require_since,
-                    start_date=start_date,
-                    end_date=end_date,
-                    startDate=startDate,
-                    endDate=endDate,
-                    maxResults=maxResults,
-                    patient_id=patient_id,
                 ),
             )
 
@@ -794,6 +785,7 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
                 _prepare(),
             )
 
+    install_message_query_allowlist(mcp)
     return mcp
 
 

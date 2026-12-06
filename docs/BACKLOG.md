@@ -176,7 +176,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-121 | P2 | done | `get_channel_stats` documents lifetime counters and points agents to `count_messages` for time-window totals. |
 | MC-122 | P2 | done | `list_messages` content mode: fail-closed redaction + 256 KiB byte budget (live 0.3.7 soak). |
 | MC-123 | P1 | done | Mirth Standards (`mirth_standards.yaml` workspace override + `MIRTHCRAFT_STANDARDS_FILE` env; non-blocking `require_channel_description` & `require_script_header_comment` warnings; `team_guidelines` exposed via `mirthcraft://standards/coding-rules`). |
-| MC-124 | P0 | done | Live 0.3.7: MCP ArgModel `extra=ignore` stripped undeclared keys so `start_date` never reached fail-closed validators. Declare trap aliases on `list_messages`/`count_messages` and reject with hints (`since`/`until`/`limit`). |
+| MC-124 | P0 | done | Live 0.3.7/0.3.8: MCP ArgModel `extra=ignore` stripped undeclared keys. 0.3.8 denylist was incomplete (`from_date`/`till` still silent). Fix: allowlist via `install_message_query_allowlist` (`extra=forbid` + `call_tool` pre-check → structured `ok:false`). |
 | MC-125 | P1 | done | Live 0.3.7: `list_messages` `truncated=true` when matched==limit on a full final page. `truncated` only for limit-cap or content byte budget; `window_full` alone signals possible further pages. |
 | MC-126 | P3 | todo | Configurable timezone for `today`/`yesterday` message filters (currently fixed `Etc/UTC`). |
 
@@ -202,6 +202,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-019 | P1 | done | Cut `v0.3.6` patch release + PyPI Trusted Publish ([releases/v0.3.6.md](releases/v0.3.6.md)); MC-117–MC-121 closed |
 | OPS-020 | P1 | done | Cut `v0.3.7` patch release + PyPI Trusted Publish (MC-123 Mirth Standards, live YouTube links, absolute PyPI GIF URL) |
 | OPS-021 | P1 | done | Cut `v0.3.8` patch release + PyPI Trusted Publish ([releases/v0.3.8.md](releases/v0.3.8.md)); MC-122/MC-124/MC-125 closed |
+| OPS-022 | P1 | todo | Cut `v0.3.9` patch release + PyPI Trusted Publish ([releases/v0.3.9.md](releases/v0.3.9.md)); MC-124 allowlist closed |
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/); draft [case-study.md](outreach/case-study.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
@@ -209,4 +210,4 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 ---
 Updated: 2026-12-06T14:50:00Z  
 AI: Composer (Cursor)  
-Change: Closed OPS-013 (personal site case study live); LinkedIn drafts point at the published URL.
+Change: Opened OPS-022 for v0.3.9; OPS-013 already closed (case study live).

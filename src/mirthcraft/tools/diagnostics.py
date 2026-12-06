@@ -30,6 +30,11 @@ async def search_error_messages(
     channel_id: str,
     *,
     limit: int = 20,
+    since: str | None = None,
+    until: str | None = None,
+    text: str | None = None,
+    control_id: str | None = None,
+    require_since: bool = False,
 ) -> list[dict[str, Any]]:
     """Compatibility shim: ERROR messages with content via ``list_messages``."""
     from mirthcraft.tools.messages import list_messages
@@ -39,8 +44,13 @@ async def search_error_messages(
         redactor,
         channel_id=channel_id,
         status=["ERROR"],
+        since=since,
+        until=until,
+        text=text,
+        control_id=control_id,
         include_content=True,
         limit=limit,
+        require_since=require_since,
     )
     if not result.get("ok"):
         return []
