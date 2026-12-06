@@ -16,14 +16,13 @@ If you work with Mirth Connect or Eclipse Open Integration Engine (OIE), you kno
 2. Error traces carry real PHI (HIPAA / GDPR risk).
 3. Nobody wants an LLM with write or deploy access to PROD.
 
-I built MirthCraft, an open-source (Apache-2.0) MCP bridge for Mirth Connect and OIE, to bring modern Git + AI IDE workflows (Cursor, Claude, Antigravity) to healthcare integration engineers without compromising safety.
+I built MirthCraft, an open-source (Apache-2.0) MCP bridge for Mirth Connect and OIE, to bring modern Git + AI workflows (Antigravity, Cursor, OpenHands, VS Code, Codex, Gemini CLI) to healthcare integration engineers without compromising clinical safety.
 
-In this 60-second clip (Cursor on the left, live OIE 4.7 on the right):
-- Pull an HL7 ADT channel into clean .js and .json files (the LLM never writes raw XStream XML; MirthCraft patches .mirth_base.xml deterministically).
-- Lint with a Rhino E4X-aware syntax gate, diff against the live engine, push, and deploy.
-- Send a live synthetic HL7 ADT^A01 over MLLP and watch OIE Dashboard counters update.
-- Inspect an error trace with patient fields automatically [REDACTED] before reaching the model.
+In this 60-second split-screen clip (OpenHands on the left, live OIE 4.7 Web Admin on the right):
+- Query live message counts, recent errors, and Server Logs with UK Modulus-11 NHS numbers and patient fields automatically [REDACTED] before reaching the model.
+- Build and deploy an NHS ODS ORD API (live UK NHS Trust lookup) HTTP Listener channel without the LLM ever writing raw XStream XML (MirthCraft patches .mirth_base.xml, validates with a Rhino E4X-aware linter, and verifies post-push readback).
 - Auto-generate Markdown + Mermaid channel documentation (read-only, so it works safely even on PROD).
+- Audit every AI action under a dedicated `mirthcraft_dev` service account in OIE Events (never shared `admin`).
 
 In PROD mode, write, deploy, control, and test-injection tools are not even registered in MCP list_tools.
 
@@ -78,6 +77,6 @@ https://github.com/gusmartinuk/mirthcraft
 ```
 
 ---
-Updated: 2026-12-05T19:21:55Z  
+Updated: 2026-12-06T11:23:41Z  
 AI: Antigravity  
-Change: Drafted LinkedIn launch post and follow-up engineering deep-dive post (OPS-014).
+Change: Updated LinkedIn Post 1 to v0.3.6+ features (OpenHands + OIE split-screen, NHS ODS ORD API, Modulus-11 NHS redaction, dedicated service user Events).

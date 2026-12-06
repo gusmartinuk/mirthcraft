@@ -19,6 +19,16 @@ rules:
   js_syntax_severity: error
   # Administrator 4.5.2 Edit requires at least one destination row.
   require_destination_connector: true
+  # Style warnings (non-blocking): encourage maintainable channels and scripts.
+  require_channel_description: true
+  require_script_header_comment: true
+
+team_guidelines:
+  - "Use camelCase for local JavaScript variables and channelMap keys."
+  - "Extract reusable helpers (e.g. NHS number validation, audit logging) into Code Template Libraries instead of duplicating code across channels."
+  - "Document channel purpose, trigger protocol, and dependencies in the channel Description field."
+  - "Start non-trivial scripts with a short header comment explaining intent and error handling."
+  - "Read external API URLs and database credentials from configurationMap; always set HTTP/DB timeouts and wrap calls in try/catch with logger.error."
 
 forbidden_patterns:
   - pattern: "System\\.exit\\s*\\("

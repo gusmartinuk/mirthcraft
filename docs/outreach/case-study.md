@@ -44,19 +44,21 @@ Every MirthCraft process locks its profile (`DEV`, `TEST`, or `PROD`) at startup
 - Credentials stay profile-scoped; `PROD` never falls back to `DEV` environment variables.
 - Release comparisons (`prepare_prod_release`) run offline against a separate PROD pull or backup tree, avoiding dual live sessions.
 
-### 3. Mandatory, Non-Disableable PHI Redaction
+### 3. Mandatory, Non-Disableable PHI & Secret Redaction
 
-Every diagnostic tool (`search_error_messages`, `get_message_trace`) and test ACK response passes through a deterministic redactor before returning to the model, across all environments (`DEV`, `TEST`, and `PROD`). Sensitive HL7 segments, nested OIE message payloads, XML/JSON fields, and audit logs are scrubbed automatically so engineers can debug stack traces and segment structures without exposing patient identities.
+Every diagnostic tool (`count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `search_server_events`, `search_server_logs`) and test ACK response passes through a deterministic fail-closed redactor before returning to the model, across all environments (`DEV`, `TEST`, and `PROD`). Sensitive HL7 segments, nested OIE message payloads, embedded JSON inside free-text server logs, Modulus-11 UK NHS numbers (`[REDACTED_NHS]`), XML/JSON fields, Bearer/Basic/JDBC secrets, and ANSI control sequences are scrubbed automatically so engineers can debug stack traces and server logs without exposing patient identities.
 
-### 4. Read-Only Channel Documentation on Any Environment
+### 4. Team Coding Standards, Read-Only Docs & Event Attribution
 
-One of the highest-friction chores in healthcare IT is keeping channel documentation accurate for compliance audits and team handovers. MirthCraft ships a built-in read-only MCP prompt (`document_channel`) that combines pulled scripts, channel topology, and masked `configurationMap` keys to generate Markdown technical specs with Mermaid flow diagrams. Because it is strictly read-only, teams can safely run it against `PROD` without enabling any write capabilities.
+- **Read-only channel documentation (`document_channel`):** Combines pulled scripts, channel topology, and masked `configurationMap` keys to generate Markdown technical specs with Mermaid flow diagrams. Strictly read-only, so teams can safely run it against `PROD`.
+- **Customizable Mirth Standards (`mirth_standards.yaml`):** Teams can drop a custom `mirth_standards.yaml` in their workspace (or set `MIRTHCRAFT_STANDARDS_FILE`) to enforce hard safety gates (`System.exit`, hardcoded secrets, Rhino E4X-aware syntax, zero-destination checks, legacy FQCN checks, post-push `readback_ok`) alongside non-blocking maintainability warnings (channel descriptions, header comments) and `team_guidelines` exposed to any MCP agent via `mirthcraft://standards/coding-rules`.
+- **Dedicated service user attribution:** Connecting as `mirthcraft_dev` / `mirthcraft_ro` (never shared `admin`) ensures every AI action is auditable in Mirth/OIE Events.
 
 ---
 
 ## Dual-Engine Validation & Zero-Friction Onboarding
 
-With NextGen Healthcare transitioning Mirth Connect 4.6+ to a commercial-only license, many healthcare teams operate both legacy **Mirth Connect 4.5.2** and **Eclipse Open Integration Engine (OIE)** (or BridgeLink). MirthCraft is continuously validated against both live engines (OIE 4.7.0 and Mirth Connect 4.5.2) with 176+ automated tests (`pytest`, `mypy --strict`, `ruff`) and clean-room wheel verification.
+With NextGen Healthcare transitioning Mirth Connect 4.6+ to a commercial-only license, many healthcare teams operate both legacy **Mirth Connect 4.5.2** and **Eclipse Open Integration Engine (OIE)** (or BridgeLink). MirthCraft is continuously validated against both live engines (OIE 4.7.0 and Mirth Connect 4.5.2) with 219+ automated tests (`pytest`, `mypy --strict`, `ruff`) and clean-room wheel verification. It works across **Antigravity**, **Cursor**, **OpenHands**, **VS Code (GitHub Copilot, Cline, Kilo Code)**, **Codex**, **Gemini CLI**, and **Claude Code** with any model backend (Gemini, OpenAI, DeepSeek, Claude).
 
 Anyone can evaluate MirthCraft in 30 seconds without a Mirth server or Python virtualenv setup:
 
@@ -83,6 +85,6 @@ Credentials are stored outside Git and outside `mcp.json` in `~/.mirthcraft/secr
 *Trademarks: Mirth® and Mirth Connect® are registered trademarks of NextGen Healthcare. MirthCraft is an independent Apache-2.0 open-source project and is not affiliated with, endorsed by, or sponsored by NextGen Healthcare or the Eclipse Foundation.*
 
 ---
-Updated: 2026-12-05T19:21:55Z  
+Updated: 2026-12-06T11:23:41Z  
 AI: Antigravity  
-Change: Drafted personal website engineering case study (OPS-013).
+Change: Updated case study to v0.3.6+ features (message queries, server logs, Modulus-11 NHS redaction, Mirth Standards, multi-client/multi-model MCP, 219+ tests).

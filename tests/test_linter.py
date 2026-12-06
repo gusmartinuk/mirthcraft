@@ -195,3 +195,63 @@ def test_dev_registers_validate_workspace(
     names = {t.name for t in asyncio.run(create_mcp_server(settings).list_tools())}
     assert "validate_workspace" in names
     assert "diff_channel" in names
+
+
+def test_mirth_standards_warnings_are_non_blocking(tmp_path: Path) -> None:
+    from mirthcraft.core.linter import load_coding_standards
+
+    standards = load_coding_standards(STANDARDS)
+    assert len(standards.team_guidelines) >= 3
+
+    ch = tmp_path / "channels" / "nhs-ods-aabbccdd"
+    scripts = ch / "scripts"
+    scripts.mkdir(parents=True)
+    # Minimal valid base XML with 1 destination and empty description.
+    (ch / ".mirth_base.xml").write_text(
+        "<channel version='4.5.2'><id>aabbccdd</id><name>NHS ODS</name>"
+        "<description/><destinationConnectors><connector><name>D1</name>"
+        "</connector></destinationConnectors></channel>",
+        encoding="utf-8",
+    )
+    (scripts / "deploy.js").write_text("logger.info('boot');\n", encoding="utf-8")
+
+    report = WorkspaceLinter.from_yaml(STANDARDS).lint_workspace(tmp_path)
+    assert report.ok is True
+    rules = {f.rule: f.severity for f in report.findings}
+    assert rules.get("require_channel_description") == "warning"
+    assert rules.get("require_script_header_comment") == "warning"
+
+    # Adding description + header comment clears both warnings.
+    (ch / ".mirth_base.xml").write_text(
+        "<channel version='4.5.2'><id>aabbccdd</id><name>NHS ODS</name>"
+        "<description>Validates UK NHS ODS codes via ORD API.</description>"
+        "<destinationConnectors><connector><name>D1</name>"
+        "</connector></destinationConnectors></channel>",
+        encoding="utf-8",
+    )
+    (scripts / "deploy.js").write_text(
+        "// Initialize ODS lookup cache.\nlogger.info('boot');\n",
+        encoding="utf-8",
+    )
+    clean_report = WorkspaceLinter.from_yaml(STANDARDS).lint_workspace(tmp_path)
+    assert clean_report.ok is True
+    clean_rules = {f.rule for f in clean_report.findings}
+    assert "require_channel_description" not in clean_rules
+    assert "require_script_header_comment" not in clean_rules
+
+
+def test_workspace_mirth_standards_override(
+    tmp_path: Path, settings_factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("MIRTHCRAFT_STANDARDS_FILE", raising=False)
+    ws = tmp_path / "workspace"
+    ws.mkdir(parents=True, exist_ok=True)
+    custom = ws / "mirth_standards.yaml"
+    custom.write_text("version: 1\nteam_guidelines:\n  - Custom rule\n", encoding="utf-8")
+    settings = settings_factory(target="dev")
+    assert settings.coding_standards_path() == custom.resolve()
+
+    env_file = tmp_path / "team.yaml"
+    env_file.write_text("version: 1\n", encoding="utf-8")
+    monkeypatch.setenv("MIRTHCRAFT_STANDARDS_FILE", str(env_file))
+    assert settings.coding_standards_path() == env_file.resolve()

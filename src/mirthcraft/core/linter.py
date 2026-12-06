@@ -37,6 +37,7 @@ class CodingStandards(BaseModel):
     rules: dict[str, Any] = Field(default_factory=dict)
     forbidden_patterns: list[ForbiddenPattern] = Field(default_factory=list)
     naming: dict[str, str] = Field(default_factory=dict)
+    team_guidelines: list[str] = Field(default_factory=list)
 
 
 def load_coding_standards(path: Path) -> CodingStandards:
@@ -44,11 +45,13 @@ def load_coding_standards(path: Path) -> CodingStandards:
     patterns = [
         ForbiddenPattern.model_validate(item) for item in raw.get("forbidden_patterns") or []
     ]
+    guidelines = [str(item) for item in (raw.get("team_guidelines") or []) if str(item).strip()]
     return CodingStandards(
         version=int(raw.get("version") or 1),
         rules=dict(raw.get("rules") or {}),
         forbidden_patterns=patterns,
         naming=dict(raw.get("naming") or {}),
+        team_guidelines=guidelines,
     )
 
 
@@ -219,6 +222,21 @@ class WorkspaceLinter:
                         ),
                     )
                 )
+            # Style warning: non-empty channel <description> for maintainability.
+            if bool(
+                self.standards.rules.get("require_channel_description", False)
+            ) and not _has_channel_description(channel_dir, raw):
+                findings.append(
+                    LintFinding(
+                        path=_rel(base, workspace),
+                        rule="require_channel_description",
+                        severity="warning",
+                        message=(
+                            "Channel description is empty. Document purpose, owner, "
+                            "and data flow in the channel Description field."
+                        ),
+                    )
+                )
         return findings
 
     def _lint_js_file(self, path: Path, workspace: Path) -> list[LintFinding]:
@@ -254,6 +272,21 @@ class WorkspaceLinter:
                     path=rel,
                     rule="require_logger_on_catch",
                     message="catch blocks should log via logger.*",
+                    severity="warning",
+                )
+            )
+        if (
+            self.standards.rules.get("require_script_header_comment")
+            and text.strip()
+            and not _starts_with_js_comment(text)
+        ):
+            findings.append(
+                LintFinding(
+                    path=rel,
+                    rule="require_script_header_comment",
+                    message=(
+                        "Add a brief header comment (// or /* ... */) explaining script intent."
+                    ),
                     severity="warning",
                 )
             )
@@ -379,6 +412,36 @@ def _strip_js_noise(text: str) -> str:
     scrubbed = _JS_STRING_RE.sub('""', scrubbed)
     scrubbed = _JS_REGEX_LIT_RE.sub('""', scrubbed)
     return scrubbed
+
+
+def _starts_with_js_comment(text: str) -> bool:
+    stripped = text.lstrip()
+    return stripped.startswith("//") or stripped.startswith("/*")
+
+
+def _has_channel_description(channel_dir: Path, base_xml: bytes) -> bool:
+    meta_path = channel_dir / "channel.meta.json"
+    if meta_path.is_file():
+        try:
+            import json
+
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if isinstance(meta, dict) and str(meta.get("description") or "").strip():
+                return True
+        except Exception:
+            pass
+    try:
+        from mirthcraft.core.xml_safe import fromstring_safe, local_name
+
+        root = fromstring_safe(base_xml)
+        channel = root if local_name(root.tag) == "channel" else None
+        if channel is not None:
+            for child in channel:
+                if local_name(child.tag) == "description":
+                    return bool((child.text or "").strip())
+    except Exception:
+        pass
+    return False
 
 
 def _rel(path: Path, root: Path) -> str:

@@ -261,6 +261,15 @@ class Settings(BaseSettings):
         return self._sidecar_path("redaction_rules.yaml")
 
     def coding_standards_path(self) -> Path:
+        """Resolve coding standards: explicit env > workspace file > config sidecar > bundled."""
+        override = os.environ.get("MIRTHCRAFT_STANDARDS_FILE", "").strip()
+        if override:
+            candidate = Path(override).expanduser().resolve()
+            if candidate.is_file():
+                return candidate
+        ws_file = self.workspace.expanduser().resolve() / "mirth_standards.yaml"
+        if ws_file.is_file():
+            return ws_file
         return self._sidecar_path("coding_standards.yaml")
 
 

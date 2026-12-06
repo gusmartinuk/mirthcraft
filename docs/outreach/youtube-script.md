@@ -1,152 +1,70 @@
-# YouTube Demo Script & Shot List (`OPS-012`)
+# MirthCraft YouTube & LinkedIn Video Scripts (`OPS-012`)
 
-- **Owner:** Gus Martin
-- **Format:** Split-screen walkthrough (Left: Cursor IDE with MirthCraft MCP, Right: live Open Integration Engine 4.7.0 Web / Administrator Dashboard on `https://127.0.0.1:18443`)
-- **Target length:** 4 to 5 minutes (plus a 45 to 60s native LinkedIn cut marked below)
-- **Style:** English, zero em dashes (ADR-0011), 100% synthetic HL7 data (zero real PHI)
-- **Automation split:** README GIF is fully automatic (`make record-demo`, MC-105). This YouTube take stays live (Cursor + OIE) for credibility.
-- **Status (2026-12-05):** Deferred until after Gus's product soak on oielab + Mirth Connect; OBS take paused.
-
----
-
-## Pre-Recording Setup Checklist
-
-### Lab & channels (OIE 4.7.0)
-
-1. Start sibling `oielab` (`cd ../OpenIntegration && make up`) and open Web Admin on the right half: `https://127.0.0.1:18443/oie-webadmin/` (self-signed).
-2. From MirthCraft repo: `make seed-demo` (or `make seed-demo EMPTY=1` right before rolling so `pull` visibly fills the tree).
-3. Confirm live channels:
-   - **`oielab-hl7-adt-mllp`** (`ca3ba3d7-…`) **STARTED**, MLLP host port **`16661`** (container `6661`).
-   - Ignore **`oielab-rbac-probe`** (invalid / disabled; do not open it on camera).
-4. **No OIE Admin JS shell clicks required.** Scene 2 edits channel-level `scripts/preprocessor.js` (always present in pulled XML). MirthCraft patches existing script nodes only; it does not invent new XStream filter/transformer elements.
-5. Optional: note current Received/Sent counters so Scene 5 increments are obvious. `cd ../OpenIntegration && make send-hl7` should return `MSA|AA`.
-
-### MirthCraft / Cursor wiring
-
-6. Merge env from `~/.mirthcraft-demo/mcp-env.json` into Cursor MCP `mirthcraft` server env (password file path, workspace, `verify_ssl=false`).
-7. `mirthcraft doctor` all green; package `0.3.1+` (editable checkout shows `document_channel` for Scene 4).
-8. Second terminal tab ready for Scene 6: `env -u MIRTHCRAFT_VERIFY_SSL mirthcraft --target prod info`.
-9. Screen layout: 50/50 split, font large, hide password files / `.env` / OS notifications. Synthetic HL7 only (`DOE^JOHN`, `PAT001`).
-
-### README GIF (`MC-105`, separate from this take)
-
-10. Offline CLI GIF is produced by `make record-demo` → `docs/assets/mirthcraft-demo.gif` (no OBS required). Keep this YouTube take for LinkedIn/YouTube only.
+- **Format:** Automated 1920x1080 split-screen (`scripts/record_split_demo.py` via Playwright + Google Chrome + `ffmpeg`)
+  - **Left pane (960x1080):** OpenHands Web UI (`http://127.0.0.1:8000`) running MirthCraft MCP (works with Gemini, OpenAI, DeepSeek, or Claude)
+  - **Right pane (960x1080):** Live Open Integration Engine 4.7.0 Web Admin (`https://127.0.0.1:18443/oie-webadmin/`)
+- **Service account:** Dedicated `mirthcraft_dev` user (not shared `admin`) so OIE Events clearly shows AI attribution
+- **Voiceover:** OpenAI TTS (`marin` voice) merged via `ffmpeg --audio`
+- **Style:** English, zero em dashes (ADR-0011), zero real PHI, synthetic NHS/HL7 fixtures only
 
 ---
 
-## Scene-by-Scene Script (4:30 target)
+## Video 1: Main Launch Walkthrough (4:30, YouTube + 60s LinkedIn Cut)
 
-### Scene 1: The Hook & Problem (`0:00–0:30`)
+**Title:** Safe AI for Mirth Connect & Open Integration Engine: Live MCP Demo (Zero PHI Leaks, Zero Broken XML)
 
-- **Screen:** Quick glance at an OIE channel XML file (hundreds of lines of XStream XML) next to the OIE Administrator tabs.
-- **Narration:**
-  > "If you work with Mirth Connect or Open Integration Engine, you already know why generic AI coding tools fall short here. Channel exports are thousands of lines of fragile XStream XML, message stores hold real PHI, and nobody wants an LLM touching production. I built MirthCraft, an open-source MCP bridge designed specifically for Mirth Connect and Eclipse OIE, to fix those three problems."
+### Scene 1 (0:00 to 0:35): One-Prompt PyPI Setup + Why MirthCraft Exists
+- **Left (OpenHands):** Install `mirthcraft` from PyPI in one prompt; verify `mirthcraft doctor` connected as `mirthcraft_dev`.
+- **Right (OIE Web Admin):** Dashboard showing active channels.
+- **Narration (`marin`):**
+  > "Most AI coding demos break the moment they touch a real hospital integration engine. Mirth Connect and Open Integration Engine store channels as thousands of lines of fragile XStream XML, carry real patient data in logs and traces, and cannot allow unrestricted write access in production. MirthCraft is an open-source MCP bridge built for clinical safety. You can install it from PyPI in seconds in Antigravity, Cursor, OpenHands, or VS Code."
 
----
+### Scene 2 (0:35 to 1:30): Live Diagnostics + Fail-Closed NHS Redaction (`LINKEDIN CUT START`)
+- **Left (OpenHands):** Ask three everyday ops questions:
+  1. "How many messages ran today on our NHS validator channel?" (`count_messages`)
+  2. "Show me the last 5 ERROR lines from the server log." (`search_server_logs(level="ERROR")`)
+  3. "Inspect the latest error trace." (`get_message_trace`)
+- **Right (OIE Web Admin):** Messages view showing the live channel counts.
+- **Visual highlight:** UK Modulus-11 NHS number (`9990000018`) and patient identifiers appear as `[REDACTED_NHS]` and `[REDACTED_NAME]` in OpenHands before the model ever sees them.
+- **Narration (`marin`):**
+  > "Let's start with everyday operations. Using MirthCraft's time-windowed message queries and fail-closed server log tool, the agent checks today's counts and pulls the last five errors from the live engine. Notice two things: MirthCraft never touches raw mirth.log files on disk, and every UK Modulus-11 NHS number, HL7 patient identifier, and secret is automatically redacted before reaching the model."
 
-### Scene 2: Pull & Edit a Live HL7 Channel (`0:30–1:30`) *[LinkedIn Cut Start]*
+### Scene 3 (1:30 to 2:40): Build & Deploy a Live UK NHS ODS ORD API Channel (HTTP Listener)
+- **Left (OpenHands):** Pull/scaffold an HTTP Listener channel on port `1810x` / `66xx` that calls the live UK **NHS Organisation Data Service (ORD) API** (`https://directory.spineservices.nhs.uk/ORD/2-0-0/organisations/{odsCode}`) using the base URL from `configurationMap`, handles 404/timeouts cleanly, validates against `mirth_standards.yaml`, diffs, pushes (`readback_ok: true`), and deploys. Send a live HTTP request for `R1H` and receive `BARTS HEALTH NHS TRUST (Active)`.
+- **Right (OIE Web Admin):** Refresh Dashboard to show the new channel deployed and live message counter jump `Received: 1, Sent: 1`.
+- **Narration (`marin`):**
+  > "Now let's build something real: an HTTP Listener channel that validates UK NHS Trust codes against the official NHS Organisation Data Service API. The agent never writes raw XStream XML. It edits clean JavaScript, reads the external URL from configurationMap, passes MirthCraft's Rhino E4X-aware linter, and patches the verified base XML deterministically. After deploy, we query ODS code R1H and get Barts Health NHS Trust back live, while OIE counters increment in real time."
 
-- **Left (Cursor):** Type prompt:
-  > `Pull the HL7 ADT channel from OIE into the workspace, edit scripts/preprocessor.js to log "ADT preprocess" with a short comment, validate, diff against the server, and run a dry-run push.`
-- **On screen:**
-  - `pull_channels` creates `channels/oielab-hl7-adt-mllp-.../` with `.mirth_base.xml` (untouched) plus scripts (including always-present `preprocessor.js`).
-  - Cursor edits only `preprocessor.js`, runs `validate_workspace`, `diff_channel`, and `push_channel(dry_run=true)`.
-- **Left (Cursor):** Approve apply + deploy:
-  > `Apply the push and deploy the channel.`
-- **Right (OIE Web UI):** Click **Refresh**. Show the channel revision incrementing and open the channel Scripts / Preprocessor tab to confirm the JS change is live.
-- **Narration:**
-  > "Notice the LLM never writes raw Mirth XML. It edits a clean JavaScript file, passes our linter, diffs against the live engine, and patches the original base XML deterministically. Hit refresh in OIE: the new revision and script are live."
+### Scene 4 (2:40 to 3:30): Auto-Generate Channel Documentation (`document_channel`)
+- **Left (OpenHands):** Run built-in read-only `document_channel` prompt to generate Markdown + Mermaid flow diagram + connector/configMap tables.
+- **Right (OIE Web Admin):** Side-by-side channel summary matching the generated diagram.
+- **Narration (`marin`):**
+  > "Every integration engineer hates writing channel documentation by hand. MirthCraft includes a built-in read-only document_channel prompt that turns pulled scripts, topology, and masked configuration keys into clean Markdown and Mermaid diagrams. Because it is read-only, you can run it safely even against production."
 
----
-
-### Scene 3: Create a New Channel Without Writing XML (`1:30–2:10`)
-
-- **Left (Cursor):** Type prompt:
-  > `Scaffold a new channel named "Lab ORU Alert" from the pulled ADT base XML, validate, push, and deploy it.`
-- **On screen:** `scaffold_channel` clones the known-good `.mirth_base.xml` with a fresh UUID and name (no hand-written XStream), lints, pushes, and deploys.
-- **Right (OIE Web UI):** Click **Refresh** on Dashboard. Show **`Lab ORU Alert`** appearing live as **`STARTED`**.
-- **Narration:**
-  > "Even creating a brand-new channel never invents XStream XML from scratch. MirthCraft clones a verified base, retargets only the top-level ID and name, and deploys it cleanly."
-- **Cleanup after take:** undeploy/delete `Lab ORU Alert` from OIE so the lab stays tidy.
-
----
-
-### Scene 4: Auto-Generate Channel Documentation (`2:10–2:50`)
-
-- **Left (Cursor):** Invoke the built-in **`document_channel`** MCP prompt (or type):
-  > `Use the document_channel prompt to generate Markdown technical documentation with a Mermaid flow diagram for all pulled OIE channels under docs/channels/.`
-- **On screen:** Cursor calls `get_channel_topology` + `get_config_map_keys` (masked values), reads the pulled scripts, and writes clean Markdown files. Open the rendered Markdown preview showing:
-  - Mermaid `flowchart LR` diagram
-  - Connector / port table
-  - Script / logic summary
-  - `configurationMap` keys (no secret values)
-- **Narration:**
-  > "Every integration team hates maintaining channel docs, yet compliance and handovers always require them. Because `document_channel` is completely read-only, you can even run it against a read-only PROD profile to document dozens of legacy channels in minutes."
+### Scene 5 (3:30 to 4:20): Zero-Trust PROD Gate + Dedicated User Audit Trail (`LINKEDIN CUT END`)
+- **Left (OpenHands):** Show `PROD` profile `list_tools` (write, deploy, control, and test-injection tools are not even registered). Run `search_server_events`.
+- **Right (OIE Web Admin):** Open **Events** tab showing every login, channel update, and deploy attributed to `mirthcraft_dev`, never shared `admin`.
+- **Narration (`marin`):**
+  > "Finally, governance. Under the PROD profile, write, deploy, and control tools are never registered at all. And in OIE Events, every action is tracked under our dedicated mirthcraft_dev service user, never a shared admin account. Try the 30-second offline demo right now with uvx mirthcraft demo. Links are in the description."
 
 ---
 
-### Scene 5: Live MLLP Test + Redacted Message Forensics (`2:50–3:45`) *[LinkedIn Cut Core]*
+## Video 2: Deep Dive (4:30, Multi-Protocol + MSSQL + Mirth Standards)
 
-- **Left (Cursor):** Type prompt:
-  > `Run the synthetic HL7 ADT^A01 MLLP test scenario adt_a01_smoke against the ADT channel.`
-- **On screen:** `run_test_scenario` sends framed MLLP HL7 to `:16661` and receives `MSA|AA` (ACK message type may show as `[REDACTED_NAME]` in the tool result: that is the redactor).
-- **Right (OIE Web UI):** Click **Refresh** on Dashboard. Show Received/Sent counters increment live.
-- **Left (Cursor):** Open message forensics via `get_message_trace` / `search_error_messages` on the ADT channel:
-  - Point to OIE message store (synthetic `DOE^JOHN` / `PAT001` visible in OIE).
-  - Point to Cursor response (`PID` / patient fields automatically replaced with `[REDACTED]`).
-- **Narration:**
-  > "When we inspect a message, MirthCraft's deterministic redactor strips PHI before the payload ever reaches the model. The AI still sees the segment structure, never the patient identity." *[LinkedIn Cut End]*
+**Title:** Enterprise Mirth & OIE Automation: HTTP/TCP/MLLP, MSSQL Audit Logging & Custom Team Coding Standards
+
+1. **Custom `mirth_standards.yaml` (`Mirth Standards`):** Drop a workspace `mirth_standards.yaml` enforcing camelCase, channel descriptions, script header comments, and Code Template reuse. Watch OpenHands read `mirthcraft://standards/coding-rules` and refactor a duplicated NHS validator into a shared **Code Template Library** (`push_code_template`).
+2. **Multi-protocol testing (HTTP + TCP + MLLP on `66xx` ports):** Test real-world Raw TCP/HTTP ACK (`responseVariable=Postprocessor`) and HL7 MLLP flows.
+3. **MSSQL Database Writer audit logging:** Bring up the local MSSQL container, configure DB credentials strictly via `configurationMap` (linter blocks hardcoded credentials), and log validated NHS lookups into SQL Server.
+4. **Multi-model proof:** Show the exact same MCP workflow working across Gemini, OpenAI, and DeepSeek in OpenHands.
 
 ---
 
-### Scene 6: Zero-Trust PROD Gate + 30-Second Try (`3:45–4:30`)
+## Trademark Disclaimer (YouTube Description)
 
-- **Left (Cursor / terminal):** `env -u MIRTHCRAFT_VERIFY_SSL mirthcraft --target prod info` (or a PROD MCP profile) and show write/deploy/test tools absent from `registered_tools`. Optionally `prepare_prod_release` against an offline PROD tree.
-- **Close:** flash `uvx mirthcraft demo` and GitHub / PyPI links.
-- **Narration:**
-  > "In PROD, write and deploy tools do not even exist in `list_tools`. Everything is open source under Apache-2.0 on GitHub and PyPI. You can try the offline demo in 30 seconds with `uvx mirthcraft demo`. Links are in the description."
+> Mirth(R) and Mirth Connect(R) are registered trademarks of NextGen Healthcare. MirthCraft is an independent Apache-2.0 open-source project and is not affiliated with, endorsed by, or sponsored by NextGen Healthcare or the Eclipse Foundation.
 
 ---
-
-## LinkedIn Native Video Cut (45 to 60 seconds)
-
-Trim directly from the main recording:
-1. `0:00–0:15` Pull + Cursor edits `preprocessor.js` + OIE Dashboard refresh shows updated channel.
-2. `0:15–0:35` Live MLLP HL7 send (`MSA|AA`) + OIE Dashboard counters jump + `[REDACTED]` message trace in Cursor.
-3. `0:35–0:50` Quick flash of auto-generated Mermaid channel doc + `PROD` read-only tool list + `uvx mirthcraft demo` overlay.
-
----
-
-## YouTube Description & Chapters Draft
-
-```text
-MirthCraft is an open-source (Apache-2.0) MCP bridge for Mirth Connect and Eclipse Open Integration Engine (OIE).
-
-In this live split-screen demo (Cursor + OIE 4.7.0), we pull an HL7 ADT channel, edit Rhino JS safely without hand-writing XStream XML, clone and deploy a new channel, auto-generate Markdown + Mermaid channel documentation, send live synthetic HL7 over MLLP, inspect a PHI-redacted message trace, and verify the read-only PROD policy gate.
-
-Try it in 30 seconds (no Mirth server required):
-  uvx mirthcraft demo
-
-Connect your own Mirth / OIE server in 2 minutes:
-  uvx mirthcraft init
-
-Links:
-- GitHub: https://github.com/gusmartinuk/mirthcraft
-- PyPI: https://pypi.org/project/mirthcraft/
-- Quickstart: https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md
-
-Chapters:
-0:00 Why generic AI tools break on Mirth / OIE
-0:30 Pull, edit preprocessor.js, and deploy (live OIE refresh)
-1:30 Clone a new channel without writing XML (scaffold_channel)
-2:10 Auto-generate channel docs + Mermaid diagram (works on read-only PROD)
-2:50 Live MLLP HL7 test + automatic PHI redaction
-3:45 Zero-trust PROD gate, offline release diff, and 30-second demo
-
-Trademarks: Mirth(R) and Mirth Connect(R) are registered trademarks of NextGen Healthcare. MirthCraft is an independent Apache-2.0 open-source project and is not affiliated with NextGen Healthcare or the Eclipse Foundation.
-```
-
----
-Updated: 2026-12-05T21:45:00Z  
-AI: Composer (Cursor)  
-Change: Marked OPS-012 deferred for product soak.
+Updated: 2026-12-06T11:23:41Z  
+AI: Antigravity  
+Change: Rewrote YouTube script for Video 1 (OpenHands + OIE Web Admin, v0.3.6 features, NHS ODS ORD API, marin voiceover) and Video 2 (MSSQL, multi-protocol, Mirth Standards).

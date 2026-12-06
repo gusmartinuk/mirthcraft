@@ -5,6 +5,11 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-06T11:23:41Z · Antigravity
+
+- **MC-123 (Mirth Standards):** Added workspace `mirth_standards.yaml` + `MIRTHCRAFT_STANDARDS_FILE` override in `Settings.coding_standards_path()`, non-blocking `require_channel_description` and `require_script_header_comment` warnings in `WorkspaceLinter`, and `team_guidelines` in `coding_standards.yaml` (exposed via `mirthcraft://standards/coding-rules`).
+- **Phase 7 outreach refresh (`v0.3.6`):** Updated [case-study.md](outreach/case-study.md), [linkedin-posts.md](outreach/linkedin-posts.md), and [youtube-script.md](outreach/youtube-script.md) for the 2-video plan (OpenHands + OIE Web Admin, NHS ODS ORD API, Modulus-11 NHS redaction, `mirthcraft_dev` Events, OpenAI `marin` voiceover).
+
 ## [0.3.6] - 2026-12-06
 
 ### 2026-12-06T11:02:26Z · Composer (Cursor)

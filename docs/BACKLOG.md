@@ -175,6 +175,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-120 | P1 | done | `list_messages` summary mode (`include_content=false` default, client limit cap, envelope unwrap, `matched`/`truncated`/`newest_id`/`oldest_id`); same filter vocabulary as MC-119. |
 | MC-121 | P2 | done | `get_channel_stats` documents lifetime counters and points agents to `count_messages` for time-window totals. |
 | MC-122 | P2 | todo | `list_messages` content mode + fail-closed redaction / byte budget (after summary mode lands). |
+| MC-123 | P1 | done | Mirth Standards (`mirth_standards.yaml` workspace override + `MIRTHCRAFT_STANDARDS_FILE` env; non-blocking `require_channel_description` & `require_script_header_comment` warnings; `team_guidelines` exposed via `mirthcraft://standards/coding-rules`). |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -201,6 +202,6 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T11:02:26Z  
-AI: Composer (Cursor)  
-Change: Closed OPS-019 (v0.3.6 published to GitHub + PyPI).
+Updated: 2026-12-06T11:23:41Z  
+AI: Antigravity  
+Change: Closed MC-123 (Mirth Standards user override + non-blocking style warnings + team_guidelines) and refreshed Phase 7 outreach drafts to v0.3.6+.
