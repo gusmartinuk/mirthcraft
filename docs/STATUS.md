@@ -1,10 +1,10 @@
 # Project status snapshot
 
-Captured: 2026-12-06T14:39:42Z · AI: Composer (Cursor)
+Captured: 2026-12-06T14:41:13Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- **`v0.3.8`** cut for GitHub + PyPI (**OPS-021**): message-query soak fixes (`MC-124` trap aliases, `MC-125` truncated, `MC-122` content budget).
+- **`v0.3.8`** on GitHub + PyPI (**OPS-021**): message-query soak fixes (`MC-124`/`MC-125`/`MC-122`).
 - Open: **MC-126** (configurable timezone).
 - Outreach: **OPS-012** done; **OPS-013**/**OPS-014** remain.
 
@@ -20,6 +20,6 @@ Captured: 2026-12-06T14:39:42Z · AI: Composer (Cursor)
 2. **OPS-013** / **OPS-014** when ready.
 
 ---
-Updated: 2026-12-06T14:39:42Z  
+Updated: 2026-12-06T14:41:13Z  
 AI: Composer (Cursor)  
-Change: Point status at v0.3.8 / OPS-021.
+Change: Point status at v0.3.8 / OPS-021 published.

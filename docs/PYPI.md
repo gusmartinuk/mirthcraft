@@ -39,6 +39,6 @@ python -m mirthcraft info
 IDE MCP wiring (Cursor / Antigravity): [MCP.md](MCP.md) · [QUICKSTART.md](QUICKSTART.md). Release notes: [releases/v0.3.8.md](releases/v0.3.8.md).
 
 ---
-Updated: 2026-12-06T14:39:42Z  
+Updated: 2026-12-06T14:41:13Z  
 AI: Composer (Cursor)  
-Change: OPS-021: mirthcraft==0.3.8 publish path.
+Change: OPS-021: mirthcraft==0.3.8 published.
