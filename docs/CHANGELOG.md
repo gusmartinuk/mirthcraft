@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.12] - 2026-12-06
+
+### 2026-12-06T22:38:02Z · Antigravity
+
+- **Version:** Bump to `0.3.12` (**OPS-025**: tag + GitHub Release -> PyPI Trusted Publish).
+- **PyPI README links fix:** Converted all 16 relative `docs/...` links in `README.md` to absolute GitHub URLs (`https://github.com/gusmartinuk/mirthcraft/blob/main/docs/...`) so every link works cleanly on PyPI.
+
 ## [0.3.11] - 2026-12-06
 
 ### 2026-12-06T15:19:52Z · Composer (Cursor)

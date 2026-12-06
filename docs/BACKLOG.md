@@ -209,11 +209,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-022 | P1 | done | Cut `v0.3.9` patch release + PyPI Trusted Publish ([releases/v0.3.9.md](releases/v0.3.9.md)); MC-124 allowlist closed |
 | OPS-023 | P1 | done | Cut `v0.3.10` patch release + PyPI Trusted Publish ([releases/v0.3.10.md](releases/v0.3.10.md)); MC-127 closed |
 | OPS-024 | P1 | done | Cut `v0.3.11` patch release + PyPI Trusted Publish ([releases/v0.3.11.md](releases/v0.3.11.md)); MC-128–MC-130 closed |
+| OPS-025 | P1 | done | Cut `v0.3.12` patch release + PyPI Trusted Publish (absolute GitHub URLs for all README links on PyPI) |
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/); draft [case-study.md](outreach/case-study.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T15:18:33Z  
-AI: Composer (Cursor)  
-Change: Closed OPS-024 (v0.3.11 cut for MC-128–MC-130).
+Updated: 2026-12-06T22:38:02Z  
+AI: Antigravity  
+Change: Closed OPS-025 (v0.3.12 cut for PyPI absolute README links).

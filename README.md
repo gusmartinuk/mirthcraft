@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring, with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.3.11`** on PyPI  
+**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.3.12`** on PyPI  
 **Python:** 3.12+
 
 ![MirthCraft offline CLI demo](https://raw.githubusercontent.com/gusmartinuk/mirthcraft/main/docs/assets/mirthcraft-demo.gif)
@@ -14,7 +14,7 @@ Live video demos (OpenHands + OIE 4.7.0 Web Admin): [Part 1: Safe AI, NHS ODS AP
 
 ## Quick start
 
-Full guide: **[docs/QUICKSTART.md](docs/QUICKSTART.md)** ([ADR-0010](docs/adr/0010-zero-friction-onboarding.md)).
+Full guide: **[docs/QUICKSTART.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md)** ([ADR-0010](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/adr/0010-zero-friction-onboarding.md)).
 
 ```bash
 # 30s offline demo (no Mirth server)
@@ -41,7 +41,7 @@ Antigravity & Cursor MCP (default setup after `init`; zero secrets, CWD-safe):
 [Add MirthCraft MCP to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=mirthcraft&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtaXJ0aGNyYWZ0Iiwic2VydmUiXX0=)
 
 - **Dedicated Mirth / OIE user:** Create a dedicated service account (e.g. `mirthcraft_dev` or `mirthcraft_ro`) instead of using `admin` so every AI action is attributable in Mirth/OIE Events.
-- **Other MCP clients:** Works with **OpenHands** (one-prompt PyPI install), **VS Code** (GitHub Copilot, Cline, Kilo Code), **Codex**, **Gemini CLI**, and **Claude Code**. Recipes in [docs/QUICKSTART.md](docs/QUICKSTART.md) and [docs/MCP.md](docs/MCP.md).
+- **Other MCP clients:** Works with **OpenHands** (one-prompt PyPI install), **VS Code** (GitHub Copilot, Cline, Kilo Code), **Codex**, **Gemini CLI**, and **Claude Code**. Recipes in [docs/QUICKSTART.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md) and [docs/MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/MCP.md).
 - **Fallbacks:** `pipx install mirthcraft` or `pip install mirthcraft`.
 
 ## Why MirthCraft
@@ -61,13 +61,13 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.3.11
+# pin: pip install mirthcraft==0.3.12
 
 mirthcraft info
 mirthcraft doctor --offline
 ```
 
-Operator config lives under `~/.mirthcraft/` after `mirthcraft init` (override with `MIRTHCRAFT_HOME`). Advanced env wiring: [docs/lab/PASSWORD_WIRING.md](docs/lab/PASSWORD_WIRING.md).
+Operator config lives under `~/.mirthcraft/` after `mirthcraft init` (override with `MIRTHCRAFT_HOME`). Advanced env wiring: [docs/lab/PASSWORD_WIRING.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/PASSWORD_WIRING.md).
 
 ## Develop from source
 
@@ -102,7 +102,7 @@ mirthcraft serve --transport http --host 127.0.0.1 --port 8080
 # or: docker compose --profile http up mirthcraft-http
 ```
 
-Snippets: [docs/MCP.md](docs/MCP.md). Agent loop: [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md).
+Snippets: [docs/MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/MCP.md). Agent loop: [docs/AI_ORCHESTRATION.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/AI_ORCHESTRATION.md).
 
 ### Docker
 
@@ -115,8 +115,8 @@ docker compose run --rm mirthcraft info --json
 
 | Lab | Role | Docs |
 | --- | --- | --- |
-| Sibling **OpenIntegration** (`oielab`) | Primary DEV (`dev`), OIE 4.7.0 | [docs/lab/OIELAB.md](docs/lab/OIELAB.md) |
-| **mirthoss** (`labs/mirthoss`) | Second DEV (`mirth_oss`), Connect 4.5.2 | [docs/lab/MIRTH_OSS.md](docs/lab/MIRTH_OSS.md) |
+| Sibling **OpenIntegration** (`oielab`) | Primary DEV (`dev`), OIE 4.7.0 | [docs/lab/OIELAB.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/OIELAB.md) |
+| **mirthoss** (`labs/mirthoss`) | Second DEV (`mirth_oss`), Connect 4.5.2 | [docs/lab/MIRTH_OSS.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/MIRTH_OSS.md) |
 
 ```bash
 make smoke-labs                 # skip-friendly if a lab is down
@@ -134,17 +134,17 @@ mirthcraft control <channel-uuid> start   # dry-run; add --apply for real
 
 ## Documentation
 
-All project records live under [`docs/`](docs/README.md) and are written in **English** (public-repo ready). Local spoken/command language may be Turkish; committed artifacts stay English.
+All project records live under [`docs/`](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/README.md) and are written in **English** (public-repo ready). Local spoken/command language may be Turkish; committed artifacts stay English.
 
 | Doc | Purpose |
 | --- | --- |
-| [docs/QUICKSTART.md](docs/QUICKSTART.md) | 30s demo + 2min init (start here) |
-| [docs/SPEC.md](docs/SPEC.md) | Normative product/technical specification |
-| [docs/BACKLOG.md](docs/BACKLOG.md) | Prioritized work items |
-| [docs/PYPI.md](docs/PYPI.md) | Trusted Publishing / install |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture Decision Records index |
-| [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md) | Multi-AI workflow |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Release / session change log |
+| [docs/QUICKSTART.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md) | 30s demo + 2min init (start here) |
+| [docs/SPEC.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/SPEC.md) | Normative product/technical specification |
+| [docs/BACKLOG.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/BACKLOG.md) | Prioritized work items |
+| [docs/PYPI.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/PYPI.md) | Trusted Publishing / install |
+| [docs/DECISIONS.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/DECISIONS.md) | Architecture Decision Records index |
+| [docs/AI_ORCHESTRATION.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/AI_ORCHESTRATION.md) | Multi-AI workflow |
+| [docs/CHANGELOG.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/CHANGELOG.md) | Release / session change log |
 
 ## Naming
 
