@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.5] - 2026-12-06
+
+### 2026-12-06T10:34:00Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.5` (**OPS-018**: tag + GitHub Release → PyPI Trusted Publish).
+- **MC-116:** `search_server_logs` wide-scans Mirth's ~100-line buffer when level/channel/`before_log_id` filters apply so `limit` means matched rows; response adds `scanned`/`matched`/`fetch_size`/`newest_id`/`oldest_id` (`next_log_id` aliases newest); empty matches with a non-empty window set an explanatory `detail`; MCP exposes `before_log_id` for older pages.
+
 ## [0.3.4] - 2026-12-06
 
 ### 2026-12-06T10:17:00Z · Composer (Cursor)

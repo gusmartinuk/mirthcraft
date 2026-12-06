@@ -141,9 +141,14 @@ async def test_search_server_logs_fetchsize_and_scope(
             include_trace=True,
         )
     assert route.called
-    assert route.calls.last.request.url.params.get("fetchSize") == "50"
+    # Channel/system filters trigger a wide fetch of Mirth's ~100-line buffer.
+    assert route.calls.last.request.url.params.get("fetchSize") == "100"
     assert result["ok"] is True
     assert result["count"] == 1
+    assert result["matched"] == 1
+    assert result["scanned"] == 3
+    assert result["newest_id"] == 12
+    assert result["oldest_id"] == 10
     item = result["items"][0]
     blob = str(item)
     assert "9990000018" not in blob
@@ -302,6 +307,113 @@ async def test_search_server_logs_mirth452_fqcn_envelope(
     assert result["count"] == 1
     assert "9990000018" not in str(result["items"])
     assert result["next_log_id"] == 102
+    assert result["newest_id"] == 102
+    assert result["oldest_id"] == 101
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_level_filter_scans_beyond_limit_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ERROR deeper than ``limit`` still matches when wide-scan is used (MC-116)."""
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    # Newest-first: ids 30..1; only id=5 is ERROR (outside a naive fetchSize=limit=3).
+    payload = [
+        {
+            "id": i,
+            "level": "INFO",
+            "threadName": "TcpReceiver",
+            "message": f"m{i}",
+        }
+        for i in range(30, 0, -1)
+    ]
+    payload[25] = {
+        "id": 5,
+        "level": "ERROR",
+        "threadName": "TcpReceiver",
+        "message": "boom",
+    }
+    route = respx.get("https://mirth.test/api/extensions/serverlog/").mock(
+        return_value=httpx.Response(200, json=payload)
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await search_server_logs(
+            client,
+            Redactor.from_yaml(RULES),
+            level="ERROR",
+            limit=3,
+            include_system=True,
+        )
+    assert route.calls.last.request.url.params.get("fetchSize") == "100"
+    assert result["ok"] is True
+    assert result["matched"] == 1
+    assert result["scanned"] == 30
+    assert result["items"][0]["id"] == 5
+    assert result["newest_id"] == 30
+    assert result["oldest_id"] == 1
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_before_log_id_pages_older(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    payload = [
+        {"id": 54, "level": "INFO", "threadName": "TcpReceiver", "message": "a"},
+        {"id": 53, "level": "INFO", "threadName": "TcpReceiver", "message": "b"},
+        {"id": 52, "level": "INFO", "threadName": "TcpReceiver", "message": "c"},
+        {"id": 51, "level": "INFO", "threadName": "TcpReceiver", "message": "d"},
+        {"id": 50, "level": "INFO", "threadName": "TcpReceiver", "message": "e"},
+    ]
+    respx.get("https://mirth.test/api/extensions/serverlog/").mock(
+        return_value=httpx.Response(200, json=payload)
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await search_server_logs(
+            client,
+            Redactor.from_yaml(RULES),
+            before_log_id=52,
+            limit=10,
+            include_system=True,
+        )
+    assert result["ok"] is True
+    assert [i["id"] for i in result["items"]] == [51, 50]
+    assert result["oldest_id"] == 50
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_zero_match_reports_scanned_detail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    payload = [
+        {"id": 3, "level": "INFO", "threadName": "TcpReceiver", "message": "a"},
+        {"id": 2, "level": "WARN", "threadName": "TcpReceiver", "message": "b"},
+    ]
+    respx.get("https://mirth.test/api/extensions/serverlog/").mock(
+        return_value=httpx.Response(200, json=payload)
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await search_server_logs(
+            client,
+            Redactor.from_yaml(RULES),
+            level="ERROR",
+            limit=20,
+            include_system=True,
+        )
+    assert result["ok"] is True
+    assert result["matched"] == 0
+    assert result["scanned"] == 2
+    assert result["detail"] and "scanned window" in result["detail"]
 
 
 @pytest.mark.asyncio
