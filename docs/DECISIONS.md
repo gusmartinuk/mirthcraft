@@ -13,10 +13,11 @@
 | [ADR-0009](adr/0009-mirth-oss-lab.md) | Mirth OSS lab image/port pin | Accepted | 2026-12-05 |
 | [ADR-0010](adr/0010-zero-friction-onboarding.md) | Zero-friction onboarding (`uvx`, `~/.mirthcraft/`, `init`/`doctor`/`demo`, Docker scope) | Accepted | 2026-12-05 |
 | [ADR-0011](adr/0011-no-em-dash-writing-style.md) | Writing style without em dashes (U+2014) | Accepted | 2026-12-05 |
+| [ADR-0012](adr/0012-message-query-fail-closed-filters.md) | Fail-closed message query filters (`list_messages` / `count_messages`) | Accepted | 2026-12-06 |
 
 New decisions: copy [`templates/adr.md`](templates/adr.md), add a row here, stamp CHANGELOG.
 
 ---
-Updated: 2026-12-05T19:01:52Z  
-AI: Antigravity  
-Change: Added ADR-0011 (writing style without em dashes).
+Updated: 2026-12-06T10:53:10Z  
+AI: Composer (Cursor)  
+Change: Added ADR-0012 (fail-closed message query filters).

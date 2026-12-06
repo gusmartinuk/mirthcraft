@@ -33,6 +33,9 @@ from mirthcraft.tools import (
     testing,
     workspace,
 )
+from mirthcraft.tools import (
+    messages as messages_tools,
+)
 from mirthcraft.tools import server_logs as server_logs_tools
 
 T = TypeVar("T")
@@ -198,7 +201,10 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
         @mcp.tool()
         async def get_channel_stats(channel_id: str) -> dict[str, Any]:
-            """Return received/filtered/queued/sent/errored stats for a channel."""
+            """Lifetime Mirth channel counters (not time-window message counts).
+
+            For 'how many ERROR today' use count_messages with since/status filters.
+            """
             client = await _get_client()
             return await _run(
                 "get_channel_stats",
@@ -210,12 +216,105 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
         @mcp.tool()
         async def search_error_messages(channel_id: str, limit: int = 20) -> list[dict[str, Any]]:
-            """Search ERROR messages; PHI/PII is redacted before return."""
+            """Search ERROR messages; PHI/PII is redacted before return.
+
+            Prefer list_messages(status=['ERROR'], include_content=false) for summaries
+            and count_messages for totals.
+            """
             client = await _get_client()
             return await _run(
                 "search_error_messages",
                 {"channel_id": channel_id, "limit": limit},
                 diagnostics.search_error_messages(client, redactor, channel_id, limit=limit),
+            )
+
+    if "list_messages" in registered:
+
+        @mcp.tool()
+        async def list_messages(
+            channel_id: str,
+            status: list[str] | str | None = None,
+            since: str | None = None,
+            until: str | None = None,
+            text: str | None = None,
+            control_id: str | None = None,
+            include_content: bool = False,
+            limit: int = 20,
+            offset: int = 0,
+        ) -> dict[str, Any]:
+            """List channel messages with fail-closed filters (summary by default).
+
+            since/until: today, yesterday, 24h, 7d, or ISO. PROD requires since.
+            Unknown filter keys are rejected (Mirth would silently ignore them).
+            """
+            client = await _get_client()
+            require_since = profile.policy == PolicyProfile.PROD
+            return await _run(
+                "list_messages",
+                {
+                    "channel_id": channel_id,
+                    "status": status,
+                    "since": since,
+                    "until": until,
+                    "text": text,
+                    "control_id": control_id,
+                    "include_content": include_content,
+                    "limit": limit,
+                    "offset": offset,
+                },
+                messages_tools.list_messages(
+                    client,
+                    redactor,
+                    channel_id=channel_id,
+                    status=status,
+                    since=since,
+                    until=until,
+                    text=text,
+                    control_id=control_id,
+                    include_content=include_content,
+                    limit=limit,
+                    offset=offset,
+                    require_since=require_since,
+                ),
+            )
+
+    if "count_messages" in registered:
+
+        @mcp.tool()
+        async def count_messages(
+            channel_id: str,
+            status: list[str] | str | None = None,
+            since: str | None = None,
+            until: str | None = None,
+            text: str | None = None,
+            control_id: str | None = None,
+        ) -> dict[str, Any]:
+            """Count channel messages via /messages/count (preferred for 'how many').
+
+            Same filters as list_messages. PROD requires since.
+            """
+            client = await _get_client()
+            require_since = profile.policy == PolicyProfile.PROD
+            return await _run(
+                "count_messages",
+                {
+                    "channel_id": channel_id,
+                    "status": status,
+                    "since": since,
+                    "until": until,
+                    "text": text,
+                    "control_id": control_id,
+                },
+                messages_tools.count_messages(
+                    client,
+                    channel_id=channel_id,
+                    status=status,
+                    since=since,
+                    until=until,
+                    text=text,
+                    control_id=control_id,
+                    require_since=require_since,
+                ),
             )
 
     if "get_message_trace" in registered:

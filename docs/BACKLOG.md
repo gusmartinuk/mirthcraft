@@ -170,6 +170,11 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-115 | P0 | done | `list_server_logs` failed to unwrap Mirth 4.5.2 XStream JSON `{"list":{"com.mirth.connect.plugins.serverlog.ServerLogItem":[...]}}` (silent `count:0`). Add FQCN envelope unwrap, treat unknown envelopes as `ok:false`, cover with real-shape unit tests. |
 | MC-116 | P1 | done | `search_server_logs` treated `limit` as fetch window so `level=ERROR` could return silent `count:0` when matches sat outside the newest-N. Wide-scan (~100) when filters active; expose `scanned`/`matched`/`newest_id`/`oldest_id`; add `before_log_id` for older pages; warn in `detail` when matched=0 but scanned>0. |
 | MC-117 | P2 | done | Documented dedicated Mirth/OIE service user (`mirthcraft_dev`/`mirthcraft_ro` vs `admin` for Events auditability) and multi-client MCP install recipes (Antigravity/Cursor default + OpenHands PyPI one-prompt, VS Code Copilot/Cline/Kilo Code, Codex, Gemini CLI, Claude Code); added Playwright+ffmpeg split-screen demo recorder (`scripts/record_split_demo.py`). |
+| MC-118 | P3 | done | Live 0.3.5: `search_server_logs` splits `truncated` (matched limit / byte budget) from `window_full` (fetched Mirth page full); keep `matched`/`scanned` as source of truth. |
+| MC-119 | P1 | done | `count_messages` MCP tool via `GET /api/channels/{id}/messages/count` with shared fail-closed filters (`since`/`until`/`status`/`text`); PROD requires `since`. Design: [design/message-query.md](design/message-query.md), [ADR-0012](adr/0012-message-query-fail-closed-filters.md). |
+| MC-120 | P1 | done | `list_messages` summary mode (`include_content=false` default, client limit cap, envelope unwrap, `matched`/`truncated`/`newest_id`/`oldest_id`); same filter vocabulary as MC-119. |
+| MC-121 | P2 | done | `get_channel_stats` documents lifetime counters and points agents to `count_messages` for time-window totals. |
+| MC-122 | P2 | todo | `list_messages` content mode + fail-closed redaction / byte budget (after summary mode lands). |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -190,11 +195,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-016 | P1 | done | Cut `v0.3.3` patch release + PyPI Trusted Publish ([releases/v0.3.3.md](releases/v0.3.3.md)); MC-112–MC-114 closed |
 | OPS-017 | P1 | done | Cut `v0.3.4` patch release + PyPI Trusted Publish ([releases/v0.3.4.md](releases/v0.3.4.md)); MC-115 closed |
 | OPS-018 | P1 | done | Cut `v0.3.5` patch release + PyPI Trusted Publish ([releases/v0.3.5.md](releases/v0.3.5.md)); MC-116 closed |
+| OPS-019 | P1 | todo | Cut `v0.3.6` patch release + PyPI Trusted Publish ([releases/v0.3.6.md](releases/v0.3.6.md)); MC-117–MC-121 closed |
 | OPS-012 | P1 | todo | Produce 4 to 5 min YouTube demo video + 45 to 60s LinkedIn clip ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md), [youtube-script.md](outreach/youtube-script.md)); deferred while Gus soaks product on oielab + Mirth Connect |
 | OPS-013 | P1 | todo | Publish 1-page engineering case study on Gus's personal website ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T10:37:00Z  
+Updated: 2026-12-06T11:00:52Z  
 AI: Composer (Cursor)  
-Change: Closed OPS-018 (v0.3.5 published to GitHub + PyPI).
+Change: Opened OPS-019 for v0.3.6 (MC-117–MC-121).

@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring, with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.3.5`** on PyPI  
+**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.3.6`** on PyPI  
 **Python:** 3.12+
 
 ![MirthCraft offline CLI demo](docs/assets/mirthcraft-demo.gif)
@@ -23,7 +23,7 @@ uvx mirthcraft init
 uvx mirthcraft doctor
 ```
 
-Cursor MCP (after `init`; zero secrets, CWD-safe):
+Antigravity & Cursor MCP (default setup after `init`; zero secrets, CWD-safe):
 
 ```json
 {
@@ -38,7 +38,9 @@ Cursor MCP (after `init`; zero secrets, CWD-safe):
 
 [Add MirthCraft MCP to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=mirthcraft&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtaXJ0aGNyYWZ0Iiwic2VydmUiXX0=)
 
-Fallbacks: `pipx install mirthcraft` or `pip install mirthcraft`. See [docs/MCP.md](docs/MCP.md).
+- **Dedicated Mirth / OIE user:** Create a dedicated service account (e.g. `mirthcraft_dev` or `mirthcraft_ro`) instead of using `admin` so every AI action is attributable in Mirth/OIE Events.
+- **Other MCP clients:** Works with **OpenHands** (one-prompt PyPI install), **VS Code** (GitHub Copilot, Cline, Kilo Code), **Codex**, **Gemini CLI**, and **Claude Code**. Recipes in [docs/QUICKSTART.md](docs/QUICKSTART.md) and [docs/MCP.md](docs/MCP.md).
+- **Fallbacks:** `pipx install mirthcraft` or `pip install mirthcraft`.
 
 ## Why MirthCraft
 
@@ -57,7 +59,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.3.5
+# pin: pip install mirthcraft==0.3.6
 
 mirthcraft info
 mirthcraft doctor --offline

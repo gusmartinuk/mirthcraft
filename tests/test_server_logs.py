@@ -149,6 +149,8 @@ async def test_search_server_logs_fetchsize_and_scope(
     assert result["scanned"] == 3
     assert result["newest_id"] == 12
     assert result["oldest_id"] == 10
+    assert result["window_full"] is False
+    assert result["truncated"] is False
     item = result["items"][0]
     blob = str(item)
     assert "9990000018" not in blob

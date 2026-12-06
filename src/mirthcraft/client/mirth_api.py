@@ -19,6 +19,7 @@ from mirthcraft.client.endpoints import (
     code_template_library_path,
     code_template_path,
     message_path,
+    messages_count_path,
     messages_path,
 )
 from mirthcraft.config import AppDefaults, EnvironmentProfile, PolicyProfile
@@ -140,7 +141,7 @@ class MirthClient:
         path: str,
         *,
         accept: str | None = None,
-        params: dict[str, Any] | None = None,
+        params: Any = None,
         content: bytes | str | None = None,
         headers: dict[str, str] | None = None,
         retry_on_auth: bool = True,
@@ -247,10 +248,31 @@ class MirthClient:
         status: str | None = "ERROR",
         limit: int = 20,
         offset: int = 0,
+        include_content: bool = True,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        text_search: str | None = None,
+        statuses: list[str] | tuple[str, ...] | None = None,
+        params: list[tuple[str, str]] | None = None,
     ) -> list[dict[str, Any]]:
-        params: dict[str, Any] = {"limit": limit, "offset": offset, "includeContent": "true"}
-        if status:
-            params["status"] = status
+        """GET channel messages. Prefer ``params`` from MessageQueryFilters (ADR-0012)."""
+        if params is None:
+            query: list[tuple[str, str]] = [
+                ("limit", str(limit)),
+                ("offset", str(offset)),
+                ("includeContent", "true" if include_content else "false"),
+            ]
+            if start_date:
+                query.append(("startDate", start_date))
+            if end_date:
+                query.append(("endDate", end_date))
+            if text_search:
+                query.append(("textSearch", text_search))
+            status_values = list(statuses or ([] if status is None else [status]))
+            for value in status_values:
+                if value:
+                    query.append(("status", str(value)))
+            params = query
         response = await self.request(
             "GET",
             messages_path(channel_id),
@@ -258,7 +280,23 @@ class MirthClient:
             params=params,
         )
         data = _as_json(response)
-        return _normalize_list(data, "message")
+        return parse_message_list_payload(data)
+
+    async def count_messages(
+        self,
+        channel_id: str,
+        *,
+        params: list[tuple[str, str]] | None = None,
+    ) -> int:
+        """GET ``/api/channels/{id}/messages/count`` with Mirth-safe filter params."""
+        response = await self.request(
+            "GET",
+            messages_count_path(channel_id),
+            accept="application/json",
+            params=params or [],
+        )
+        data = _as_json(response)
+        return parse_message_count_payload(data)
 
     async def get_message(self, channel_id: str, message_id: str) -> dict[str, Any]:
         response = await self.request(
@@ -685,6 +723,39 @@ def _normalize_list(data: Any, singular_key: str) -> list[dict[str, Any]]:
         if "list" in data:
             return _normalize_list(data["list"], singular_key)
     return []
+
+
+def parse_message_list_payload(data: Any) -> list[dict[str, Any]]:
+    """Unwrap Mirth message list envelopes (single object or list under ``message``)."""
+    items = _normalize_list(data, "message")
+    if items:
+        return items
+    # FQCN / nested list wrappers without the short ``message`` alias.
+    unwrapped = unwrap_xstream_list(
+        data, type_suffixes=("message", "Message", "connectorMessage")
+    )
+    return [item for item in unwrapped if isinstance(item, dict)]
+
+
+def parse_message_count_payload(data: Any) -> int:
+    """Normalize Mirth ``/messages/count`` bodies (int, string, or tiny map)."""
+    if isinstance(data, bool):
+        raise MirthApiError("Unexpected boolean message count payload")
+    if isinstance(data, int):
+        return data
+    if isinstance(data, float) and data.is_integer():
+        return int(data)
+    if isinstance(data, str) and data.strip().isdigit():
+        return int(data.strip())
+    if isinstance(data, dict):
+        for key in ("long", "int", "count", "value"):
+            if key in data:
+                return parse_message_count_payload(data[key])
+        if len(data) == 1:
+            return parse_message_count_payload(next(iter(data.values())))
+    raise MirthApiError(
+        f"Unrecognized messages/count payload shape: {_payload_shape_summary(data)}"
+    )
 
 
 _SERVER_LOG_TYPE_SUFFIXES = (

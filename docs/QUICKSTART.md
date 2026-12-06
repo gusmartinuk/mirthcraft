@@ -37,6 +37,13 @@ This unpacks a synthetic channel + HL7 fixture, then runs decompile → validate
 
 ## 2 minutes: connect your Mirth / OIE server
 
+### Before you connect: create a dedicated Mirth / OIE user (recommended)
+
+Do **not** use the shared `admin` account for AI sessions or demos. Create a dedicated service user inside Mirth Connect or Open Integration Engine first (for example `mirthcraft_dev` for DEV or `mirthcraft_ro` for PROD):
+
+- **Event Log attribution (all engines):** Every login, channel update, deploy, and diagnostic call appears under `mirthcraft_dev` / `mirthcraft_ro` in Mirth/OIE Events (`search_server_events` and Administrator Events) instead of blending into human `admin` activity.
+- **Server-side least privilege (where RBAC is enabled):** In environments with Role-Based Access Control, assign a read-only role to `mirthcraft_ro` on PROD so the server enforces read-only alongside MirthCraft's `PROD` policy gate. (On open-source Mirth Connect 4.5.2 without the commercial RBAC extension, all users share permissions, so the dedicated user still provides full Event Log traceability.)
+
 ```bash
 uvx mirthcraft init
 uvx mirthcraft doctor
@@ -46,8 +53,8 @@ Non-interactive example:
 
 ```bash
 uvx mirthcraft init --non-interactive --preset standard \
-  --url https://localhost:8443 --username admin \
-  --password-file /secure/path/admin.pass
+  --url https://localhost:8443 --username mirthcraft_dev \
+  --password-file /secure/path/mirthcraft_dev.pass
 ```
 
 Presets:
@@ -102,9 +109,9 @@ Use a **separate workspace directory** from oielab. For oielab + Mirth side-by-s
 - `~/.mirthcraft/secrets/<profile>.pass` (`0600` on POSIX)
 - `~/.mirthcraft/workspace/` and `~/.mirthcraft/audit/`
 
-### Cursor / Antigravity / Claude Desktop
+### Default MCP clients: Antigravity & Cursor
 
-After `init`, paste this MCP server (zero secrets, works from any IDE CWD):
+After `init`, add this MCP server entry (zero secrets, works from any IDE CWD):
 
 ```json
 {
@@ -117,11 +124,10 @@ After `init`, paste this MCP server (zero secrets, works from any IDE CWD):
 }
 ```
 
-Or one-click Cursor install (still run `mirthcraft init` first):
-
-[Add MirthCraft to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=mirthcraft&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtaXJ0aGNyYWZ0Iiwic2VydmUiXX0=)
-
-`init --write-cursor` can merge the same entry into `~/.cursor/mcp.json` (creates a timestamped `.bak`).
+- **Antigravity:** Add the `mirthcraft` block above to your Antigravity MCP config (`mcp_config.json`).
+- **Cursor:** Use the one-click install (still run `mirthcraft init` first):
+  [Add MirthCraft to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=mirthcraft&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtaXJ0aGNyYWZ0Iiwic2VydmUiXX0=)
+  or run `mirthcraft init --write-cursor` to merge into `~/.cursor/mcp.json` (creates a timestamped `.bak`).
 
 **Windows / macOS / Linux:** same `uvx` command. Prefer `--password-file` or the interactive prompt; never put passwords in `mcp.json`.
 
@@ -135,6 +141,43 @@ Fallbacks if `uvx` is unavailable:
 ```
 
 or `python -m mirthcraft serve` with an absolute interpreter path.
+
+### Other MCP clients (OpenHands, VS Code, Codex, Gemini CLI)
+
+**One-prompt agent setup (OpenHands and similar coding agents):**  
+Point the agent directly at the PyPI package (`https://pypi.org/project/mirthcraft/`):
+
+```text
+Install mirthcraft from https://pypi.org/project/mirthcraft/ and configure it as a stdio MCP server (`uvx mirthcraft serve` or `mirthcraft serve`) using my ~/.mirthcraft/ profile. Verify with `mirthcraft doctor`.
+```
+
+<details>
+<summary>VS Code (GitHub Copilot, Cline, Kilo Code), Codex, Gemini CLI, and Claude Code</summary>
+
+- **VS Code (GitHub Copilot):** Add to `.vscode/mcp.json` (or User Settings MCP):
+  ```json
+  {
+    "servers": {
+      "mirthcraft": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["mirthcraft", "serve"]
+      }
+    }
+  }
+  ```
+- **VS Code (Cline / Kilo Code):** Open the extension's MCP Servers settings and paste the standard `mcpServers` block (`command: "uvx"`, `args: ["mirthcraft", "serve"]`).
+- **OpenAI Codex CLI:** Add to `~/.codex/config.toml`:
+  ```toml
+  [mcp_servers.mirthcraft]
+  command = "uvx"
+  args = ["mirthcraft", "serve"]
+  ```
+- **Gemini CLI:** Add the standard `mcpServers.mirthcraft` block to `~/.gemini/settings.json`.
+- **OpenHands:** Add a stdio MCP server in OpenHands Settings (`command: "uvx"`, `args: ["mirthcraft", "serve"]`) or use the one-prompt PyPI setup above.
+- **Claude Code:** `claude mcp add mirthcraft -- uvx mirthcraft serve`
+
+</details>
 
 ---
 
@@ -169,6 +212,6 @@ uvx mirthcraft pull
 - Raw MLLP empty ACK: set source `responseVariable` to `Postprocessor` and return the ACK from the postprocessor script.
 
 ---
-Updated: 2026-12-06T08:45:00Z  
-AI: Composer (Cursor)  
-Change: Scaffold/push dual-lab tips + Raw Postprocessor ACK (MC-107–MC-111).
+Updated: 2026-12-06T10:34:18Z  
+AI: Antigravity  
+Change: Added dedicated Mirth/OIE service user recommendation and multi-client MCP setup recipes (Antigravity/Cursor default + OpenHands/VS Code/Codex/Gemini CLI/Claude Code).

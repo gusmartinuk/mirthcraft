@@ -5,9 +5,16 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
-### 2026-12-06T10:34:18Z · Antigravity
+## [0.3.6] - 2026-12-06
 
-- **MC-117:** Updated `README.md` and `docs/QUICKSTART.md` with dedicated Mirth/OIE service user guidance (`mirthcraft_dev` / `mirthcraft_ro` for Event Log attribution) and multi-client MCP setup recipes (Antigravity + Cursor default; OpenHands one-prompt PyPI, VS Code Copilot/Cline/Kilo Code, Codex, Gemini CLI, Claude Code). Added automated split-screen OpenHands + OIE Web Admin recorder (`scripts/record_split_demo.py`) and updated `docs/outreach/LAUNCH_PLAN.md`.
+### 2026-12-06T11:00:52Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.6` (**OPS-019**: tag + GitHub Release → PyPI Trusted Publish).
+- **MC-118:** `search_server_logs` splits `truncated` (matched limit / byte budget) from `window_full` (Mirth fetch page was full).
+- **MC-119 / MC-120:** Add fail-closed `count_messages` and `list_messages` (summary default, client date/status mapping, PROD `since` required). ADR-0012 + [design/message-query.md](design/message-query.md).
+- **MC-121:** `get_channel_stats` marks lifetime counters and points agents to `count_messages` for time windows.
+- **MC-122:** Content mode for `list_messages` remains todo.
+- **MC-117:** Dedicated Mirth/OIE service user guidance and multi-client MCP recipes; `scripts/record_split_demo.py`.
 
 ## [0.3.5] - 2026-12-06
 

@@ -37,8 +37,9 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 
 ### Step 2: YouTube Demo Video + LinkedIn Native Clip (`OPS-012`)
 
-- **Status:** Deferred. Gus is soaking the product on oielab + Mirth Connect first; OBS recording friction paused the take. Script/`make seed-demo` remain ready.
-- **Format:** Split-screen live demo (Left: Cursor with MirthCraft MCP, Right: live Open Integration Engine 4.7.0 Web / Administrator Dashboard).
+- **Status:** Automated split-screen recording harness ready (`scripts/record_split_demo.py` via Playwright + Google Chrome + `ffmpeg`); awaiting final punchy scenario list + OpenAI voiceover track from Gus.
+- **Format:** Automated split-screen live demo (Left: **OpenHands** Web UI at `http://127.0.0.1:8000` with MirthCraft MCP, Right: live **Open Integration Engine 4.7.0 Web Admin** at `https://127.0.0.1:18443/oie-webadmin/`). Uses a dedicated `mirthcraft_dev` service account (not `admin`) so OIE Events clearly shows AI attribution.
+- **Audio:** Optional OpenAI TTS narration track merged cleanly via `ffmpeg` (`--audio`).
 - **Target length:** 4 to 5 minutes (tight, zero filler).
 - **Working angle:** *"Safe AI for Mirth Connect & Open Integration Engine (OIE): Building an MCP Bridge Without PHI Leaks or Broken XML"*.
 - **Full script & shot list:** [youtube-script.md](youtube-script.md)
@@ -80,6 +81,6 @@ Healthcare IT teams are rightly skeptical of generic AI hype. Every public artif
 - [ ] LinkedIn Post 1 and Post 2 published (`OPS-014`)
 
 ---
-Updated: 2026-12-05T21:45:00Z  
-AI: Composer (Cursor)  
-Change: Deferred OPS-012 for human product soak (OIE + Mirth Connect).
+Updated: 2026-12-06T10:34:18Z  
+AI: Antigravity  
+Change: Switched OPS-012 production plan to automated Playwright+ffmpeg OpenHands + OIE Web Admin split-screen with dedicated service user and optional OpenAI narration.

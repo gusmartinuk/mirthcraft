@@ -1,25 +1,25 @@
 # Project status snapshot
 
-Captured: 2026-12-06T10:37:00Z · AI: Composer (Cursor)
+Captured: 2026-12-06T11:00:52Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- **`v0.3.5`** on GitHub + PyPI (**OPS-018**): `MC-116` server log filter scan window + pagination fields.
-- Prior: **`v0.3.4`** (`MC-115` FQCN envelope), **`v0.3.3`** (`MC-112`–`MC-114`).
-- **Deferred:** **OPS-012**–**OPS-014** outreach recording/publish.
+- **`v0.3.6`** cut for GitHub + PyPI (**OPS-019**): message query family (`MC-118`–`MC-121`), ADR-0012, onboarding docs (`MC-117`).
+- Open: **MC-122** (`list_messages` content mode).
+- **Deferred:** **OPS-012**–**OPS-014** outreach.
 
 ## Links
 
-- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.3.5
-- PyPI: https://pypi.org/project/mirthcraft/0.3.5/
+- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.3.6
+- PyPI: https://pypi.org/project/mirthcraft/0.3.6/
 - Mirth OSS lab: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md)
 
 ## Next
 
-1. Live re-verify `level=ERROR` + `before_log_id` on mirthoss after `pipx upgrade mirthcraft`.
-2. **OPS-012** when OBS-ready.
+1. Live soak `list_messages` / `count_messages` on mirthoss after `pipx upgrade`.
+2. **MC-122** then **OPS-012** when ready.
 
 ---
-Updated: 2026-12-06T10:37:00Z  
+Updated: 2026-12-06T11:00:52Z  
 AI: Composer (Cursor)  
-Change: Point status at v0.3.5 / OPS-018 published.
+Change: Point status at v0.3.6 / OPS-019.

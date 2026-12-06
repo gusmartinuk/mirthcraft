@@ -17,6 +17,7 @@ class ApiPaths:
     CHANNELS_STATUSES = "/api/channels/statuses"
     CHANNEL_STATISTICS = "/api/channels/{channel_id}/statistics"
     MESSAGES = "/api/channels/{channel_id}/messages"
+    MESSAGES_COUNT = "/api/channels/{channel_id}/messages/count"
     MESSAGE = "/api/channels/{channel_id}/messages/{message_id}"
     CODE_TEMPLATES = "/api/codeTemplates"
     CODE_TEMPLATE = "/api/codeTemplates/{template_id}"
@@ -44,6 +45,10 @@ def channel_statistics_path(channel_id: str) -> str:
 
 def messages_path(channel_id: str) -> str:
     return ApiPaths.MESSAGES.format(channel_id=_q(channel_id))
+
+
+def messages_count_path(channel_id: str) -> str:
+    return ApiPaths.MESSAGES_COUNT.format(channel_id=_q(channel_id))
 
 
 def message_path(channel_id: str, message_id: str) -> str:

@@ -9,7 +9,19 @@ from mirthcraft.core.redactor import Redactor
 
 
 async def get_channel_stats(client: MirthClient, channel_id: str) -> dict[str, Any]:
-    return await client.get_channel_statistics(channel_id)
+    stats = await client.get_channel_statistics(channel_id)
+    if not isinstance(stats, dict):
+        stats = {"raw": stats}
+    # Lifetime Mirth counters (not message-table window counts).
+    return {
+        **stats,
+        "lifetime_counters": True,
+        "note": (
+            "These are Mirth channel lifetime statistics (received/sent/error/filtered/"
+            "queued), not time-window message-table counts. For 'how many ERROR today' "
+            "use count_messages(channel_id=..., status=['ERROR'], since='today')."
+        ),
+    }
 
 
 async def search_error_messages(
