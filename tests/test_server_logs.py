@@ -6,7 +6,7 @@ import httpx
 import pytest
 import respx
 
-from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.client.mirth_api import MirthClient, parse_server_log_payload
 from mirthcraft.config import (
     AppDefaults,
     EnvironmentProfile,
@@ -15,6 +15,8 @@ from mirthcraft.config import (
 )
 from mirthcraft.core.redactor import Redactor, is_valid_nhs_number
 from mirthcraft.tools.server_logs import sanitize_log_item, search_server_logs
+
+_FQCN = "com.mirth.connect.plugins.serverlog.ServerLogItem"
 
 RULES = Path(__file__).resolve().parents[1] / "config" / "redaction_rules.yaml"
 
@@ -50,6 +52,30 @@ def test_prod_omits_server_logs_without_opt_in() -> None:
         registered_tools_for_profile(_profile(PolicyProfile.PROD, allow_server_logs=True))
     )
     assert "search_server_logs" in names_on
+
+
+def test_parse_server_log_fqcn_envelope() -> None:
+    rows = [
+        {"id": 1, "level": "INFO", "message": "a", "threadName": "t"},
+        {"id": 2, "level": "ERROR", "message": "b", "threadName": "t2"},
+    ]
+    items, err = parse_server_log_payload({"list": {_FQCN: rows}})
+    assert err is None
+    assert len(items) == 2
+    assert items[0]["id"] == 1
+
+
+def test_parse_server_log_nested_list_variant() -> None:
+    rows = [{"id": 7, "message": "x", "level": "WARN"}]
+    items, err = parse_server_log_payload({"list": {"list": {_FQCN: rows}}})
+    assert err is None
+    assert len(items) == 1
+
+
+def test_parse_server_log_rejects_unknown_envelope() -> None:
+    items, err = parse_server_log_payload({"list": {"notALogRow": {"foo": 1}}})
+    assert items == []
+    assert err and "Unrecognized" in err
 
 
 def test_sanitize_fail_closed() -> None:
@@ -226,3 +252,70 @@ async def test_list_server_logs_client_slices(
         items = await client.list_server_logs(fetch_size=3)
     assert route.calls.last.request.url.params.get("fetchSize") == "3"
     assert len(items) == 3
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_search_server_logs_mirth452_fqcn_envelope(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Live Mirth 4.5.2 shape: list.<FQCN ServerLogItem> = [...]."""
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    channel = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    payload = {
+        "list": {
+            _FQCN: [
+                {
+                    "id": 101,
+                    "level": "ERROR",
+                    "category": "transformer",
+                    "threadName": f"pool-1 on NHS Validators ({channel})",
+                    "message": (
+                        'validators response: {"fields":{"NHS_NUMBER":{"value":"9990000018"}}}'
+                    ),
+                },
+                {
+                    "id": 102,
+                    "level": "INFO",
+                    "category": "TcpReceiver",
+                    "threadName": "TcpReceiver",
+                    "message": "accept",
+                },
+            ]
+        }
+    }
+    route = respx.get("https://mirth.test/api/extensions/serverlog/").mock(
+        return_value=httpx.Response(200, json=payload)
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await search_server_logs(
+            client,
+            Redactor.from_yaml(RULES),
+            channel_id=channel,
+            limit=10,
+            include_system=False,
+        )
+    assert route.called
+    assert result["ok"] is True
+    assert result["count"] == 1
+    assert "9990000018" not in str(result["items"])
+    assert result["next_log_id"] == 102
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_search_server_logs_unknown_envelope_is_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MIRTHCRAFT_PASSWORD", "secret")
+    respx.get("https://mirth.test/api/extensions/serverlog/").mock(
+        return_value=httpx.Response(200, json={"list": {"weirdType": {"x": 1}}})
+    )
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        result = await search_server_logs(client, Redactor.from_yaml(RULES), limit=5)
+    assert result["ok"] is False
+    assert "Unrecognized" in (result.get("detail") or "")

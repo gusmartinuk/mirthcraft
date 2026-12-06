@@ -1,28 +1,25 @@
 # Project status snapshot
 
-Captured: 2026-12-06T10:06:00Z · AI: Composer (Cursor)
+Captured: 2026-12-06T10:16:00Z · AI: Composer (Cursor)
 
 ## Code / backlog
 
-- **`v0.3.3`** cut for GitHub + PyPI (**OPS-016**): `MC-112`–`MC-114` (events `limit`, redaction hardening, `search_server_logs`).
-- Prior: **`v0.3.2`** dual-lab Mirth 4.5.2 soak (`MC-107`–`MC-111`).
-- **Deferred:** **OPS-012** YouTube/LinkedIn video. **OPS-013** / **OPS-014** wait on recording + Gus publish.
+- **`v0.3.4`** cut for GitHub + PyPI (**OPS-017**): `MC-115` Server Log FQCN envelope unwrap (live Mirth 4.5.2).
+- Prior: **`v0.3.3`** (`MC-112`–`MC-114` events/redaction/`search_server_logs`).
+- **Deferred:** **OPS-012**–**OPS-014** outreach recording/publish.
 
 ## Links
 
-- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.3.3
-- PyPI: https://pypi.org/project/mirthcraft/0.3.3/
-- Demo GIF: [assets/mirthcraft-demo.gif](assets/mirthcraft-demo.gif)
+- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.3.4
+- PyPI: https://pypi.org/project/mirthcraft/0.3.4/
 - Mirth OSS lab: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md)
-- Launch plan: [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)
 
 ## Next
 
-1. Confirm PyPI `0.3.3` install + live `search_server_logs` on mirthoss DEV.
-2. **OPS-012** later when OBS-ready.
-3. Optional **OPS-010** GHCR.
+1. Live re-verify `search_server_logs` on mirthoss after `pipx upgrade`.
+2. **OPS-012** when OBS-ready.
 
 ---
-Updated: 2026-12-06T10:06:00Z  
+Updated: 2026-12-06T10:16:00Z  
 AI: Composer (Cursor)  
-Change: Point status at v0.3.3 / OPS-016.
+Change: Point status at v0.3.4 / OPS-017.

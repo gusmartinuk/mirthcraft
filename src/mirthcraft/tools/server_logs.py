@@ -142,6 +142,16 @@ async def search_server_logs(
                     "Install/enable the Server Log plugin; MirthCraft never reads mirth.log files."
                 ),
             }
+        detail = str(exc)
+        if "Unrecognized Server Log JSON envelope" in detail:
+            return {
+                "ok": False,
+                "items": [],
+                "next_log_id": None,
+                "truncated": False,
+                "redaction_failed": 0,
+                "detail": detail,
+            }
         raise
 
     level_u = level.upper() if level else None

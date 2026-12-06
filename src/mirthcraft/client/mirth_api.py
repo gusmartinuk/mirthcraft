@@ -311,6 +311,13 @@ class MirthClient:
 
         Query params are ``fetchSize`` + ``lastLogId`` per Mirth ``ServerLogServletInterface``.
         Always slice client-side: the server does not hard-cap ``fetchSize``.
+
+        Mirth 4.5.2 JSON often wraps rows as::
+
+            {"list": {"com.mirth.connect.plugins.serverlog.ServerLogItem": [ ... ]}}
+
+        Unrecognized non-empty envelopes raise ``MirthApiError`` so callers do not
+        mistake a parse failure for "zero log lines".
         """
         capped = max(1, min(int(fetch_size), 100))
         params: dict[str, Any] = {"fetchSize": capped}
@@ -323,14 +330,13 @@ class MirthClient:
             params=params,
         )
         data = _as_json(response)
-        items: list[dict[str, Any]] = []
-        for key in ("serverLogItem", "list", "linked-list", "serverLog"):
-            found = _normalize_list(data, key)
-            if found:
-                items = found
-                break
-        if not items and isinstance(data, list):
-            items = [item for item in data if isinstance(item, dict)]
+        items, err = parse_server_log_payload(data)
+        if err:
+            # Do not attach raw log JSON (may contain PHI) to the exception body.
+            shape = _payload_shape_summary(data)
+            raise MirthApiError(
+                err, status_code=response.status_code, body=f"payload_shape={shape}"
+            )
         return items[:capped]
 
     async def list_code_templates(self) -> list[dict[str, Any]]:
@@ -679,6 +685,142 @@ def _normalize_list(data: Any, singular_key: str) -> list[dict[str, Any]]:
         if "list" in data:
             return _normalize_list(data["list"], singular_key)
     return []
+
+
+_SERVER_LOG_TYPE_SUFFIXES = (
+    "serverLogItem",
+    "ServerLogItem",
+    "serverLog",
+)
+
+
+def _looks_like_server_log_item(item: dict[str, Any]) -> bool:
+    """True when dict has ServerLogItem fields (not a nested XStream type envelope)."""
+    if any("." in str(key) for key in item):
+        # FQCN-keyed envelope mistaken for a row.
+        return False
+    return any(
+        key in item
+        for key in (
+            "message",
+            "threadName",
+            "thread_name",
+            "level",
+            "category",
+            "lineNumber",
+            "line_number",
+            "date",
+            "throwableInformation",
+            "id",
+        )
+    )
+
+
+def unwrap_xstream_list(
+    data: Any,
+    *,
+    type_suffixes: tuple[str, ...] = (),
+    _depth: int = 0,
+) -> list[dict[str, Any]]:
+    """Unwrap Mirth/OIE JSON list envelopes including FQCN type keys."""
+    if _depth > 8 or data is None:
+        return []
+    if isinstance(data, list):
+        return [item for item in data if isinstance(item, dict)]
+    if not isinstance(data, dict):
+        return []
+
+    for wrap in ("list", "linked-list", "linkedList"):
+        if wrap in data:
+            return unwrap_xstream_list(
+                data[wrap], type_suffixes=type_suffixes, _depth=_depth + 1
+            )
+
+    for key in type_suffixes:
+        if key in data:
+            return unwrap_xstream_list(
+                data[key], type_suffixes=type_suffixes, _depth=_depth + 1
+            )
+
+    # Single-key FQCN / class alias: {"com...ServerLogItem": [...]} or short alias.
+    if len(data) == 1:
+        key = next(iter(data.keys()))
+        value = data[key]
+        key_s = str(key)
+        suffix_hit = any(
+            key_s == suffix or key_s.endswith(suffix) for suffix in type_suffixes
+        )
+        if isinstance(value, (list, dict)) and ("." in key_s or suffix_hit):
+            return unwrap_xstream_list(
+                value, type_suffixes=type_suffixes, _depth=_depth + 1
+            )
+
+    if _looks_like_server_log_item(data):
+        return [data]
+    return []
+
+
+def _payload_shape_summary(data: Any) -> str:
+    """Safe envelope summary for errors (keys/types only; no message bodies)."""
+    if data is None:
+        return "null"
+    if isinstance(data, list):
+        return f"list(len={len(data)})"
+    if isinstance(data, dict):
+        parts: list[str] = []
+        for key, value in list(data.items())[:8]:
+            if isinstance(value, list):
+                parts.append(f"{key}:list({len(value)})")
+            elif isinstance(value, dict):
+                inner = ",".join(str(k) for k in list(value.keys())[:6])
+                parts.append(f"{key}:dict({inner})")
+            else:
+                parts.append(f"{key}:{type(value).__name__}")
+        more = "" if len(data) <= 8 else f",+{len(data) - 8}"
+        return "{" + ";".join(parts) + more + "}"
+    return type(data).__name__
+
+
+def _is_empty_server_log_payload(data: Any) -> bool:
+    if data is None or data == {} or data == [] or data == "":
+        return True
+    if isinstance(data, dict) and set(data.keys()) <= {"list", "linked-list", "linkedList"}:
+        inner = data.get("list")
+        if inner is None:
+            inner = data.get("linked-list", data.get("linkedList"))
+        if inner in (None, {}, [], ""):
+            return True
+        if isinstance(inner, dict) and not inner:
+            return True
+        # Empty typed envelope: {"list": {"com...ServerLogItem": []}}
+        if isinstance(inner, dict) and len(inner) == 1:
+            only = next(iter(inner.values()))
+            if only in (None, {}, [], ""):
+                return True
+    return False
+
+
+def parse_server_log_payload(data: Any) -> tuple[list[dict[str, Any]], str | None]:
+    """Parse Server Log JSON into rows.
+
+    Returns ``(items, error)``. ``error`` is set when the payload is non-empty but
+    cannot be recognized as log rows (avoids silent zero-count from envelope bugs).
+    """
+    if _is_empty_server_log_payload(data):
+        return [], None
+    items = unwrap_xstream_list(data, type_suffixes=_SERVER_LOG_TYPE_SUFFIXES)
+    if items and all(_looks_like_server_log_item(item) for item in items):
+        return items, None
+    if not items:
+        return [], (
+            "Unrecognized Server Log JSON envelope "
+            "(expected list of ServerLogItem, including "
+            "list.com.mirth.connect.plugins.serverlog.ServerLogItem)"
+        )
+    return [], (
+        "Unrecognized Server Log JSON envelope: unwrapped rows missing "
+        "ServerLogItem fields (id/message/threadName/level)"
+    )
 
 
 def _normalize_map(data: Any) -> dict[str, Any]:

@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.4] - 2026-12-06
+
+### 2026-12-06T10:16:00Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.4` (**OPS-017**: tag + GitHub Release → PyPI Trusted Publish).
+- **MC-115:** Unwrap Mirth 4.5.2 Server Log JSON `list.<FQCN ServerLogItem>`; unknown envelopes return `ok:false`; exception body is shape-only (no raw log JSON); ignore local `uv.lock`.
+
 ## [0.3.3] - 2026-12-06
 
 ### 2026-12-06T10:08:00Z · Composer (Cursor)

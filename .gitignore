@@ -1,6 +1,8 @@
 # Python
 .venv/
 venv/
+# Local uv resolver lock (this project installs via pip/hatchling; do not commit).
+uv.lock
 __pycache__/
 *.py[cod]
 *$py.class
