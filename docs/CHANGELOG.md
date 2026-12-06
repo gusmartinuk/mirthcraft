@@ -5,6 +5,16 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.10] - 2026-12-06
+
+### 2026-12-06T14:56:35Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.10` (**OPS-023**: tag + GitHub Release → PyPI Trusted Publish).
+- **MC-127:** `search_error_messages` returns the same dict shape as `list_messages` so allowlist rejections (`ok:false`) validate against MCP `output_schema` (live 0.3.9 soak: clients crashed on required `result`).
+- **Allowlist:** Unknown-key rejections set `is_error=true` and build schema-safe structured content; `mcp_types` import is guarded; dependency pin `mcp>=2.3.0,<3`.
+- **Schemas:** Message-query tools expose Field `description` for `since`/`until`/`status`/… after allowlist ArgModel rebuild.
+- **Tests:** Rejection paths assert `structured_content` against each tool's `output_schema` (jsonschema).
+
 ## [0.3.9] - 2026-12-06
 
 ### 2026-12-06T14:50:40Z · Composer (Cursor)

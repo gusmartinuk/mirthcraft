@@ -45,7 +45,9 @@ async def run(*, strict: bool) -> int:
                     errs = await diagnostics.search_error_messages(
                         client, redactor, cid, limit=5
                     )
-                    print(f"OK error_messages={len(errs)} (redacted)")
+                    items = errs.get("items") if isinstance(errs, dict) else errs
+                    n = len(items) if isinstance(items, list) else 0
+                    print(f"OK error_messages={n} (redacted)")
                 except MirthApiError as exc:
                     print(f"WARN search_error_messages: {exc}")
             return 0

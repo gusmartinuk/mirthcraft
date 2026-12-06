@@ -77,11 +77,12 @@ Rules:
 | MC-120 | `list_messages` summary mode (done) |
 | MC-121 | `get_channel_stats` lifetime note (done) |
 | MC-122 | content mode + byte budget (done) |
-| MC-124 | MCP trap aliases for silent-extra ignore (done) |
+| MC-124 | MCP allowlist for silent-extra ignore (done) |
 | MC-125 | `truncated` false positive on exact full page (done) |
 | MC-126 | Configurable timezone (todo) |
+| MC-127 | Shim rejection must match MCP output_schema (done) |
 
 ---
-Updated: 2026-12-06T14:48:20Z  
+Updated: 2026-12-06T14:55:45Z  
 AI: Composer (Cursor)  
-Change: Allowlist enforcement required after 0.3.8 soak (MC-124).
+Change: MC-127 shim returns dict; rejection schema + is_error.

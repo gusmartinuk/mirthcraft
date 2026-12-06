@@ -2,8 +2,8 @@
 
 MCP Python ArgModels default to ``extra='ignore'``, so undeclared keys never
 reach tool bodies. Re-bind selected tools to ``extra='forbid'`` and intercept
-``call_tool`` so unknown keys return structured ``ok:false`` instead of a silent
-unfiltered Mirth query.
+``call_tool`` so unknown keys return structured ``ok:false`` (``is_error=true``)
+instead of a silent unfiltered Mirth query.
 """
 
 from __future__ import annotations
@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from mcp_types import CallToolResult, TextContent
 from pydantic import ConfigDict, create_model
 
 from mirthcraft.core.message_filters import FORBIDDEN_ALIAS_HINTS
@@ -22,6 +21,15 @@ try:
 except ImportError:  # pragma: no cover
     MCPServer = Any  # type: ignore[misc, assignment]
     ArgModelBase = object  # type: ignore[misc, assignment]
+
+try:
+    from mcp_types import CallToolResult, TextContent
+except ImportError:  # pragma: no cover - older/newer SDK layouts
+    try:
+        from mcp.types import CallToolResult, TextContent
+    except ImportError:  # pragma: no cover
+        CallToolResult = Any  # type: ignore[misc, assignment]
+        TextContent = Any  # type: ignore[misc, assignment]
 
 MESSAGE_QUERY_TOOLS = frozenset(
     {"list_messages", "count_messages", "search_error_messages"}
@@ -59,6 +67,39 @@ def _allowed_property_names(tool: Any) -> set[str]:
     return set(props)
 
 
+def _tool_output_schema(tool: Any) -> dict[str, Any]:
+    meta = getattr(tool, "fn_metadata", None)
+    if meta is not None:
+        schema = getattr(meta, "output_schema", None)
+        if isinstance(schema, dict):
+            return schema
+    schema = getattr(tool, "output_schema", None)
+    return schema if isinstance(schema, dict) else {}
+
+
+def rejection_call_result(tool: Any, detail: str) -> Any:
+    """Build a CallToolResult that clients can validate against the tool schema.
+
+    Dict-returning tools (``additionalProperties`` object) get ``{ok:false, detail}``.
+    Legacy list wrappers that require ``result`` get ``{result: []}`` structured content
+    with the same detail in text and ``is_error=true``.
+    """
+    body: dict[str, Any] = {"ok": False, "detail": detail}
+    schema = _tool_output_schema(tool)
+    props = schema.get("properties") or {}
+    required = schema.get("required") or []
+    # list[dict] tools publish required=['result']; dict[str, Any] tools do not.
+    if "result" in required or ("result" in props and "ok" not in props):
+        structured: dict[str, Any] | None = {"result": []}
+    else:
+        structured = body
+    return CallToolResult(
+        content=[TextContent(type="text", text=json.dumps(body, default=str))],
+        structured_content=structured,
+        is_error=True,
+    )
+
+
 def _harden_arg_model(tool: Any) -> None:
     """Rebuild the tool ArgModel with ``extra='forbid'`` and refresh JSON schema."""
     meta = getattr(tool, "fn_metadata", None)
@@ -67,11 +108,8 @@ def _harden_arg_model(tool: Any) -> None:
     old = meta.arg_model
     field_defs: dict[str, Any] = {}
     for name, info in old.model_fields.items():
-        annotation = info.annotation
-        if info.is_required():
-            field_defs[name] = (annotation, ...)
-        else:
-            field_defs[name] = (annotation, info.default)
+        # Keep FieldInfo (descriptions, defaults); do not flatten to bare defaults.
+        field_defs[name] = (info.annotation, info)
     strict = create_model(
         f"{old.__name__}Allowlist",
         __base__=_ForbidArgModel,
@@ -101,16 +139,8 @@ def install_message_query_allowlist(mcp: MCPServer) -> None:
                 allowed = _allowed_property_names(tool)
                 unknown = sorted(set(arguments or {}) - allowed)
                 if unknown:
-                    body = {
-                        "ok": False,
-                        "detail": format_unknown_filter_keys(unknown),
-                    }
-                    return CallToolResult(
-                        content=[
-                            TextContent(type="text", text=json.dumps(body, default=str))
-                        ],
-                        structured_content=body,
-                        is_error=False,
+                    return rejection_call_result(
+                        tool, format_unknown_filter_keys(unknown)
                     )
         return await original(name, arguments, context)
 

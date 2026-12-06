@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 import pytest
+from jsonschema import Draft202012Validator  # type: ignore[import-untyped]
 
 from mirthcraft.server import create_mcp_server
 
@@ -16,6 +17,17 @@ def _payload(result: Any) -> dict[str, Any]:
         result, "structuredContent", None
     )
     if isinstance(structured, dict):
+        # Prefer rejection body from text when structured is a legacy list wrapper.
+        if "ok" not in structured and hasattr(result, "content"):
+            for block in result.content or []:
+                text = getattr(block, "text", None)
+                if text:
+                    try:
+                        data = json.loads(text)
+                    except json.JSONDecodeError:
+                        continue
+                    if isinstance(data, dict) and "ok" in data:
+                        return data
         return structured
     if hasattr(result, "content"):
         for block in result.content or []:
@@ -28,6 +40,28 @@ def _payload(result: Any) -> dict[str, Any]:
                 if isinstance(data, dict):
                     return data
     return {"raw": str(result)}
+
+
+def _output_schema(tool: Any) -> dict[str, Any]:
+    meta = getattr(tool, "fn_metadata", None)
+    if meta is not None:
+        schema = getattr(meta, "output_schema", None)
+        if isinstance(schema, dict):
+            return schema
+    schema = getattr(tool, "output_schema", None)
+    return schema if isinstance(schema, dict) else {}
+
+
+def _assert_structured_matches_schema(result: Any, tool: Any) -> None:
+    """Mirror real MCP clients: structured_content must validate against output_schema."""
+    schema = _output_schema(tool)
+    if not schema:
+        return
+    structured = getattr(result, "structured_content", None) or getattr(
+        result, "structuredContent", None
+    )
+    assert structured is not None, "expected structured_content on rejection"
+    Draft202012Validator(schema).validate(structured)
 
 
 def _server(settings_factory: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -55,6 +89,8 @@ def test_mcp_list_messages_rejects_unknown_keys(
     hint: str,
 ) -> None:
     server = _server(settings_factory, monkeypatch)
+    tool = server._tool_manager.get_tool("list_messages")
+    assert tool is not None
 
     async def _call() -> Any:
         return await server.call_tool(
@@ -66,7 +102,10 @@ def test_mcp_list_messages_rejects_unknown_keys(
             },
         )
 
-    body = _payload(asyncio.run(_call()))
+    result = asyncio.run(_call())
+    assert getattr(result, "is_error", None) or getattr(result, "isError", None)
+    _assert_structured_matches_schema(result, tool)
+    body = _payload(result)
     assert body.get("ok") is False
     detail = str(body.get("detail") or "")
     assert bad_key in detail
@@ -77,6 +116,8 @@ def test_mcp_count_messages_rejects_from_date(
     settings_factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     server = _server(settings_factory, monkeypatch)
+    tool = server._tool_manager.get_tool("count_messages")
+    assert tool is not None
 
     async def _call() -> Any:
         return await server.call_tool(
@@ -87,7 +128,10 @@ def test_mcp_count_messages_rejects_from_date(
             },
         )
 
-    body = _payload(asyncio.run(_call()))
+    result = asyncio.run(_call())
+    assert getattr(result, "is_error", None) or getattr(result, "isError", None)
+    _assert_structured_matches_schema(result, tool)
+    body = _payload(result)
     assert body.get("ok") is False
     assert "from_date" in str(body.get("detail"))
 
@@ -95,7 +139,13 @@ def test_mcp_count_messages_rejects_from_date(
 def test_mcp_search_error_messages_rejects_unknown(
     settings_factory: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Live 0.3.9 soak: rejection must satisfy output_schema (not bare list wrap)."""
     server = _server(settings_factory, monkeypatch)
+    tool = server._tool_manager.get_tool("search_error_messages")
+    assert tool is not None
+    schema = _output_schema(tool)
+    # Dict return: open object, not required=['result'] list wrapper.
+    assert "result" not in (schema.get("required") or [])
 
     async def _call() -> Any:
         return await server.call_tool(
@@ -106,9 +156,13 @@ def test_mcp_search_error_messages_rejects_unknown(
             },
         )
 
-    body = _payload(asyncio.run(_call()))
+    result = asyncio.run(_call())
+    assert getattr(result, "is_error", None) or getattr(result, "isError", None)
+    _assert_structured_matches_schema(result, tool)
+    body = _payload(result)
     assert body.get("ok") is False
     assert "start_date" in str(body.get("detail"))
+    assert "since" in str(body.get("detail"))
 
 
 def test_list_messages_schema_forbids_additional_properties(
@@ -119,3 +173,15 @@ def test_list_messages_schema_forbids_additional_properties(
     assert tool is not None
     schema = tool.parameters
     assert schema.get("additionalProperties") is False
+
+
+def test_list_messages_schema_exposes_field_descriptions(
+    settings_factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = _server(settings_factory, monkeypatch)
+    tool = server._tool_manager.get_tool("list_messages")
+    assert tool is not None
+    props = (tool.parameters or {}).get("properties") or {}
+    since = props.get("since") or {}
+    assert since.get("description")
+    assert "today" in str(since.get("description"))

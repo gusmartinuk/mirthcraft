@@ -179,6 +179,7 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-124 | P0 | done | Live 0.3.7/0.3.8: MCP ArgModel `extra=ignore` stripped undeclared keys. 0.3.8 denylist was incomplete (`from_date`/`till` still silent). Fix: allowlist via `install_message_query_allowlist` (`extra=forbid` + `call_tool` pre-check → structured `ok:false`). |
 | MC-125 | P1 | done | Live 0.3.7: `list_messages` `truncated=true` when matched==limit on a full final page. `truncated` only for limit-cap or content byte budget; `window_full` alone signals possible further pages. |
 | MC-126 | P3 | todo | Configurable timezone for `today`/`yesterday` message filters (currently fixed `Etc/UTC`). |
+| MC-127 | P0 | done | Live 0.3.9: `search_error_messages` unknown-key rejection returned `{ok:false}` while output_schema required `result` (list wrap); real MCP clients raised ValidationError. Fix: shim returns `dict` like `list_messages`; allowlist rejections are schema-safe + `is_error=true`; tests validate structured_content against output_schema. |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -203,11 +204,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-020 | P1 | done | Cut `v0.3.7` patch release + PyPI Trusted Publish (MC-123 Mirth Standards, live YouTube links, absolute PyPI GIF URL) |
 | OPS-021 | P1 | done | Cut `v0.3.8` patch release + PyPI Trusted Publish ([releases/v0.3.8.md](releases/v0.3.8.md)); MC-122/MC-124/MC-125 closed |
 | OPS-022 | P1 | done | Cut `v0.3.9` patch release + PyPI Trusted Publish ([releases/v0.3.9.md](releases/v0.3.9.md)); MC-124 allowlist closed |
+| OPS-023 | P1 | done | Cut `v0.3.10` patch release + PyPI Trusted Publish ([releases/v0.3.10.md](releases/v0.3.10.md)); MC-127 closed |
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/); draft [case-study.md](outreach/case-study.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T14:50:40Z  
+Updated: 2026-12-06T14:56:35Z  
 AI: Composer (Cursor)  
-Change: Closed OPS-022 (v0.3.9 published to GitHub + PyPI).
+Change: Closed OPS-023 (v0.3.10 cut for MC-127).

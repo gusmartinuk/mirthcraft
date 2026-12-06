@@ -35,8 +35,12 @@ async def search_error_messages(
     text: str | None = None,
     control_id: str | None = None,
     require_since: bool = False,
-) -> list[dict[str, Any]]:
-    """Compatibility shim: ERROR messages with content via ``list_messages``."""
+) -> dict[str, Any]:
+    """Compatibility shim: ERROR messages with content via ``list_messages``.
+
+    Returns the same dict shape as ``list_messages`` (not a bare list) so MCP
+    output-schema validation accepts allowlist rejections (``ok:false``).
+    """
     from mirthcraft.tools.messages import list_messages
 
     result = await list_messages(
@@ -52,10 +56,13 @@ async def search_error_messages(
         limit=limit,
         require_since=require_since,
     )
-    if not result.get("ok"):
-        return []
-    items = result.get("items")
-    return items if isinstance(items, list) else []
+    note = str(result.get("note") or "")
+    shim_note = (
+        "search_error_messages shim: status=ERROR with include_content=true. "
+        "Prefer list_messages for summaries."
+    )
+    result["note"] = f"{note} {shim_note}".strip() if note else shim_note
+    return result
 
 
 async def get_message_trace(

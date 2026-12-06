@@ -6,9 +6,10 @@ import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
-from typing import Any, TypeVar
+from typing import Annotated, Any, TypeVar
 
 from mcp.server.mcpserver import MCPServer
+from pydantic import Field
 
 from mirthcraft import __version__
 from mirthcraft.client.mirth_api import MirthClient
@@ -217,18 +218,31 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
         @mcp.tool()
         async def search_error_messages(
-            channel_id: str,
-            limit: int = 20,
-            since: str | None = None,
-            until: str | None = None,
-            text: str | None = None,
-            control_id: str | None = None,
-        ) -> list[dict[str, Any]]:
+            channel_id: Annotated[
+                str, Field(description="Mirth/OIE channel UUID")
+            ],
+            limit: Annotated[int, Field(description="Max matched rows (client cap 100)")] = 20,
+            since: Annotated[
+                str | None,
+                Field(description="Lower bound: today, yesterday, 24h, 7d, or ISO datetime"),
+            ] = None,
+            until: Annotated[
+                str | None,
+                Field(description="Upper bound: today, yesterday, 24h, 7d, or ISO datetime"),
+            ] = None,
+            text: Annotated[
+                str | None, Field(description="Mirth textSearch substring")
+            ] = None,
+            control_id: Annotated[
+                str | None,
+                Field(description="Convenience alias mapped to textSearch"),
+            ] = None,
+        ) -> dict[str, Any]:
             """Search ERROR messages; PHI/PII is redacted before return.
 
-            Accepts the same since/until/text filters as list_messages. Prefer
-            list_messages(status=['ERROR'], include_content=false) for summaries
-            and count_messages for totals. Unknown keys are rejected (allowlist).
+            Returns the same dict shape as list_messages (ok/items/...). Prefer
+            list_messages(status=['ERROR'], include_content=false) for summaries.
+            Unknown keys are rejected (allowlist).
             """
             client = await _get_client()
             require_since = profile.policy == PolicyProfile.PROD
@@ -259,15 +273,38 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
         @mcp.tool()
         async def list_messages(
-            channel_id: str,
-            status: list[str] | str | None = None,
-            since: str | None = None,
-            until: str | None = None,
-            text: str | None = None,
-            control_id: str | None = None,
-            include_content: bool = False,
-            limit: int = 20,
-            offset: int = 0,
+            channel_id: Annotated[
+                str, Field(description="Mirth/OIE channel UUID")
+            ],
+            status: Annotated[
+                list[str] | str | None,
+                Field(
+                    description=(
+                        "Message status filter: SENT, ERROR, RECEIVED, FILTERED, "
+                        "QUEUED, TRANSFORMED (repeatable)"
+                    )
+                ),
+            ] = None,
+            since: Annotated[
+                str | None,
+                Field(description="Lower bound: today, yesterday, 24h, 7d, or ISO datetime"),
+            ] = None,
+            until: Annotated[
+                str | None,
+                Field(description="Upper bound: today, yesterday, 24h, 7d, or ISO datetime"),
+            ] = None,
+            text: Annotated[
+                str | None, Field(description="Mirth textSearch substring")
+            ] = None,
+            control_id: Annotated[
+                str | None,
+                Field(description="Convenience alias mapped to textSearch"),
+            ] = None,
+            include_content: Annotated[
+                bool, Field(description="Include message payloads (default false)")
+            ] = False,
+            limit: Annotated[int, Field(description="Max matched rows (client cap 100)")] = 20,
+            offset: Annotated[int, Field(description="Mirth pagination offset")] = 0,
         ) -> dict[str, Any]:
             """List channel messages with fail-closed filters (summary by default).
 
@@ -309,12 +346,28 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
         @mcp.tool()
         async def count_messages(
-            channel_id: str,
-            status: list[str] | str | None = None,
-            since: str | None = None,
-            until: str | None = None,
-            text: str | None = None,
-            control_id: str | None = None,
+            channel_id: Annotated[
+                str, Field(description="Mirth/OIE channel UUID")
+            ],
+            status: Annotated[
+                list[str] | str | None,
+                Field(description="Message status filter (same values as list_messages)"),
+            ] = None,
+            since: Annotated[
+                str | None,
+                Field(description="Lower bound: today, yesterday, 24h, 7d, or ISO datetime"),
+            ] = None,
+            until: Annotated[
+                str | None,
+                Field(description="Upper bound: today, yesterday, 24h, 7d, or ISO datetime"),
+            ] = None,
+            text: Annotated[
+                str | None, Field(description="Mirth textSearch substring")
+            ] = None,
+            control_id: Annotated[
+                str | None,
+                Field(description="Convenience alias mapped to textSearch"),
+            ] = None,
         ) -> dict[str, Any]:
             """Count channel messages via /messages/count (preferred for 'how many').
 
