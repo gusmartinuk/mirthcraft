@@ -1,18 +1,18 @@
 # Publishing `mirthcraft` to PyPI
 
 Package name: **`mirthcraft`**, live at https://pypi.org/project/mirthcraft/  
-Current release: **`0.3.1`** on PyPI (Trusted Publishing via `publish.yml` + env `pypi`).
+Current release: **`0.3.2`** on PyPI (Trusted Publishing via `publish.yml` + env `pypi`).
 
 ## Automated path (Trusted Publishing)
 
 Workflow: [`.github/workflows/publish.yml`](../.github/workflows/publish.yml) runs on GitHub Release `published` (OIDC, no long-lived token in the repo).
 
-Trusted Publisher is linked. Example release cut (done for `v0.3.1`):
+Trusted Publisher is linked. Example release cut (done for `v0.3.2`):
 
 ```bash
-git tag -a v0.3.1 -m "MirthCraft v0.3.1"
-git push origin v0.3.1
-gh release create v0.3.1 --title "v0.3.1" --notes-file docs/releases/v0.3.1.md
+git tag -a v0.3.2 -m "MirthCraft v0.3.2"
+git push origin v0.3.2
+gh release create v0.3.2 --title "v0.3.2" --notes-file docs/releases/v0.3.2.md
 ```
 
 Trusted Publisher (done): owner `gusmartinuk`, repo `mirthcraft`, workflow `publish.yml`, environment `pypi`.
@@ -30,15 +30,15 @@ Never commit the token. Prefer Trusted Publishing.
 ## Install
 
 ```bash
-pip install mirthcraft==0.3.1
+pip install mirthcraft==0.3.2
 # or: uvx mirthcraft --version
 mirthcraft --version
 python -m mirthcraft info
 ```
 
-IDE MCP wiring (Cursor / Antigravity): [MCP.md](MCP.md) · [QUICKSTART.md](QUICKSTART.md). Release notes: [releases/v0.3.1.md](releases/v0.3.1.md).
+IDE MCP wiring (Cursor / Antigravity): [MCP.md](MCP.md) · [QUICKSTART.md](QUICKSTART.md). Release notes: [releases/v0.3.2.md](releases/v0.3.2.md).
 
 ---
-Updated: 2026-12-05T19:12:00Z  
+Updated: 2026-12-06T08:48:00Z  
 AI: Composer (Cursor)  
-Change: OPS-011: mirthcraft==0.3.1 published.
+Change: OPS-015: mirthcraft==0.3.2 published.

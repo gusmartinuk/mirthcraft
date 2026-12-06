@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.3.2] - 2026-12-06
+
+### 2026-12-06T08:48:00Z · Composer (Cursor)
+
+- **Version:** Bump to `0.3.2` (**OPS-015**: tag + GitHub Release → PyPI Trusted Publish).
+- **Contents:** `MC-107`–`MC-111` dual-lab Mirth 4.5.2 soak hardening + mirthoss Admin/MLLP lab wiring (see prior Unreleased entries folded into this tag).
+
 ### 2026-12-06T08:50:00Z · Composer (Cursor)
 
 - **Pre-commit review (Antigravity):** Ignore `.cursor/mcp.json`; tighten `search_server_events` redaction assert; FQCN lint independent of destination rule; `next_step` only on revision conflicts; add `server_accepted`+invalid read-back unit test; note MLLP all-interfaces exception in MIRTH_OSS.
