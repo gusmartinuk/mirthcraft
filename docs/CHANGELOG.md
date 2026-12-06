@@ -7,6 +7,11 @@ Format: UTC timestamp · actor · summary.
 
 ## [0.3.9] - 2026-12-06
 
+### 2026-12-06T14:50:40Z · Composer (Cursor)
+
+- **OPS-022:** Tag + GitHub Release `v0.3.9` → Trusted Publish to PyPI ([run](https://github.com/gusmartinuk/mirthcraft/actions/runs/47663138890)).
+- **Verification:** Publish job success; `https://pypi.org/project/mirthcraft/0.3.9/` live.
+
 ### 2026-12-06T14:48:58Z · Composer (Cursor)
 
 - **Version:** Bump to `0.3.9` (**OPS-022**: tag + GitHub Release → PyPI Trusted Publish).
