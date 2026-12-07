@@ -5,6 +5,14 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.4.1] - 2026-12-07
+
+### 2026-12-07T20:55:21Z · Antigravity
+
+- **Version:** Patch bump to `0.4.1` (tag + GitHub Release -> PyPI Trusted Publish).
+- **Vault UI (`src/mirthcraft/data/vault_ui.html`):** Added an **Edit** button to each profile card (`startEditProfile`) that pre-fills `key`, `display_name`, and `policy` in the form while keeping secrets write-only (pure DOM `addEventListener`, zero `innerHTML`/`onclick=`).
+- **Docs (`README.md`, `docs/QUICKSTART.md`, `docs/MCP.md`, `docs/SPEC.md`):** Documented `v0.4.0` encrypted multi-profile vault (`mirthcraft vault list|migrate`), hardened local Admin UI (`mirthcraft ui` / `mirthcraft unlock --web`), RAM-only `mirthcraft unlock <profile>`, HTTP `BearerAuthMiddleware` (`MIRTHCRAFT_MCP_BEARER_TOKEN[_FILE]`), and `doctor` `credential_isolation` warning; updated stale `0.3.0` pip snippet in `docs/MCP.md` and kept all `README.md` links absolute for PyPI.
+
 ## [0.4.0] - 2026-12-07
 
 ### 2026-12-07T19:50:15Z · Antigravity

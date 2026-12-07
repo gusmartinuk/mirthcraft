@@ -42,7 +42,7 @@ Cursor one-click (still run `init` first):
 ```bash
 python3 -m venv ~/.venvs/mirthcraft
 source ~/.venvs/mirthcraft/bin/activate
-pip install -U "mirthcraft==0.3.0"
+pip install -U mirthcraft
 
 which mirthcraft
 python -m mirthcraft --version
@@ -74,6 +74,25 @@ Prefer `MIRTHCRAFT_*_PASSWORD_FILE` over inline passwords when not using `~/.mir
 }
 ```
 
+## Encrypted Vault + Isolated HTTP MCP (ADR-0013)
+
+When a shell-capable AI agent (such as OpenHands or a local coding agent) should never be able to read Mirth credentials from disk, store profiles in the encrypted vault (`~/.mirthcraft/vault/<profile>.enc`) and unlock into RAM from a separate human terminal:
+
+```bash
+# Manage encrypted profiles in the hardened local-only (127.0.0.1) Admin UI (add/edit/delete/test)
+uvx mirthcraft ui
+
+# Or migrate an existing plaintext profile
+uvx mirthcraft vault migrate
+
+# Unlock into RAM and serve Streamable HTTP MCP on 127.0.0.1 with an ephemeral Bearer token
+uvx mirthcraft unlock <profile>
+```
+
+- `mirthcraft unlock <profile>` binds to `127.0.0.1` by default and prints the MCP endpoint plus a per-session Bearer token to stderr. Pass `--allow-remote-bind` only when binding a non-loopback interface (requires Bearer auth). Press `Ctrl+C` to wipe credentials from RAM.
+- For `mirthcraft serve --transport http`, enable the same `BearerAuthMiddleware` by setting `MIRTHCRAFT_MCP_BEARER_TOKEN` or `MIRTHCRAFT_MCP_BEARER_TOKEN_FILE` (min 16 characters; constant-time comparison).
+- Full isolated-agent architecture and Docker/sandbox wiring: [lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md) and [adr/0013-encrypted-profile-vault-and-local-ui.md](adr/0013-encrypted-profile-vault-and-local-ui.md).
+
 ## Dual-lab (oielab + mirthoss)
 
 Use **two MCP entries** (separate `MIRTHCRAFT_HOME` workspaces or `--target`). Combined recipe: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
@@ -104,6 +123,6 @@ uvx mirthcraft doctor --json
 Expect `registered_tools` and the active `target` / `base_url`. If login fails, run `mirthcraft doctor` for TLS/port/credential hints.
 
 ---
-Updated: 2026-12-05T18:20:00Z  
-AI: Composer (Cursor)  
-Change: uvx-first MCP setup (MC-094); retain venv fallbacks.
+Updated: 2026-12-07T20:53:52Z  
+AI: Antigravity  
+Change: Documented encrypted vault (`mirthcraft ui`, `mirthcraft unlock`, `BearerAuthMiddleware`, ADR-0013) and updated pip install snippet.

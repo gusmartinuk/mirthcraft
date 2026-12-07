@@ -109,6 +109,29 @@ Use a **separate workspace directory** from oielab. For oielab + Mirth side-by-s
 - `~/.mirthcraft/secrets/<profile>.pass` (`0600` on POSIX)
 - `~/.mirthcraft/workspace/` and `~/.mirthcraft/audit/`
 
+### Encrypted Multi-Profile Vault & Local Admin UI (Recommended for Shell-Capable Agents / PROD)
+
+If your AI agent has local shell access (or when targeting `PROD`), prefer the encrypted vault ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)) instead of plaintext secret files:
+
+```bash
+# 1. Launch the hardened local-only (127.0.0.1) Vault & Profile Manager in your browser
+#    Add, edit, delete, unlock/lock (with TTL), and test live connections across profiles.
+uvx mirthcraft ui
+# (Alias: uvx mirthcraft unlock --web)
+
+# 2. Or migrate an existing profile from ~/.mirthcraft/environments.yaml into ~/.mirthcraft/vault/
+uvx mirthcraft vault migrate
+uvx mirthcraft vault list
+
+# 3. Decrypt one profile into RAM and serve Streamable HTTP MCP on 127.0.0.1 with a per-session Bearer token
+uvx mirthcraft unlock <profile>
+```
+
+- Profiles are encrypted at rest with `scrypt` + `AES-256-GCM` (`0600`) under `~/.mirthcraft/vault/<profile>.enc`.
+- The Admin UI binds to `127.0.0.1` only, uses a one-time launch nonce + `HttpOnly; SameSite=Strict` session cookie + `Host`/`Origin`/CSRF/CSP guards, and never echoes credentials back over HTTP.
+- `mirthcraft doctor` flags plaintext `PROD` credentials with a `credential_isolation` warning.
+- Full credential-isolation setup (host vault + sandboxed agent over HTTP MCP): [lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md).
+
 ### Default MCP clients: Antigravity & Cursor
 
 After `init`, add this MCP server entry (zero secrets, works from any IDE CWD):
@@ -212,6 +235,6 @@ uvx mirthcraft pull
 - Raw MLLP empty ACK: set source `responseVariable` to `Postprocessor` and return the ACK from the postprocessor script.
 
 ---
-Updated: 2026-12-06T10:34:18Z  
+Updated: 2026-12-07T20:53:52Z  
 AI: Antigravity  
-Change: Added dedicated Mirth/OIE service user recommendation and multi-client MCP setup recipes (Antigravity/Cursor default + OpenHands/VS Code/Codex/Gemini CLI/Claude Code).
+Change: Documented encrypted multi-profile vault, hardened local Admin UI (`mirthcraft ui`), and RAM-only `mirthcraft unlock` (ADR-0013).

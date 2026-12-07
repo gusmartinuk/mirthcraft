@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring, with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.4.0`** on PyPI  
+**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.4.1`** on PyPI  
 **Python:** 3.12+
 
 ![MirthCraft offline CLI demo](https://raw.githubusercontent.com/gusmartinuk/mirthcraft/main/docs/assets/mirthcraft-demo.gif)
@@ -44,6 +44,24 @@ Antigravity & Cursor MCP (default setup after `init`; zero secrets, CWD-safe):
 - **Other MCP clients:** Works with **OpenHands** (one-prompt PyPI install), **VS Code** (GitHub Copilot, Cline, Kilo Code), **Codex**, **Gemini CLI**, and **Claude Code**. Recipes in [docs/QUICKSTART.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md) and [docs/MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/MCP.md).
 - **Fallbacks:** `pipx install mirthcraft` or `pip install mirthcraft`.
 
+### Encrypted Multi-Profile Vault & Local Admin UI (`v0.4.0`)
+
+For shell-capable AI agents or `PROD` targets where plaintext `~/.mirthcraft/secrets/` files are not enough ([ADR-0013](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/adr/0013-encrypted-profile-vault-and-local-ui.md)):
+
+```bash
+# Hardened local-only (127.0.0.1) Vault & Profile Manager UI (add/edit/delete, unlock/lock, live connection test)
+uvx mirthcraft ui
+
+# Or migrate an existing profile from environments.yaml into ~/.mirthcraft/vault/<profile>.enc
+uvx mirthcraft vault migrate
+uvx mirthcraft vault list
+
+# Unlock a profile into RAM and serve Streamable HTTP MCP with per-session Bearer auth (Ctrl+C to lock)
+uvx mirthcraft unlock <profile>
+```
+
+Full isolated-MCP architecture guide: [docs/lab/ISOLATED_HTTP_MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/ISOLATED_HTTP_MCP.md).
+
 ## Why MirthCraft
 
 This is not a 1:1 REST wrapper. Design principles:
@@ -61,7 +79,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.4.0
+# pin: pip install mirthcraft==0.4.1
 
 mirthcraft info
 mirthcraft doctor --offline
@@ -95,10 +113,11 @@ uvx mirthcraft serve
 # or: python -m mirthcraft serve --transport stdio
 ```
 
-Streamable HTTP (loopback / team server; not the primary desktop install):
+Streamable HTTP (loopback / isolated-agent / team server; set `MIRTHCRAFT_MCP_BEARER_TOKEN` or `MIRTHCRAFT_MCP_BEARER_TOKEN_FILE` for Bearer auth, or use `mirthcraft unlock <profile>` for automatic per-session Bearer auth):
 
 ```bash
 mirthcraft serve --transport http --host 127.0.0.1 --port 8080
+# or: mirthcraft unlock <profile>
 # or: docker compose --profile http up mirthcraft-http
 ```
 

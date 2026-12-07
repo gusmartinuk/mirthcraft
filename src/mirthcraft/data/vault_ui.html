@@ -203,6 +203,9 @@ async function refresh() {
       lockBtn.addEventListener("click", () => lockProfile(p.key));
       actions.appendChild(lockBtn);
     }
+    const editBtn = makeEl("button", "", "Edit");
+    editBtn.addEventListener("click", () => startEditProfile(p));
+    actions.appendChild(editBtn);
     const delBtn = makeEl("button", "danger", "Delete");
     delBtn.addEventListener("click", () => deleteProfile(p.key));
     actions.appendChild(delBtn);
@@ -238,6 +241,21 @@ async function refresh() {
     card.appendChild(resBox);
     root.appendChild(card);
   }
+}
+
+function startEditProfile(p) {
+  const form = document.getElementById("addForm");
+  form.elements["key"].value = p.key || "";
+  form.elements["display_name"].value = p.display_name || "";
+  if (p.policy) form.elements["policy"].value = p.policy;
+  form.elements["password"].value = "";
+  form.elements["passphrase"].value = "";
+  showBanner(
+    `Editing '${p.key}': re-enter Base URL, username, password, and vault passphrase to overwrite.`,
+    true
+  );
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  form.elements["base_url"].focus();
 }
 
 async function unlockProfile(key) {

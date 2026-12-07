@@ -149,7 +149,7 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 - Channel / code template import-export uses **raw XML** (XStream fidelity).
 - `push_channel` preflight: refuse zero destinations, known-invalid legacy JS FQCNs, and channel XML `version` newer than the server; after apply, re-read and set `readback_ok` (HTTP accept alone is not success).
 - Support env-specific TLS (`verify_ssl`, `ca_bundle_path`). `PROD` forbids `verify_ssl=false`.
-- Prefer `MIRTHCRAFT_PASSWORD_FILE` over embedding passwords in `.env` (no shell substitution).
+- Prefer `MIRTHCRAFT_PASSWORD_FILE` over embedding passwords in `.env` (no shell substitution). For shell-capable agents and `PROD`, prefer the encrypted multi-profile vault (`~/.mirthcraft/vault/<profile>.enc`, `scrypt` + `AES-256-GCM`, AAD-bound, `0600`), managed via `mirthcraft vault list|migrate` or the hardened local-only (`127.0.0.1`) Admin UI (`mirthcraft ui` / `mirthcraft unlock --web`, one-time launch nonce, `Host`/`Origin`/CSRF/CSP, write-only secrets, add/edit/delete/unlock/lock/test), and served in RAM via `mirthcraft unlock <profile>` with per-session Bearer auth (`BearerAuthMiddleware`, also configurable on `serve --transport http` via `MIRTHCRAFT_MCP_BEARER_TOKEN[_FILE]`). `mirthcraft doctor` emits a `credential_isolation` warning for plaintext `PROD` credentials ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md); `MC-131a`-`MC-131e` implemented, background Unix-socket daemon `MC-131f` deferred).
 
 ## 9. Contracts (schemas)
 
@@ -171,6 +171,6 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-06T15:05:18Z  
-AI: Composer (Cursor)  
-Change: Documented MC-128/129/130 fail-closed package.
+Updated: 2026-12-07T20:53:52Z  
+AI: Antigravity  
+Change: Documented encrypted multi-profile vault, hardened local Admin UI, RAM-only unlock, and HTTP Bearer auth (ADR-0013).
