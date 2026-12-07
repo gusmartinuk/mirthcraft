@@ -131,6 +131,7 @@ uvx mirthcraft unlock <profile>
 - The Admin UI binds to `127.0.0.1` only, uses a one-time launch nonce + `HttpOnly; SameSite=Strict` session cookie + `Host`/`Origin`/CSRF/CSP guards, and never echoes credentials back over HTTP.
 - `mirthcraft doctor` flags plaintext `PROD` credentials with a `credential_isolation` warning.
 - Full credential-isolation setup (host vault + sandboxed agent over HTTP MCP): [lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md).
+- Cross-server channel migration (dual-MCP setup, version mismatch handling, and Mirth 4.5.2 -> OIE 4.7.0 case study): [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md).
 
 ### Default MCP clients: Antigravity & Cursor
 

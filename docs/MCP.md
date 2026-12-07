@@ -95,7 +95,7 @@ uvx mirthcraft unlock <profile>
 
 ## Dual-lab (oielab + mirthoss)
 
-Use **two MCP entries** (separate `MIRTHCRAFT_HOME` workspaces or `--target`). Combined recipe: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
+Use **two MCP entries** (separate `MIRTHCRAFT_HOME` workspaces or `--target`). Combined recipe: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Cross-server channel migration guide & case study (Mirth 4.5.2 -> OIE 4.7.0): [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
 
 Single-process multi-profile `serve` is intentionally unsupported; two MCP entries keep policy and credentials isolated.
 

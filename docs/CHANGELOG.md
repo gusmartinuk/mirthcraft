@@ -5,6 +5,10 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-07T21:36:13Z · Antigravity
+
+- **Docs (`docs/lab/CROSS_SERVER_MIGRATION.md`):** Added cross-server channel migration setup guide (dual-MCP with encrypted vault, separate ports/workspaces, `PROD -> DEV` safety, older/newer engine version mismatch handling) and verified Mirth Connect 4.5.2 -> OIE 4.7.0 `NHS Validators` migration case study; linked from `docs/QUICKSTART.md` and `docs/MCP.md`.
+
 ## [0.4.1] - 2026-12-07
 
 ### 2026-12-07T20:55:21Z · Antigravity
