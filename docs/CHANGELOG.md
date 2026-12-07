@@ -5,6 +5,31 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-07
+
+### 2026-12-07T19:50:15Z · Antigravity
+
+- **Version:** Minor bump to `0.4.0` (**OPS-026**: tag + GitHub Release -> PyPI Trusted Publish) for Encrypted Multi-Profile Vault, Hardened Local Admin UI (`mirthcraft ui`), RAM-only `mirthcraft unlock`, and HTTP MCP `BearerAuthMiddleware` ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)).
+
+### 2026-12-07T19:45:00Z · Antigravity
+
+- **Cursor audit fixes (ADR-0013 / `MC-131a`–`MC-131f`):** Replaced all `innerHTML`/`onclick` in `vault_ui.html` with pure `textContent` + `addEventListener` (zero DOM XSS), validated `envelope.profile == path.stem` in `ProfileVault.list_profiles()`, made launch nonce strictly one-time, restricted `unlock --host` to loopback unless `--allow-remote-bind` (with mandatory Bearer auth), added `unlock --web`, promoted `uvicorn` to core dependencies, sanitized test-connection error detail, and split deferred background Unix-socket daemon into `MC-131f` (`todo`).
+
+### 2026-12-07T17:29:45Z · Antigravity
+
+- **MC-131a–MC-131e implemented ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)):**
+  - Encrypted per-profile vault (`src/mirthcraft/core/vault.py`, `scrypt` + `AES-256-GCM`, AAD-bound, `0600`, `VaultSessionStore` RAM TTL).
+  - Hardened local Vault & Profile Admin UI (`src/mirthcraft/core/vault_ui.py`, `src/mirthcraft/data/vault_ui.html`, `mirthcraft ui`: `127.0.0.1`-only, strict `Host`/`Origin`/CSRF/CSP/launch-nonce, write-only secrets, live connection test).
+  - CLI `mirthcraft vault list|migrate`, `mirthcraft unlock <profile>` (RAM-only MCP server with per-session Bearer auth), `BearerAuthMiddleware` on `mirthcraft serve --transport http`, `doctor` `credential_isolation` warning for plaintext `PROD`, and [docs/lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md).
+
+### 2026-12-07T17:20:21Z · Antigravity
+
+- **ADR-0013 (`MC-131a`–`MC-131e`):** Designed encrypted multi-profile vault (`scrypt` + `AES-256-GCM`), human-unlocked RAM daemon (`mirthcraft unlock`), and hardened offline local admin UI (`mirthcraft ui` with strict `Host`/`Origin`/CSRF/CSP/nonce guards, write-only secrets, and live connection test) in [docs/adr/0013-encrypted-profile-vault-and-local-ui.md](adr/0013-encrypted-profile-vault-and-local-ui.md); updated [DECISIONS.md](DECISIONS.md) and split `MC-131` in [BACKLOG.md](BACKLOG.md).
+
+### 2026-12-07T11:22:15Z · Antigravity
+
+- **MC-131 (P0 security, todo):** Filed credential-isolation & MCP-bypass threat in [BACKLOG.md](BACKLOG.md) after observing a shell-capable AI agent read Mirth credentials from local config/secret files and call Mirth REST API directly when MCP did not return the desired result.
+
 ## [0.3.12] - 2026-12-06
 
 ### 2026-12-06T22:38:02Z · Antigravity

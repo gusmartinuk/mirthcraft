@@ -23,7 +23,7 @@ from mirthcraft.config import (
     resolve_active_profile,
     resolve_runtime_password,
 )
-from mirthcraft.server import create_mcp_server
+from mirthcraft.server import create_mcp_server, run_streamable_http_server
 
 
 def _refuse_policy(tool: str, profile: EnvironmentProfile, *, hint: str) -> int:
@@ -333,6 +333,72 @@ def main(argv: list[str] | None = None) -> int:
         help="List channels on the active Mirth/OIE target (with dashboard state)",
     )
     list_cmd.add_argument("--json", action="store_true")
+
+    vault_cmd = sub.add_parser(
+        "vault",
+        help="Manage encrypted multi-profile vault (~/.mirthcraft/vault/*.enc; ADR-0013)",
+    )
+    vault_sub = vault_cmd.add_subparsers(dest="vault_command", required=True)
+    vault_list = vault_sub.add_parser("list", help="List encrypted profiles (no secrets shown)")
+    vault_list.add_argument("--vault-dir", type=Path, default=None)
+    vault_list.add_argument("--json", action="store_true")
+
+    vault_migrate = vault_sub.add_parser(
+        "migrate",
+        help="Encrypt an existing profile from environments.yaml into ~/.mirthcraft/vault/",
+    )
+    vault_migrate.add_argument(
+        "--profile",
+        default=None,
+        help="Profile key to migrate (defaults to active target)",
+    )
+    vault_migrate.add_argument("--vault-dir", type=Path, default=None)
+
+    unlock_cmd = sub.add_parser(
+        "unlock",
+        help="Unlock an encrypted vault profile in RAM and serve MCP (ADR-0013)",
+    )
+    unlock_cmd.add_argument(
+        "profile",
+        nargs="?",
+        default=None,
+        help="Encrypted profile key under ~/.mirthcraft/vault/ (omit with --web)",
+    )
+    unlock_cmd.add_argument(
+        "--web",
+        action="store_true",
+        help="Launch the hardened local Vault & Profile Admin UI on 127.0.0.1",
+    )
+    unlock_cmd.add_argument("--vault-dir", type=Path, default=None)
+    unlock_cmd.add_argument(
+        "--transport",
+        choices=("http", "streamable-http", "stdio"),
+        default="http",
+        help="MCP transport for the unlocked session (default: http with Bearer auth)",
+    )
+    unlock_cmd.add_argument("--host", default="127.0.0.1")
+    unlock_cmd.add_argument("--port", type=int, default=8080)
+    unlock_cmd.add_argument("--path", default="/mcp")
+    unlock_cmd.add_argument(
+        "--allow-remote-bind",
+        action="store_true",
+        help="Allow non-loopback --host bind (requires Bearer auth)",
+    )
+    unlock_cmd.add_argument(
+        "--no-bearer-auth",
+        action="store_true",
+        help="Disable per-session Bearer auth on loopback HTTP (not recommended)",
+    )
+    unlock_cmd.add_argument("--no-browser", action="store_true")
+
+    ui_cmd = sub.add_parser(
+        "ui",
+        help="Launch hardened local Vault & Profile Admin UI on 127.0.0.1 (ADR-0013)",
+    )
+    ui_cmd.add_argument("--vault-dir", type=Path, default=None)
+    ui_cmd.add_argument("--host", default="127.0.0.1")
+    ui_cmd.add_argument("--port", type=int, default=8765)
+    ui_cmd.add_argument("--no-browser", action="store_true")
 
     pull_cmd = sub.add_parser(
         "pull",
@@ -1361,17 +1427,195 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  - {name}")
         return 0
 
+    if args.command == "vault":
+        import getpass
+
+        from mirthcraft.core.vault import (
+            ProfileVault,
+            VaultError,
+            VaultProfilePayload,
+        )
+
+        vault = ProfileVault(args.vault_dir)
+        if args.vault_command == "list":
+            rows = [s.as_dict() for s in vault.list_profiles()]
+            if args.json:
+                print(json.dumps(rows, indent=2))
+            elif not rows:
+                print(f"No encrypted profiles in {vault.vault_dir}")
+            else:
+                for row in rows:
+                    print(
+                        f"- {row['key']} ({row['display_name']}) "
+                        f"policy={row['policy']} updated={row['updated_at']}"
+                    )
+            return 0
+        if args.vault_command == "migrate":
+            base_settings = _cli_settings(args)
+            if args.profile:
+                base_settings = base_settings.model_copy(update={"target": args.profile})
+            settings, profile, _defaults = resolve_active_profile(base_settings)
+            password = resolve_runtime_password(settings, profile)
+            if not password:
+                print(
+                    f"Cannot migrate {profile.key!r}: no password resolved for profile.",
+                    file=sys.stderr,
+                )
+                return 2
+            pw1 = getpass.getpass(f"New vault passphrase for '{profile.key}' (min 8 chars): ")
+            pw2 = getpass.getpass("Confirm vault passphrase: ")
+            if pw1 != pw2:
+                print("Passphrases do not match.", file=sys.stderr)
+                return 2
+            try:
+                vault_payload = VaultProfilePayload(
+                    key=profile.key,
+                    display_name=profile.display_name,
+                    base_url=profile.base_url,
+                    username=profile.username,
+                    password=password,
+                    verify_ssl=profile.verify_ssl,
+                    ca_bundle_path=profile.ca_bundle_path,
+                    policy=profile.policy,
+                    allow_server_logs=profile.allow_server_logs,
+                    allowed_test_hosts=list(profile.allowed_test_hosts),
+                    workspace=profile.workspace,
+                    notes=profile.notes,
+                )
+                summary = vault.save_profile(vault_payload, pw1)
+            except (VaultError, ValueError) as exc:
+                print(f"Vault migration failed: {exc}", file=sys.stderr)
+                return 2
+            print(
+                f"Encrypted profile '{summary.key}' ({summary.policy.value}) -> {summary.path}\n"
+                "Plaintext files were left untouched; remove them manually once verified."
+            )
+            return 0
+
+    if args.command == "unlock":
+        import getpass
+        import secrets
+        import webbrowser
+
+        import uvicorn
+
+        from mirthcraft.core.vault import ProfileVault, VaultError, VaultSessionStore
+        from mirthcraft.core.vault_ui import create_vault_ui_app, resolve_mcp_bearer_token
+
+        if args.web:
+            if args.host not in {"127.0.0.1", "localhost", "::1"}:
+                print(
+                    "Refusing non-loopback --host for Vault UI (ADR-0013 requires 127.0.0.1).",
+                    file=sys.stderr,
+                )
+                return 2
+            vault = ProfileVault(args.vault_dir)
+            store = VaultSessionStore()
+            app, launch_token = create_vault_ui_app(vault, store)
+            ui_port = 8765 if args.port == 8080 else args.port
+            url = f"http://{args.host}:{ui_port}/?token={launch_token}"
+            print(f"MirthCraft Vault & Profile Manager: {url}")
+            print("Ctrl+C to lock all unlocked profiles and exit.")
+            if not args.no_browser:
+                webbrowser.open(url)
+            uvicorn.run(app, host=args.host, port=ui_port)
+            return 0
+
+        if not args.profile:
+            print("Provide a profile key or pass --web.", file=sys.stderr)
+            return 2
+
+        transport = args.transport
+        if transport == "http":
+            transport = "streamable-http"
+        is_loopback = args.host in {"127.0.0.1", "localhost", "::1"}
+        if transport == "streamable-http" and not is_loopback:
+            if not args.allow_remote_bind:
+                print(
+                    "Refusing non-loopback --host for unlock (pass --allow-remote-bind "
+                    "with Bearer auth for container/network binding).",
+                    file=sys.stderr,
+                )
+                return 2
+            if args.no_bearer_auth:
+                print(
+                    "Refusing --allow-remote-bind together with --no-bearer-auth.",
+                    file=sys.stderr,
+                )
+                return 2
+
+        vault = ProfileVault(args.vault_dir)
+        passphrase = getpass.getpass(f"Vault passphrase for '{args.profile}': ")
+        try:
+            unlocked_payload = vault.load_profile(args.profile, passphrase)
+        except VaultError as exc:
+            print(f"Unlock failed: {exc}", file=sys.stderr)
+            return 2
+        env_prof, runtime_pw = unlocked_payload.to_environment_profile()
+        server = create_mcp_server(
+            _cli_settings(args), runtime_profile=(env_prof, runtime_pw)
+        )
+        if transport == "streamable-http":
+            token = None
+            if not args.no_bearer_auth:
+                token = resolve_mcp_bearer_token() or secrets.token_urlsafe(24)
+                print(
+                    f"Unlocked '{env_prof.key}' ({env_prof.policy.value}) in RAM.\n"
+                    f"MCP endpoint: http://{args.host}:{args.port}{args.path}\n"
+                    f"Authorization: Bearer {token}\n"
+                    "Credentials stay in RAM only (Ctrl+C to lock and exit).",
+                    file=sys.stderr,
+                )
+            run_streamable_http_server(
+                server,
+                host=args.host,
+                port=args.port,
+                path=args.path,
+                bearer_token=token,
+            )
+        else:
+            server.run(transport="stdio")
+        return 0
+
+    if args.command == "ui":
+        import webbrowser
+
+        import uvicorn
+
+        from mirthcraft.core.vault import ProfileVault, VaultSessionStore
+        from mirthcraft.core.vault_ui import create_vault_ui_app
+
+        if args.host not in {"127.0.0.1", "localhost", "::1"}:
+            print(
+                "Refusing non-loopback --host for Vault UI (ADR-0013 requires 127.0.0.1).",
+                file=sys.stderr,
+            )
+            return 2
+        vault = ProfileVault(args.vault_dir)
+        store = VaultSessionStore()
+        app, launch_token = create_vault_ui_app(vault, store)
+        url = f"http://{args.host}:{args.port}/?token={launch_token}"
+        print(f"MirthCraft Vault & Profile Manager: {url}")
+        print("Ctrl+C to lock all unlocked profiles and exit.")
+        if not args.no_browser:
+            webbrowser.open(url)
+        uvicorn.run(app, host=args.host, port=args.port)
+        return 0
+
     if args.command == "serve":
+        from mirthcraft.core.vault_ui import resolve_mcp_bearer_token
+
         transport = args.transport
         server = create_mcp_server(_cli_settings(args))
         if transport == "http":
             transport = "streamable-http"
         if transport == "streamable-http":
-            server.run(
-                transport="streamable-http",
+            run_streamable_http_server(
+                server,
                 host=args.host,
                 port=args.port,
-                streamable_http_path=args.path,
+                path=args.path,
+                bearer_token=resolve_mcp_bearer_token(),
             )
         else:
             server.run(transport="stdio")

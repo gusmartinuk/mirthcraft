@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MirthCraft Vault &amp; Profile Manager</title>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #111827; --line: #1f2937; --text: #f1f5f9;
+    --muted: #94a3b8; --teal: #2dd4bf; --blue: #60a5fa; --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.5;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 28px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+    font-weight: 700; margin-left: 8px;
+  }
+  .b-DEV { background: rgba(45,212,191,0.16); color: var(--teal); }
+  .b-TEST { background: rgba(96,165,250,0.16); color: var(--blue); }
+  .b-PROD { background: rgba(248,113,113,0.18); color: var(--red); }
+  .b-ok { background: rgba(45,212,191,0.16); color: var(--teal); }
+  .b-locked { background: rgba(148,163,184,0.15); color: var(--muted); }
+  button {
+    background: #1e293b; color: var(--text); border: 1px solid #334155;
+    padding: 7px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+  }
+  button:hover { border-color: var(--teal); }
+  button.primary { background: #0f766e; border-color: #14b8a6; }
+  button.danger { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+  input, select {
+    background: #0f172a; color: var(--text); border: 1px solid #334155;
+    padding: 8px 10px; border-radius: 8px; font-size: 14px; width: 100%;
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .msg { margin-top: 10px; font-size: 13px; padding: 8px 12px; border-radius: 8px; display: none; }
+  .msg.ok { display: block; background: rgba(45,212,191,0.12); color: var(--teal); }
+  .msg.err { display: block; background: rgba(248,113,113,0.14); color: var(--red); }
+  .unlock-bar { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  .unlock-bar input { max-width: 240px; }
+  .unlock-bar select { max-width: 110px; }
+  @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MirthCraft Vault &amp; Profile Manager</h1>
+      <div class="sub">Local-only (127.0.0.1) &middot; Write-only secrets &middot; Encrypted at rest (scrypt + AES-256-GCM)</div>
+    </div>
+    <div>
+      <button id="btnRefresh" type="button">Refresh</button>
+      <button id="btnLockAll" class="danger" type="button">Lock All</button>
+    </div>
+  </header>
+
+  <div id="banner" class="msg"></div>
+  <div id="profiles" class="grid"></div>
+
+  <div class="card">
+    <h2 style="margin:0 0 12px 0;font-size:17px">Add / Update Encrypted Profile</h2>
+    <form id="addForm">
+      <div class="form-grid">
+        <div>
+          <label>Profile key (e.g. oielab-dev, prod)</label>
+          <input name="key" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,63}">
+        </div>
+        <div>
+          <label>Display name</label>
+          <input name="display_name" placeholder="OIE 4.7 Lab">
+        </div>
+        <div>
+          <label>Mirth / OIE Base URL</label>
+          <input name="base_url" required placeholder="https://127.0.0.1:18443">
+        </div>
+        <div>
+          <label>Policy profile</label>
+          <select name="policy">
+            <option value="DEV">DEV</option>
+            <option value="TEST">TEST</option>
+            <option value="PROD">PROD (read-only)</option>
+          </select>
+        </div>
+        <div>
+          <label>Mirth service username (avoid admin)</label>
+          <input name="username" required placeholder="mirthcraft_dev">
+        </div>
+        <div>
+          <label>Mirth password (encrypted on disk)</label>
+          <input name="password" type="password" required>
+        </div>
+        <div>
+          <label>Vault passphrase (min 8 chars)</label>
+          <input name="passphrase" type="password" required minlength="8">
+        </div>
+        <div>
+          <label>TLS verification</label>
+          <select name="verify_ssl">
+            <option value="true">Verify SSL (required for PROD)</option>
+            <option value="false">Allow self-signed (DEV/TEST lab only)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+        <button class="primary" type="submit">Encrypt &amp; Save Profile</button>
+        <span class="sub">Credentials are never echoed back over HTTP.</span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const CSRF = "__MIRTHCRAFT_CSRF__";
+
+function showBanner(text, ok) {
+  const el = document.getElementById("banner");
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { "X-MirthCraft-CSRF": CSRF, "Content-Type": "application/json" },
+    credentials: "same-origin"
+  };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  return await res.json();
+}
+
+function fmtTtl(secs) {
+  if (!secs || secs <= 0) return "";
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+}
+
+function makeEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined && text !== null) el.textContent = String(text);
+  return el;
+}
+
+async function refresh() {
+  const data = await api("GET", "/api/profiles");
+  const root = document.getElementById("profiles");
+  if (!data.ok) { showBanner(data.detail || "Failed to load profiles", false); return; }
+  root.replaceChildren();
+  if (!data.profiles.length) {
+    const emptyCard = makeEl("div", "card");
+    const msg = makeEl("span", "sub", "No encrypted profiles yet. Add one below or run ");
+    const code = makeEl("code", "", "mirthcraft vault migrate");
+    msg.appendChild(code);
+    msg.appendChild(document.createTextNode("."));
+    emptyCard.appendChild(msg);
+    root.appendChild(emptyCard);
+    return;
+  }
+  const safePolicies = new Set(["DEV", "TEST", "PROD"]);
+  for (const p of data.profiles) {
+    const card = makeEl("div", "card");
+    const row = makeEl("div", "row");
+
+    const info = document.createElement("div");
+    info.appendChild(makeEl("strong", "", p.key));
+    info.appendChild(document.createTextNode(" "));
+    info.appendChild(makeEl("span", "sub", `(${p.display_name || p.key})`));
+    const pol = safePolicies.has(p.policy) ? p.policy : "DEV";
+    info.appendChild(makeEl("span", `badge b-${pol}`, pol));
+    if (p.unlocked) {
+      info.appendChild(makeEl("span", "badge b-ok", `UNLOCKED \u00b7 ${fmtTtl(p.remaining_seconds)}`));
+    } else {
+      info.appendChild(makeEl("span", "badge b-locked", "LOCKED"));
+    }
+
+    const actions = document.createElement("div");
+    actions.style.display = "flex";
+    actions.style.gap = "8px";
+    if (p.unlocked) {
+      const testBtn = makeEl("button", "primary", "Test Connection");
+      testBtn.addEventListener("click", () => testProfile(p.key));
+      actions.appendChild(testBtn);
+      const lockBtn = makeEl("button", "", "Lock");
+      lockBtn.addEventListener("click", () => lockProfile(p.key));
+      actions.appendChild(lockBtn);
+    }
+    const delBtn = makeEl("button", "danger", "Delete");
+    delBtn.addEventListener("click", () => deleteProfile(p.key));
+    actions.appendChild(delBtn);
+
+    row.appendChild(info);
+    row.appendChild(actions);
+    card.appendChild(row);
+
+    if (!p.unlocked) {
+      const bar = makeEl("div", "unlock-bar");
+      const pwInput = makeEl("input");
+      pwInput.id = `pw-${p.key}`;
+      pwInput.type = "password";
+      pwInput.placeholder = "Vault passphrase";
+      const ttlSelect = makeEl("select");
+      ttlSelect.id = `ttl-${p.key}`;
+      for (const optVal of ["1h", "4h", "8h"]) {
+        const opt = makeEl("option", "", optVal);
+        opt.value = optVal;
+        if (optVal === "8h") opt.selected = true;
+        ttlSelect.appendChild(opt);
+      }
+      const unlockBtn = makeEl("button", "primary", "Unlock");
+      unlockBtn.addEventListener("click", () => unlockProfile(p.key));
+      bar.appendChild(pwInput);
+      bar.appendChild(ttlSelect);
+      bar.appendChild(unlockBtn);
+      card.appendChild(bar);
+    }
+
+    const resBox = makeEl("div", "msg");
+    resBox.id = `res-${p.key}`;
+    card.appendChild(resBox);
+    root.appendChild(card);
+  }
+}
+
+async function unlockProfile(key) {
+  const pw = document.getElementById("pw-" + key).value;
+  const ttl = document.getElementById("ttl-" + key).value;
+  const r = await api("POST", `/api/profiles/${key}/unlock`, { passphrase: pw, ttl });
+  showBanner(r.ok ? `Unlocked ${key} (${r.policy})` : (r.detail || "Unlock failed"), r.ok);
+  await refresh();
+}
+
+async function lockProfile(key) {
+  const r = await api("POST", `/api/profiles/${key}/lock`, {});
+  showBanner(r.ok ? `Locked ${key}` : (r.detail || "Lock failed"), r.ok);
+  await refresh();
+}
+
+async function lockAll() {
+  const r = await api("POST", "/api/lock-all", {});
+  showBanner(r.ok ? `Locked ${r.locked_count} profile(s)` : "Lock failed", r.ok);
+  await refresh();
+}
+
+async function deleteProfile(key) {
+  if (!confirm(`Delete encrypted profile '${key}'?`)) return;
+  const r = await api("DELETE", `/api/profiles/${key}`);
+  showBanner(r.ok ? `Deleted ${key}` : (r.detail || "Delete failed"), r.ok);
+  await refresh();
+}
+
+async function testProfile(key) {
+  const el = document.getElementById("res-" + key);
+  el.textContent = "Testing live connection...";
+  el.className = "msg ok";
+  const r = await api("POST", `/api/profiles/${key}/test`, {});
+  if (r.ok) {
+    el.textContent = `Connected: engine v${r.engine_version}, ${r.channel_count} channel(s), ${r.latency_ms} ms`;
+    el.className = "msg ok";
+  } else {
+    el.textContent = r.detail || "Connection test failed";
+    el.className = "msg err";
+  }
+}
+
+async function saveProfile(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  const payload = Object.fromEntries(fd.entries());
+  payload.verify_ssl = payload.verify_ssl === "true";
+  payload.unlock_now = true;
+  const r = await api("POST", "/api/profiles", payload);
+  showBanner(r.ok ? `Encrypted & unlocked ${payload.key}` : (r.detail || "Save failed"), r.ok);
+  if (r.ok) ev.target.reset();
+  await refresh();
+}
+
+document.getElementById("btnRefresh").addEventListener("click", () => refresh());
+document.getElementById("btnLockAll").addEventListener("click", () => lockAll());
+document.getElementById("addForm").addEventListener("submit", saveProfile);
+refresh();
+</script>
+</body>
+</html>

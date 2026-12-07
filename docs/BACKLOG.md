@@ -183,6 +183,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | MC-128 | P2 | done | Live 0.3.10: `limit<=0` and `offset<0` silently clamped. Now `MessageFilterError` / `ok:false` (no silent clamp); high limits still cap at 100 with `truncated`. |
 | MC-129 | P2 | done | Live 0.3.10: `until < since` returned empty success. Now reject with `MessageFilterError` before Mirth is called. |
 | MC-130 | P3 | done | Live 0.3.10: allowlist was message-query only. `install_tool_allowlist` hardens every registered MCP tool (`extra=forbid` + `call_tool` pre-check). |
+| MC-131a | P0 | done | **Vault core ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)):** Per-profile encrypted `~/.mirthcraft/vault/<profile>.enc` (`scrypt` + `AES-256-GCM`, AAD-bound, `0600`) encrypting `base_url`, `username`, `password`, and profile settings; unit tests for wrong passphrase / tamper / AAD mismatch (`src/mirthcraft/core/vault.py`, `tests/test_vault.py`). |
+| MC-131b | P0 | done | **In-process unlock CLI & RAM session ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)):** `mirthcraft unlock <profile>` (TTY passphrase prompt, RAM-only decrypted profile via `create_mcp_server(runtime_profile=...)`, loopback-by-default HTTP with per-session Bearer auth, `--web` UI alias), `mirthcraft vault list`, `mirthcraft vault migrate`. |
+| MC-131c | P1 | done | **Hardened local Vault & Profile Admin UI ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)):** `mirthcraft ui` / `mirthcraft unlock --web` self-contained offline HTML panel (`src/mirthcraft/core/vault_ui.py`, `src/mirthcraft/data/vault_ui.html`; `127.0.0.1` only, one-time launch nonce, strict `Host`/`Origin`/CSRF/CSP, DOM-only rendering without `innerHTML`, write-only secrets) with profile CRUD, unlock/lock + TTL, and live connection test (`tests/test_vault_ui.py`). |
+| MC-131d | P1 | done | **Vault migration & `doctor` hardening ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)):** `mirthcraft vault migrate` from plaintext `environments.yaml` + `doctor` `credential_isolation` warning for plaintext `PROD` in shared-user stdio mode (`src/mirthcraft/tools/doctor.py`). |
+| MC-131e | P1 | done | **Container / network isolation ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)):** `BearerAuthMiddleware` + `MIRTHCRAFT_MCP_BEARER_TOKEN[_FILE]` on `mirthcraft serve --transport http` and isolated Docker deployment guide ([docs/lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md)). |
+| MC-131f | P2 | todo | **Optional background Unix-socket daemon ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)):** Persistent background `mirthcraft lock` / `vault status` daemon + thin `stdio` proxy so multiple IDE windows can share one unlocked RAM session without re-entering the passphrase. |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -210,11 +216,12 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-023 | P1 | done | Cut `v0.3.10` patch release + PyPI Trusted Publish ([releases/v0.3.10.md](releases/v0.3.10.md)); MC-127 closed |
 | OPS-024 | P1 | done | Cut `v0.3.11` patch release + PyPI Trusted Publish ([releases/v0.3.11.md](releases/v0.3.11.md)); MC-128–MC-130 closed |
 | OPS-025 | P1 | done | Cut `v0.3.12` patch release + PyPI Trusted Publish (absolute GitHub URLs for all README links on PyPI) |
+| OPS-026 | P1 | done | Cut `v0.4.0` minor release + PyPI Trusted Publish (ADR-0013: encrypted multi-profile vault, hardened local UI, `unlock`, `BearerAuthMiddleware`; `MC-131a`–`MC-131e` closed) |
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 | OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/); draft [case-study.md](outreach/case-study.md)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
 
 ---
-Updated: 2026-12-06T22:38:02Z  
+Updated: 2026-12-07T17:20:21Z  
 AI: Antigravity  
-Change: Closed OPS-025 (v0.3.12 cut for PyPI absolute README links).
+Change: Split MC-131 into MC-131a through MC-131e backed by ADR-0013 (encrypted multi-profile vault, unlock daemon & hardened local admin UI).

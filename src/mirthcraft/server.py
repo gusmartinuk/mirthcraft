@@ -14,6 +14,8 @@ from pydantic import Field
 from mirthcraft import __version__
 from mirthcraft.client.mirth_api import MirthClient
 from mirthcraft.config import (
+    AppDefaults,
+    EnvironmentProfile,
     PolicyProfile,
     Settings,
     allowed_tools,
@@ -43,8 +45,18 @@ from mirthcraft.tools import server_logs as server_logs_tools
 T = TypeVar("T")
 
 
-def create_mcp_server(settings: Settings | None = None) -> MCPServer:
-    settings, profile, defaults = resolve_active_profile(settings)
+def create_mcp_server(
+    settings: Settings | None = None,
+    *,
+    runtime_profile: tuple[EnvironmentProfile, str] | None = None,
+) -> MCPServer:
+    if runtime_profile is not None:
+        settings = settings or Settings()
+        profile, runtime_password = runtime_profile
+        defaults = AppDefaults()
+    else:
+        settings, profile, defaults = resolve_active_profile(settings)
+        runtime_password = None
     settings.workspace.mkdir(parents=True, exist_ok=True)
     settings.audit_dir.mkdir(parents=True, exist_ok=True)
 
@@ -79,7 +91,11 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
         nonlocal shared_client
         async with client_lock:
             if shared_client is None:
-                password = resolve_runtime_password(settings, profile)
+                password = (
+                    runtime_password
+                    if runtime_password is not None
+                    else resolve_runtime_password(settings, profile)
+                )
                 shared_client = MirthClient(profile, defaults, password=password)
             return shared_client
 
@@ -840,6 +856,32 @@ def create_mcp_server(settings: Settings | None = None) -> MCPServer:
 
     install_tool_allowlist(mcp)
     return mcp
+
+
+def run_streamable_http_server(
+    server: MCPServer,
+    *,
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    path: str = "/mcp",
+    bearer_token: str | None = None,
+) -> None:
+    """Run Streamable HTTP MCP, wrapping with BearerAuthMiddleware when configured."""
+    if not bearer_token:
+        server.run(
+            transport="streamable-http",
+            host=host,
+            port=port,
+            streamable_http_path=path,
+        )
+        return
+    import uvicorn
+
+    from mirthcraft.core.vault_ui import BearerAuthMiddleware
+
+    asgi_app = server.streamable_http_app(streamable_http_path=path)
+    wrapped = BearerAuthMiddleware(asgi_app, bearer_token)
+    uvicorn.run(wrapped, host=host, port=port)
 
 
 def main() -> None:

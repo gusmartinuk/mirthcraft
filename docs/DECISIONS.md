@@ -14,10 +14,11 @@
 | [ADR-0010](adr/0010-zero-friction-onboarding.md) | Zero-friction onboarding (`uvx`, `~/.mirthcraft/`, `init`/`doctor`/`demo`, Docker scope) | Accepted | 2026-12-05 |
 | [ADR-0011](adr/0011-no-em-dash-writing-style.md) | Writing style without em dashes (U+2014) | Accepted | 2026-12-05 |
 | [ADR-0012](adr/0012-message-query-fail-closed-filters.md) | Fail-closed message query filters (`list_messages` / `count_messages`) | Accepted | 2026-12-06 |
+| [ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md) | Encrypted multi-profile vault, unlock daemon & hardened local admin UI | Accepted | 2026-12-07 |
 
 New decisions: copy [`templates/adr.md`](templates/adr.md), add a row here, stamp CHANGELOG.
 
 ---
-Updated: 2026-12-06T10:53:10Z  
-AI: Composer (Cursor)  
-Change: Added ADR-0012 (fail-closed message query filters).
+Updated: 2026-12-07T17:20:21Z  
+AI: Antigravity  
+Change: Added ADR-0013 (encrypted multi-profile vault, unlock daemon & local admin UI).

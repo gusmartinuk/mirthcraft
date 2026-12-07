@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.config import (
+    PolicyProfile,
     Settings,
     discover_environments_path,
     expand_config_path,
@@ -346,6 +347,25 @@ def run_doctor(
                     details={k: v for k, v in cred_details.items() if k != "resolved"},
                 )
             )
+
+    # Check 3b: credential isolation guidance for PROD plaintext configs (ADR-0013 / MC-131d)
+    if profile.policy == PolicyProfile.PROD and password:
+        report.add(
+            DoctorCheck(
+                name="credential_isolation",
+                ok=True,
+                severity="warning",
+                message=(
+                    "PROD profile uses plaintext config/secret files accessible to "
+                    "shell-capable AI agents running under the same OS user"
+                ),
+                hint=(
+                    "Migrate to encrypted vault (`mirthcraft vault migrate` + "
+                    "`mirthcraft unlock` or `mirthcraft ui`) or run isolated "
+                    "`mirthcraft-http` with Bearer auth (see ADR-0013)."
+                ),
+            )
+        )
 
     # Check 4: live connectivity
     if offline:
