@@ -1,6 +1,6 @@
 # MirthCraft documentation index
 
-All committed project records are **English**. Local operator commands may be Turkish; AI agents must write docs, commits, PRs, backlog, and ADRs in English.
+Project documentation index for MirthCraft.
 
 ## Document map
 
@@ -28,7 +28,6 @@ All committed project records are **English**. Local operator commands may be Tu
 | [reviews/](reviews/) | Peer AI audit reports and handoff feedback |
 | [outreach/](outreach/) | Public launch plan and outreach outlines (YouTube, site, LinkedIn) |
 | [design/message-query.md](design/message-query.md) | Message list/count MCP family (filters, traps, acceptance) |
-| `scratch/spec1.md` (gitignored) | Historical Turkish draft; superseded by SPEC.md |
 
 ## Documentation stamp & style rules (mandatory)
 

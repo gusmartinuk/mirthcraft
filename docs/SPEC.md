@@ -1,7 +1,6 @@
 # MirthCraft: Technical Specification
 
-Normative product and engineering specification.  
-Supersedes the historical Turkish draft in gitignored `scratch/spec1.md` for all implementation decisions.
+Normative product and engineering specification for MirthCraft.
 
 ## 1. Summary
 

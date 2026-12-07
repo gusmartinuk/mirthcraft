@@ -153,7 +153,7 @@ mirthcraft control <channel-uuid> start   # dry-run; add --apply for real
 
 ## Documentation
 
-All project records live under [`docs/`](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/README.md) and are written in **English** (public-repo ready). Local spoken/command language may be Turkish; committed artifacts stay English.
+Project documentation lives under [`docs/`](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/README.md):
 
 | Doc | Purpose |
 | --- | --- |
