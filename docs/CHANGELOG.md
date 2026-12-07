@@ -5,6 +5,10 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-07T21:59:10Z · Antigravity
+
+- **Docs hygiene:** Moved marketing/outreach drafts (`docs/outreach/`) out of the public repo into gitignored `scratch/outreach/`, cleaned dangling links in `docs/README.md`, `docs/BACKLOG.md`, and `docs/ROADMAP.md`, and generalized the local-chat line in `docs/AI_ORCHESTRATION.md`.
+
 ### 2026-12-07T21:54:00Z · Antigravity
 
 - **Docs hygiene (`README.md`, `docs/README.md`, `docs/SPEC.md`):** Removed internal/draft language notes ("public-repo ready", Turkish/scratch references) from public-facing front-door docs.

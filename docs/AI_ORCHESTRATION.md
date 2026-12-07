@@ -35,7 +35,7 @@ flowchart TD
 | Surface | Language |
 | --- | --- |
 | GitHub (docs, commits, PRs, issues, ADRs, backlog) | **English** |
-| Local chat with Gus | Turkish OK |
+| Local operator chat | Any language |
 | Code identifiers / comments | English |
 
 ## Autonomy boundaries

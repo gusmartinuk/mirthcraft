@@ -26,7 +26,6 @@ Project documentation index for MirthCraft.
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and documentation standards |
 | [templates/](templates/) | Issue / session note templates |
 | [reviews/](reviews/) | Peer AI audit reports and handoff feedback |
-| [outreach/](outreach/) | Public launch plan and outreach outlines (YouTube, site, LinkedIn) |
 | [design/message-query.md](design/message-query.md) | Message list/count MCP family (filters, traps, acceptance) |
 
 ## Documentation stamp & style rules (mandatory)

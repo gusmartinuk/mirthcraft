@@ -146,7 +146,7 @@ Locked by [ADR-0010](adr/0010-zero-friction-onboarding.md); implementation detai
 
 ## Launch & Outreach (Phase 7)
 
-Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em dashes).
+All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em dashes).
 
 | ID | Priority | Status | Item |
 | --- | --- | --- | --- |
@@ -217,9 +217,9 @@ Ordered plan in [outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md). All public c
 | OPS-024 | P1 | done | Cut `v0.3.11` patch release + PyPI Trusted Publish ([releases/v0.3.11.md](releases/v0.3.11.md)); MC-128–MC-130 closed |
 | OPS-025 | P1 | done | Cut `v0.3.12` patch release + PyPI Trusted Publish (absolute GitHub URLs for all README links on PyPI) |
 | OPS-026 | P1 | done | Cut `v0.4.0` minor release + PyPI Trusted Publish (ADR-0013: encrypted multi-profile vault, hardened local UI, `unlock`, `BearerAuthMiddleware`; `MC-131a`–`MC-131e` closed) |
-| OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
-| OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/); draft [case-study.md](outreach/case-study.md)) |
-| OPS-014 | P1 | todo | Publish LinkedIn two-post launch series ([LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)) |
+| OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips |
+| OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/)) |
+| OPS-014 | P1 | todo | Publish LinkedIn two-post launch series |
 
 ---
 Updated: 2026-12-07T17:20:21Z  

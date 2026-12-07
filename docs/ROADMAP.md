@@ -42,7 +42,7 @@ Make MirthCraft turnkey for healthcare integration engineers outside Python/git 
 
 ## Phase 7: Launch & outreach (in progress)
 
-Sector-facing launch through Gus's personal site, YouTube, and LinkedIn ([outreach/LAUNCH_PLAN.md](outreach/LAUNCH_PLAN.md)):
+Sector-facing launch through Gus's personal site, YouTube, and LinkedIn:
 
 1. Repo polish: trademark notice (**MC-103** done), em dash removal + **ADR-0011** (**MC-104** done), and **`v0.3.1`** release (**OPS-011** done).
 2. YouTube 3 to 4 min demo video + 45 to 60s LinkedIn native clip (**OPS-012**).
