@@ -10,13 +10,14 @@ Captured: 2026-12-08T18:02:20Z · AI: Antigravity
   - Dual-mode AI auth (Session Key + 6-char confirmed browser pairing via `mirthcraft connect`)
   - Channel revision auto-sync + immutable local snapshot history + semantic JS/JSON `diff_channel_revisions` + lint-gated DEV `rollback_channel_revision`
   - Optional cross-platform tray companion (`mirthcraft[tray]`, `--tray`)
-- Open: **OPS-027** (blog + `gusmartin.co.uk` MirthCraft Product & Case-Study showcase), **OPS-014** (LinkedIn two-post series), **MC-126** (configurable timezone).
+- Open: **OPS-014** (LinkedIn two-post series), **MC-126** (configurable timezone).
 
 ## Links
 
 - Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.5.0
 - PyPI: https://pypi.org/project/mirthcraft/0.5.0/
-- Case study: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/
+- Product & case studies: https://gusmartin.co.uk/mirthcraft/
+- Architecture post: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/
 - Design: [adr/0014-control-center-hub-and-revision-history.md](adr/0014-control-center-hub-and-revision-history.md) · [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md)
 
 ## Next

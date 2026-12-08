@@ -5,6 +5,14 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-08T18:43:00Z · Antigravity
+
+- **Control Center UI (`src/mirthcraft/data/control_center.html`):** Updated the VS Code Copilot IDE snippet to use `"mcpServers"` with `"type": "http"` matching GitHub Copilot's MCP config format.
+
+### 2026-12-08T18:13:00Z · Antigravity
+
+- **OPS-027 done:** Dedicated MirthCraft `v0.5.0` Product & Case-Study showcase live at `https://gusmartin.co.uk/mirthcraft/` (Control Center screenshot, cross-server migration, live governance, semantic revision diff) and architecture blog updated (`https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/`).
+
 ## [0.5.0] - 2026-12-08
 
 ### 2026-12-08T18:02:20Z · Antigravity

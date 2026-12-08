@@ -225,7 +225,7 @@ All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em 
 | OPS-012 | P1 | done | Published YouTube Part 1 (`https://youtu.be/sIrRH7nsMc8`) and Part 2 (`https://youtu.be/DGy5m_0Fyns`) + LinkedIn native clips |
 | OPS-013 | P1 | done | Published engineering case study on gusmartin.co.uk ([mirthcraft-zero-trust-mcp](https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/)) |
 | OPS-014 | P1 | todo | Publish LinkedIn two-post launch series |
-| OPS-027 | P1 | todo | **`v0.5.0` Release, Docs & Product Showcase ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):** Cursor security audit, `v0.5.0` GitHub/PyPI release, full README/QUICKSTART/MCP refresh with Control Center visuals, blog update, and dedicated MirthCraft Product & Case-Study section on `gusmartin.co.uk`. |
+| OPS-027 | P1 | done | **`v0.5.0` Release, Docs & Product Showcase ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):** Cursor security re-audit approved, `v0.5.0` GitHub/PyPI Trusted Publish live, README/QUICKSTART/MCP refreshed, blog updated, and dedicated MirthCraft Product & Case-Study showcase live at https://gusmartin.co.uk/mirthcraft/. |
 
 ---
 Updated: 2026-12-08T17:17:37Z  
