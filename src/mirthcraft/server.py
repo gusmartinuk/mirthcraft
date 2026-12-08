@@ -605,6 +605,26 @@ def create_mcp_server(
                 _diff(),
             )
 
+    if "compare_channels" in registered:
+
+        @mcp.tool()
+        async def compare_channels(
+            left_channel_id: str,
+            right_channel_id: str,
+        ) -> dict[str, Any]:
+            """Compare two live channels on the active server in RAM (readable JS/JSON diff)."""
+            client = await _get_client()
+            return await _run(
+                "compare_channels",
+                {
+                    "left_channel_id": left_channel_id,
+                    "right_channel_id": right_channel_id,
+                },
+                revisions_core.compare_live_channels(
+                    client, left_channel_id, client, right_channel_id
+                ),
+            )
+
     if "list_channel_revisions" in registered:
 
         @mcp.tool()

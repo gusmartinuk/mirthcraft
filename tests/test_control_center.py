@@ -373,6 +373,7 @@ async def test_live_streamable_http_mcp_through_control_center_hub(tmp_path: Pat
                 await prod_sess.initialize()
                 prod_tools = {t.name for t in (await prod_sess.list_tools()).tools}
                 assert "list_channels" in prod_tools
+                assert "compare_channels" in prod_tools
                 assert "list_channel_revisions" in prod_tools
                 for forbidden in (
                     "push_channel",

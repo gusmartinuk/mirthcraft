@@ -635,6 +635,67 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
         )
 
     @mcp.tool()
+    async def compare_channels(
+        left_channel_id: str,
+        right_channel_id: str,
+        left_target: str | None = None,
+        right_target: str | None = None,
+    ) -> dict[str, Any]:
+        """Compare two live channels (same server or cross-server) in RAM (JS/JSON diffs).
+
+        Does not require pull_channels or local disk access. Returns a concise file summary
+        (+added/-removed lines) and unified diffs per changed script or connector property.
+        """
+        started = time.perf_counter()
+        target_label = f"{left_target or 'default'}..{right_target or 'default'}"
+        try:
+            l_prof, l_pw, l_caps, _l_ws = hub.resolve_target(left_target)
+            r_prof, r_pw, r_caps, _r_ws = hub.resolve_target(right_target)
+            target_label = (
+                l_prof.key if l_prof.key == r_prof.key else f"{l_prof.key}->{r_prof.key}"
+            )
+            for prof, caps in ((l_prof, l_caps), (r_prof, r_caps)):
+                if not caps.allows_tool("compare_channels", prof.policy):
+                    raise PermissionError(
+                        f"Tool 'compare_channels' is disabled for {prof.key!r} "
+                        f"(policy={prof.policy.value})."
+                    )
+            l_client = await hub.get_client(l_prof, l_pw)
+            r_client = await hub.get_client(r_prof, r_pw)
+            res = await revisions_core.compare_live_channels(
+                l_client, left_channel_id, r_client, right_channel_id
+            )
+            elapsed = int((time.perf_counter() - started) * 1000)
+            hub.record_activity(
+                target=target_label,
+                tool="compare_channels",
+                status="ok",
+                latency_ms=elapsed,
+                detail=f"{res.get('files_changed', 0)} file(s) changed",
+            )
+            return res
+        except PermissionError as exc:
+            elapsed = int((time.perf_counter() - started) * 1000)
+            hub.record_activity(
+                target=target_label,
+                tool="compare_channels",
+                status="blocked",
+                latency_ms=elapsed,
+                detail=str(exc),
+            )
+            raise ToolError(str(exc)) from exc
+        except ValueError as exc:
+            elapsed = int((time.perf_counter() - started) * 1000)
+            hub.record_activity(
+                target=target_label,
+                tool="compare_channels",
+                status="error",
+                latency_ms=elapsed,
+                detail=str(exc),
+            )
+            raise ToolError(str(exc)) from exc
+
+    @mcp.tool()
     async def list_channel_revisions(
         channel_id: str,
         target: str | None = None,

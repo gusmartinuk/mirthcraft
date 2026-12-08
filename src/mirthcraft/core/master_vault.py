@@ -65,6 +65,7 @@ TOOL_CAPABILITY_GROUP: dict[str, str] = {
     "validate_workspace": "read",
     "scaffold_channel": "read",
     "diff_channel": "read",
+    "compare_channels": "read",
     "list_channel_revisions": "read",
     "diff_channel_revisions": "read",
     "export_backup": "read",

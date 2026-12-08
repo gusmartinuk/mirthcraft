@@ -17,6 +17,7 @@ from mirthcraft.config import (
 )
 from mirthcraft.core.revisions import (
     RevisionHistoryStore,
+    compare_live_channels,
     diff_channel_revisions,
     diff_channel_xml_semantic,
     extract_channel_revision,
@@ -235,3 +236,32 @@ async def test_rollback_blocked_by_workspace_linter(tmp_path: Path) -> None:
     assert res["ok"] is False
     assert res["action"] == "blocked"
     assert "linter" in (res.get("detail") or "").lower()
+
+
+@respx.mock
+async def test_compare_live_channels_cross_server_in_ram() -> None:
+    """MC-145: compare_live_channels diffs two servers in RAM with concise summary."""
+    xml_a = FIXTURE_XML.read_text(encoding="utf-8")
+    xml_b = xml_a.replace("<port>6661</port>", "<port>6672</port>")
+
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    respx.get(f"https://mirth.test/api/channels/{CID}").mock(
+        return_value=httpx.Response(200, text=xml_a)
+    )
+
+    respx.post("https://mirth.prod/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.prod/api/users/_logout").mock(return_value=httpx.Response(204))
+    respx.get(f"https://mirth.prod/api/channels/{CID}").mock(
+        return_value=httpx.Response(200, text=xml_b)
+    )
+
+    async with (
+        MirthClient(_dev_profile(), AppDefaults(), password="secret") as left,
+        MirthClient(_prod_profile(), AppDefaults(), password="secret") as right,
+    ):
+        diff = await compare_live_channels(left, CID, right, CID)
+    assert diff["ok"] is True
+    assert diff["identical"] is False
+    assert diff["files_changed"] >= 1
+    assert any("+1/-1" in line for line in diff["summary"])

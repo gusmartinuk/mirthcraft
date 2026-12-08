@@ -5,6 +5,17 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.5.1] - 2026-12-08
+
+### 2026-12-08T19:28:00Z · Antigravity
+
+- **Version:** Patch bump to `0.5.1` (tag + GitHub Release -> PyPI Trusted Publish).
+- **Docs (`README.md`, `docs/MCP.md`):** Added the full grouped **MCP Tool Catalog (31 tools)** with policy gates and descriptions.
+
+### 2026-12-08T19:10:00Z · Antigravity
+
+- **MC-145 (MCP-first `compare_channels`):** Added read-only `compare_channels` MCP tool (DEV/TEST/PROD; supports same-server and cross-server comparisons in RAM without local disk pulls) returning a concise file summary (`+added/-removed`) and readable unified JS/JSON diffs (`src/mirthcraft/core/revisions.py`, `src/mirthcraft/core/hub_mcp.py`, `src/mirthcraft/server.py`); improved `list_channel_revisions` guidance when only 1 snapshot exists; kept Control Center UI strictly focused on vault and access governance.
+
 ### 2026-12-08T18:43:00Z · Antigravity
 
 - **Control Center UI (`src/mirthcraft/data/control_center.html`):** Updated the VS Code Copilot IDE snippet to use `"mcpServers"` with `"type": "http"` matching GitHub Copilot's MCP config format.

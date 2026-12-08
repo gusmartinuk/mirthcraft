@@ -46,6 +46,8 @@ class RevisionSnapshot(BaseModel):
 class FileDiff(BaseModel):
     path: str
     change: Literal["added", "removed", "changed"]
+    added_lines: int = 0
+    removed_lines: int = 0
     unified_diff: str = ""
 
 
@@ -58,6 +60,7 @@ class SemanticRevisionDiff(BaseModel):
     from_revision: int | None = None
     to_revision: int | None = None
     files_changed: int = 0
+    summary: list[str] = Field(default_factory=list)
     changes: list[FileDiff] = Field(default_factory=list)
     detail: str | None = None
 
@@ -278,7 +281,7 @@ def diff_channel_xml_semantic(
             lines_a = text_a.splitlines(keepends=True)
             lines_b = text_b.splitlines(keepends=True)
 
-        udiff = "".join(
+        diff_lines = list(
             difflib.unified_diff(
                 lines_a,
                 lines_b,
@@ -287,11 +290,29 @@ def diff_channel_xml_semantic(
                 n=3,
             )
         )
+        added_lines = sum(
+            1 for ln in diff_lines if ln.startswith("+") and not ln.startswith("+++")
+        )
+        removed_lines = sum(
+            1 for ln in diff_lines if ln.startswith("-") and not ln.startswith("---")
+        )
+        udiff = "".join(diff_lines)
         if len(udiff) > budget:
             udiff = udiff[: max(0, budget)] + "\n... [diff truncated]"
         budget = max(0, budget - len(udiff))
-        changes.append(FileDiff(path=rel, change=change, unified_diff=udiff))
+        changes.append(
+            FileDiff(
+                path=rel,
+                change=change,
+                added_lines=added_lines,
+                removed_lines=removed_lines,
+                unified_diff=udiff,
+            )
+        )
 
+    summary = [
+        f"{c.path} ({c.change}, +{c.added_lines}/-{c.removed_lines})" for c in changes
+    ]
     return SemanticRevisionDiff(
         ok=True,
         identical=len(changes) == 0,
@@ -301,11 +322,33 @@ def diff_channel_xml_semantic(
         from_revision=extract_channel_revision(raw_from),
         to_revision=extract_channel_revision(raw_to),
         files_changed=len(changes),
+        summary=summary,
         changes=changes,
         detail=(
             None if changes else "No semantic script or connector differences between revisions."
         ),
     )
+
+
+async def compare_live_channels(
+    left_client: MirthClient,
+    left_channel_id: str,
+    right_client: MirthClient,
+    right_channel_id: str,
+) -> dict[str, Any]:
+    """Compare two live channels in RAM (same server or cross-server); zero disk access."""
+    left_xml = await left_client.get_channel_xml(left_channel_id)
+    right_xml = await right_client.get_channel_xml(right_channel_id)
+    left_name = extract_channel_name(left_xml) or left_channel_id[:8]
+    right_name = extract_channel_name(right_xml) or right_channel_id[:8]
+    diff = diff_channel_xml_semantic(
+        left_xml,
+        right_xml,
+        channel_id=left_channel_id,
+        from_label=f"{left_client.profile.key}/{left_name}",
+        to_label=f"{right_client.profile.key}/{right_name}",
+    )
+    return diff.as_dict()
 
 
 async def list_channel_revisions(
@@ -334,6 +377,15 @@ async def list_channel_revisions(
             snaps = store.list_snapshots(channel_id)
         except MirthApiError:
             pass
+    note: str | None = None
+    if len(snaps) <= 1:
+        note = (
+            "Only 1 snapshot is currently captured. Open-source Mirth Connect and standard OIE "
+            "do not retain prior channel XML revisions on the server without the commercial "
+            "History extension; MirthCraft automatically snapshots every revision on "
+            "pull_channels and push_channel. Do not search the local filesystem for older XMLs. "
+            "To compare two live channels (same or different servers), call compare_channels."
+        )
     return {
         "ok": True,
         "channel_id": channel_id,
@@ -341,6 +393,7 @@ async def list_channel_revisions(
         "live_revision": live_revision,
         "snapshot_count": len(snaps),
         "revisions": [s.model_dump() for s in snaps],
+        "note": note,
     }
 
 

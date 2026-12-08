@@ -111,6 +111,21 @@ pip install -e ".[dev]"
 # mcp.json command → absolute path to .venv/bin/mirthcraft  OR use uvx against a published build
 ```
 
+## MCP Tool Catalog (31 tools)
+
+Every tool enforces strict argument allowlists (`extra=forbid`) and live policy/capability checks. Under `PROD`, write/deploy/control/test/rollback tools are omitted from `list_tools()`.
+
+| Category | Tools | Policy | Purpose |
+| --- | --- | --- | --- |
+| **Gateway** | `list_targets` | All | List currently enabled Mirth/OIE servers and their live Control Center permissions. |
+| **Discovery** | `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD | Inspect engine version, channel states/revisions, routing topology, templates, and masked config map keys. |
+| **Diagnostics** | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* | Fail-closed filtered message queries, traces, events, and server logs with mandatory PHI/NHS/secret redaction. |
+| **Diff & History** | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD | Live in-RAM cross-server or same-server channel comparison, workspace diff, and readable JS/JSON revision history diffs. |
+| **Workspace** | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD | Decompile XML to `.js`/`.json`, lint with Rhino E4X-aware checks, and scaffold from verified bases. |
+| **Write & Rollback** | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision` | DEV only | Lint-gated dry-run-by-default uploads with read-back verification, revision auto-sync, and safe rollback. |
+| **Lifecycle & Test** | `deploy_channels`, `control_channel`, `run_test_scenario` | DEV / DEV+TEST | Deploy/undeploy, start/stop/pause/resume/halt, and synthetic MLLP/HTTP test runner. |
+| **Release & Backup** | `export_backup`, `prepare_prod_release` | DEV / TEST / PROD | Timestamped XML/template/global-script backups and offline DEV-vs-PROD release comparison. |
+
 ## Smoke after wiring
 
 ```bash

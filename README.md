@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring, with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha, Phases 1–9 complete; **`mirthcraft==0.5.0`** on PyPI  
+**Status:** Alpha, Phases 1–9 complete; **`mirthcraft==0.5.1`** on PyPI  
 **Python:** 3.12+
 
 ![MirthCraft offline CLI demo](https://raw.githubusercontent.com/gusmartinuk/mirthcraft/main/docs/assets/mirthcraft-demo.gif)
@@ -74,6 +74,21 @@ This is not a 1:1 REST wrapper. Design principles:
 3. **Privacy by design**: message content is redacted before it reaches the model.
 4. **Git-friendly workspace**: develop locally; MCP syncs, validates, and prepares releases.
 
+## MCP Tool Catalog (31 tools)
+
+All tools enforce strict argument allowlists (`extra=forbid`), mandatory PHI/secret redaction on diagnostics, and live Control Center permissions (`PROD` omits write/deploy/control/test/rollback tools from `list_tools()`).
+
+| Category | Tools | Policy | Description |
+| --- | --- | --- | --- |
+| **Control Center** | `list_targets` | All | List currently enabled Mirth/OIE servers and their live permissions (no secrets). |
+| **Discovery** | `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD | Inspect engine version, channel states/revisions, routing graphs, endpoints, templates, and masked config map keys. |
+| **Diagnostics (PHI-redacted)** | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* | Fail-closed filtered message counts/summaries/traces, server events, and Server Log lines with mandatory HL7/NHS/secret redaction. (*`search_server_logs` requires `Logs` enabled + `channel_id` on PROD.) |
+| **Comparison & Revision History** | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD | Compare two live channels in RAM (same server or cross-server, zero disk pulls), diff workspace vs server, inspect captured revision snapshots, and view readable JS/JSON unified diffs. |
+| **Workspace & Authoring** | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD | Decompile XML into clean `.js`/`.json` files, lint with Rhino E4X-aware tree-sitter gates, and clone channels from verified bases (no invented XStream). |
+| **Write & Rollback** | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision` | DEV only (`Write`) | Lint-gated, dry-run-by-default uploads with post-push read-back verification, automatic `<revision>` sync, and safe forward-bumping revision rollback. |
+| **Lifecycle & Testing** | `deploy_channels`, `control_channel`, `run_test_scenario` | DEV (`Deploy`) / DEV+TEST (`Test`) | Dry-run-by-default deploy/undeploy and start/stop/pause/resume/halt controls; synthetic MLLP/HTTP test scenario runner with redacted ACK checks. |
+| **Backup & Release Prep** | `export_backup`, `prepare_prod_release` | DEV / TEST / PROD | Export timestamped XML + code template + global script backups and run offline DEV-vs-PROD release diffs. |
+
 ## Install
 
 ```bash
@@ -82,7 +97,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.5.0
+# pin: pip install mirthcraft==0.5.1
 
 mirthcraft info
 mirthcraft doctor --offline
