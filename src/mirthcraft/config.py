@@ -36,6 +36,9 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "validate_workspace",
         "scaffold_channel",
         "diff_channel",
+        "list_channel_revisions",
+        "diff_channel_revisions",
+        "rollback_channel_revision",
         "push_channel",
         "push_code_template",
         "push_global_scripts",
@@ -86,6 +89,13 @@ TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
     "validate_workspace": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "scaffold_channel": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "diff_channel": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
+    "list_channel_revisions": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
+    "diff_channel_revisions": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
+    "rollback_channel_revision": frozenset({PolicyProfile.DEV}),
     "push_channel": frozenset({PolicyProfile.DEV}),
     "push_code_template": frozenset({PolicyProfile.DEV}),
     "push_global_scripts": frozenset({PolicyProfile.DEV}),

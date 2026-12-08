@@ -24,6 +24,7 @@ from mirthcraft.config import (
     resolve_active_profile,
     resolve_runtime_password,
 )
+from mirthcraft.core import revisions as revisions_core
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.mcp_allowlist import install_tool_allowlist
 from mirthcraft.core.redactor import Redactor
@@ -602,6 +603,71 @@ def create_mcp_server(
                     "against_server": against_server,
                 },
                 _diff(),
+            )
+
+    if "list_channel_revisions" in registered:
+
+        @mcp.tool()
+        async def list_channel_revisions(channel_id: str) -> dict[str, Any]:
+            """List captured local channel revisions and current live server revision."""
+            client = await _get_client()
+            return await _run(
+                "list_channel_revisions",
+                {"channel_id": channel_id},
+                revisions_core.list_channel_revisions(client, settings.workspace, channel_id),
+            )
+
+    if "diff_channel_revisions" in registered:
+
+        @mcp.tool()
+        async def diff_channel_revisions(
+            channel_id: str,
+            from_revision: int,
+            to_revision: int | None = None,
+        ) -> dict[str, Any]:
+            """Semantic JS/JSON unified diff between two channel revisions (or vs live server)."""
+            client = await _get_client() if to_revision is None else None
+            return await _run(
+                "diff_channel_revisions",
+                {
+                    "channel_id": channel_id,
+                    "from_revision": from_revision,
+                    "to_revision": to_revision,
+                },
+                revisions_core.diff_channel_revisions(
+                    client,
+                    settings.workspace,
+                    channel_id,
+                    from_revision,
+                    to_revision=to_revision,
+                ),
+            )
+
+    if "rollback_channel_revision" in registered:
+
+        @mcp.tool()
+        async def rollback_channel_revision(
+            channel_id: str,
+            to_revision: int,
+            dry_run: bool = True,
+        ) -> dict[str, Any]:
+            """Rollback channel to a captured revision (DEV only; bumps server revision forward)."""
+            client = await _get_client()
+            return await _run(
+                "rollback_channel_revision",
+                {
+                    "channel_id": channel_id,
+                    "to_revision": to_revision,
+                    "dry_run": dry_run,
+                },
+                revisions_core.rollback_channel_revision(
+                    client,
+                    settings.workspace,
+                    channel_id,
+                    to_revision,
+                    dry_run=dry_run,
+                    standards_path=settings.coding_standards_path(),
+                ),
             )
 
     if "push_channel" in registered:

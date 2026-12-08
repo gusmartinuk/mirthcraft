@@ -13,6 +13,7 @@ from lxml import etree
 from mirthcraft.client.mirth_api import MirthClient
 from mirthcraft.core.global_scripts import parse_global_scripts_map, scripts_meta, slug_for_key
 from mirthcraft.core.linter import WorkspaceLinter
+from mirthcraft.core.revisions import RevisionHistoryStore
 from mirthcraft.core.xml_engine import XmlEngine, slugify
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
@@ -38,10 +39,18 @@ async def pull_channels(
         channels = [c for c in channels if str(c.get("id")) in wanted]
 
     pulled: list[dict[str, str]] = []
+    history = RevisionHistoryStore(workspace.resolve())
     for channel in channels:
         channel_id = str(channel.get("id"))
         xml = await client.get_channel_xml(channel_id)
         channel_dir = engine.decompile_channel(xml, workspace.resolve()).resolve()
+        history.record_snapshot(
+            channel_id,
+            xml,
+            channel_name=str(channel.get("name") or ""),
+            source="pull",
+            target=client.profile.key,
+        )
         pulled.append(
             {
                 "id": channel_id,

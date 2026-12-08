@@ -15,10 +15,11 @@
 | [ADR-0011](adr/0011-no-em-dash-writing-style.md) | Writing style without em dashes (U+2014) | Accepted | 2026-12-05 |
 | [ADR-0012](adr/0012-message-query-fail-closed-filters.md) | Fail-closed message query filters (`list_messages` / `count_messages`) | Accepted | 2026-12-06 |
 | [ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md) | Encrypted multi-profile vault, unlock daemon & hardened local admin UI | Accepted | 2026-12-07 |
+| [ADR-0014](adr/0014-control-center-hub-and-revision-history.md) | Unified Control Center Hub, Master Vault, Live Governance & Semantic Revision History (`v0.5.0`) | Accepted | 2026-12-08 |
 
 New decisions: copy [`templates/adr.md`](templates/adr.md), add a row here, stamp CHANGELOG.
 
 ---
-Updated: 2026-12-07T17:20:21Z  
+Updated: 2026-12-08T17:17:37Z  
 AI: Antigravity  
-Change: Added ADR-0013 (encrypted multi-profile vault, unlock daemon & local admin UI).
+Change: Added ADR-0014 (v0.5.0 Control Center Hub, Master Vault, Live Governance, and Semantic Revision History).

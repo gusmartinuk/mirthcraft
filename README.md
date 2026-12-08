@@ -3,7 +3,7 @@
 MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring, with environment policy gates and PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha, Phases 1–6 complete; **`mirthcraft==0.4.1`** on PyPI  
+**Status:** Alpha, Phases 1–9 complete; **`mirthcraft==0.5.0`** on PyPI  
 **Python:** 3.12+
 
 ![MirthCraft offline CLI demo](https://raw.githubusercontent.com/gusmartinuk/mirthcraft/main/docs/assets/mirthcraft-demo.gif)
@@ -44,23 +44,26 @@ Antigravity & Cursor MCP (default setup after `init`; zero secrets, CWD-safe):
 - **Other MCP clients:** Works with **OpenHands** (one-prompt PyPI install), **VS Code** (GitHub Copilot, Cline, Kilo Code), **Codex**, **Gemini CLI**, and **Claude Code**. Recipes in [docs/QUICKSTART.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md) and [docs/MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/MCP.md).
 - **Fallbacks:** `pipx install mirthcraft` or `pip install mirthcraft`.
 
-### Encrypted Multi-Profile Vault & Local Admin UI (`v0.4.0`)
+### Control Center Hub & Single Master Vault (Recommended)
 
-For shell-capable AI agents or `PROD` targets where plaintext `~/.mirthcraft/secrets/` files are not enough ([ADR-0013](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/adr/0013-encrypted-profile-vault-and-local-ui.md)):
+Launch one local-only (`127.0.0.1:8765`) Control Center that serves **both** the encrypted Master Vault Web UI and the live MCP Gateway ([ADR-0014](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/adr/0014-control-center-hub-and-revision-history.md)):
 
 ```bash
-# Hardened local-only (127.0.0.1) Vault & Profile Manager UI (add/edit/delete, unlock/lock, live connection test)
-uvx mirthcraft ui
+# Launch Control Center (Master Vault UI + live /mcp & /mcp/<profile> gateway)
+uvx mirthcraft
+# Optional desktop system tray icon (pip install 'mirthcraft[tray]'):
+# uvx mirthcraft start --tray
 
-# Or migrate an existing profile from environments.yaml into ~/.mirthcraft/vault/<profile>.enc
-uvx mirthcraft vault migrate
-uvx mirthcraft vault list
-
-# Unlock a profile into RAM and serve Streamable HTTP MCP with per-session Bearer auth (Ctrl+C to lock)
-uvx mirthcraft unlock <profile>
+# Pair a CLI or AI client via 6-character browser approval
+uvx mirthcraft connect --name "VS Code"
 ```
 
-Full isolated-MCP architecture guide: [docs/lab/ISOLATED_HTTP_MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/ISOLATED_HTTP_MCP.md).
+- **One Master Passphrase:** Encrypts all Mirth/OIE server credentials locally (`~/.mirthcraft/vault.enc`, `scrypt` + `AES-256-GCM`, `0600`). Edit URLs or usernames without re-typing passwords; stored passwords are never sent back to the browser.
+- **Live Grid & Governance:** Toggle servers **ON/OFF** and flip **Read / Write / Deploy / Test / Logs** permissions live without restarting your IDE (`PROD` stays immutably read-only).
+- **One IDE setup, multi-server ready:** Connect once to `http://127.0.0.1:8765/mcp` (all enabled servers) or `/mcp/<profile>` (pinned) using the top-bar Session Key or 1-click browser pairing. Watch every AI tool call in the **Live MCP Activity** feed.
+- **Channel Revision History & Semantic Diff:** Every `push_channel` preserves Mirth/OIE's revision increment, auto-syncs local `.mirth_base.xml`, captures snapshots, and unlocks readable JS/JSON `diff_channel_revisions` and dry-run `rollback_channel_revision`.
+
+Cross-server migration guide: [docs/lab/CROSS_SERVER_MIGRATION.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/CROSS_SERVER_MIGRATION.md) · Isolated HTTP MCP guide: [docs/lab/ISOLATED_HTTP_MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/ISOLATED_HTTP_MCP.md).
 
 ## Why MirthCraft
 
@@ -79,7 +82,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.4.1
+# pin: pip install mirthcraft==0.5.0
 
 mirthcraft info
 mirthcraft doctor --offline

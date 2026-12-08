@@ -22,6 +22,7 @@ from mirthcraft.core.channel_compat import (
 from mirthcraft.core.global_scripts import SLUG_TO_SCRIPT_KEY, patch_global_scripts_map
 from mirthcraft.core.linter import LintReport, WorkspaceLinter
 from mirthcraft.core.paths import ensure_under
+from mirthcraft.core.revisions import RevisionHistoryStore, extract_channel_revision
 from mirthcraft.core.xml_engine import XmlEngine, collect_editable_scripts, slugify
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
@@ -50,6 +51,10 @@ class PushResult(BaseModel):
     detail: str | None = None
     server_accepted: bool | None = None
     readback_ok: bool | None = None
+    previous_revision: int | None = None
+    new_revision: int | None = None
+    base_synced: bool = False
+    snapshot_recorded: bool = False
     next_step: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
@@ -333,9 +338,12 @@ async def push_channel(
         )
 
     exists = False
+    remote_before_xml: str | None = None
+    previous_revision: int | None = None
     try:
-        await client.get_channel_xml(cid)
+        remote_before_xml = await client.get_channel_xml(cid)
         exists = True
+        previous_revision = extract_channel_revision(remote_before_xml)
     except MirthApiError as exc:
         if exc.status_code != 404:
             return PushResult(
@@ -351,6 +359,16 @@ async def push_channel(
                 lint=prepared.lint,
                 detail=str(exc),
             )
+
+    history = RevisionHistoryStore(workspace)
+    if remote_before_xml is not None:
+        history.record_snapshot(
+            cid,
+            remote_before_xml,
+            channel_name=name or "",
+            source="pre_push",
+            target=client.profile.key,
+        )
 
     try:
         if exists:
@@ -413,11 +431,14 @@ async def push_channel(
 
     readback_ok: bool | None = None
     readback_detail: str | None = None
+    remote_xml: str | None = None
+    new_revision: int | None = None
     try:
         remote_xml = await client.get_channel_xml(cid)
         assessment = assess_channel_readback(remote_xml)
         readback_ok = assessment.ok
         readback_detail = assessment.detail
+        new_revision = extract_channel_revision(remote_xml)
     except MirthApiError as exc:
         readback_ok = False
         readback_detail = f"post-push read-back failed: {exc}"
@@ -436,6 +457,7 @@ async def push_channel(
             lint=prepared.lint,
             server_accepted=True,
             readback_ok=False,
+            previous_revision=previous_revision,
             detail=(
                 "Server accepted the write, but read-back channel looks invalid: "
                 f"{readback_detail}"
@@ -446,6 +468,34 @@ async def push_channel(
                 "in place."
             ),
         )
+
+    base_synced = False
+    snapshot_recorded = False
+    if remote_xml is not None:
+        if path is not None:
+            ch_dir = Path(path)
+            (ch_dir / ".mirth_base.xml").write_text(remote_xml, encoding="utf-8")
+            meta_path = ch_dir / "channel.meta.json"
+            if meta_path.is_file() and new_revision is not None:
+                try:
+                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                    if isinstance(meta, dict):
+                        meta["revision"] = str(new_revision)
+                        meta_path.write_text(
+                            json.dumps(meta, indent=2, sort_keys=True) + "\n",
+                            encoding="utf-8",
+                        )
+                except (OSError, json.JSONDecodeError):
+                    pass
+            base_synced = True
+        history.record_snapshot(
+            cid,
+            remote_xml,
+            channel_name=name or "",
+            source="post_push",
+            target=client.profile.key,
+        )
+        snapshot_recorded = True
 
     return PushResult(
         ok=True,
@@ -460,6 +510,10 @@ async def push_channel(
         lint=prepared.lint,
         server_accepted=True,
         readback_ok=readback_ok,
+        previous_revision=previous_revision,
+        new_revision=new_revision,
+        base_synced=base_synced,
+        snapshot_recorded=snapshot_recorded,
     )
 
 

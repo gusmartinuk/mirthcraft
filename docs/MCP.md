@@ -74,24 +74,22 @@ Prefer `MIRTHCRAFT_*_PASSWORD_FILE` over inline passwords when not using `~/.mir
 }
 ```
 
-## Encrypted Vault + Isolated HTTP MCP (ADR-0013)
+## Unified Control Center Hub (Recommended, ADR-0014)
 
-When a shell-capable AI agent (such as OpenHands or a local coding agent) should never be able to read Mirth credentials from disk, store profiles in the encrypted vault (`~/.mirthcraft/vault/<profile>.enc`) and unlock into RAM from a separate human terminal:
+Launch one local Control Center (`uvx mirthcraft`) on `127.0.0.1:8765` to manage all encrypted server profiles, live permissions, and MCP access from one browser tab:
 
 ```bash
-# Manage encrypted profiles in the hardened local-only (127.0.0.1) Admin UI (add/edit/delete/test)
-uvx mirthcraft ui
+# Start Control Center UI + live MCP Gateway (/mcp and /mcp/<profile>)
+uvx mirthcraft
 
-# Or migrate an existing plaintext profile
-uvx mirthcraft vault migrate
-
-# Unlock into RAM and serve Streamable HTTP MCP on 127.0.0.1 with an ephemeral Bearer token
-uvx mirthcraft unlock <profile>
+# Or pair a client via 6-character browser approval
+uvx mirthcraft connect --name "Cursor"
 ```
 
-- `mirthcraft unlock <profile>` binds to `127.0.0.1` by default and prints the MCP endpoint plus a per-session Bearer token to stderr. Pass `--allow-remote-bind` only when binding a non-loopback interface (requires Bearer auth). Press `Ctrl+C` to wipe credentials from RAM.
-- For `mirthcraft serve --transport http`, enable the same `BearerAuthMiddleware` by setting `MIRTHCRAFT_MCP_BEARER_TOKEN` or `MIRTHCRAFT_MCP_BEARER_TOKEN_FILE` (min 16 characters; constant-time comparison).
-- Full isolated-agent architecture and Docker/sandbox wiring: [lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md) and [adr/0013-encrypted-profile-vault-and-local-ui.md](adr/0013-encrypted-profile-vault-and-local-ui.md).
+- **Unified multi-target endpoint:** `http://127.0.0.1:8765/mcp` (accesses all servers toggled `ON`; tools accept `target="<profile>"`, or default automatically when one server is enabled).
+- **Pinned single-target endpoint:** `http://127.0.0.1:8765/mcp/<profile_key>` (strictly pins an agent to one server).
+- **Authentication:** `Authorization: Bearer <session_key>` (copied from the Control Center top bar, or minted via 1-click browser pairing). When the Master Vault is locked, `/mcp` fails closed with `HTTP 423 Locked` and returns the Control Center unlock URL.
+- **Legacy / headless HTTP mode:** `mirthcraft unlock <profile>` (per-profile RAM process) and `mirthcraft serve --transport http` with `MIRTHCRAFT_MCP_BEARER_TOKEN[_FILE]` remain supported ([lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md), [adr/0013-encrypted-profile-vault-and-local-ui.md](adr/0013-encrypted-profile-vault-and-local-ui.md)).
 
 ## Dual-lab (oielab + mirthoss)
 

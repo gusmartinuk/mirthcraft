@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MirthCraft Control Center</title>
+<style>
+  :root {
+    --bg: #070d1a; --panel: #0f172a; --panel-2: #111c33; --line: #1e293b;
+    --text: #f1f5f9; --muted: #94a3b8; --teal: #2dd4bf; --teal-bg: rgba(45,212,191,0.14);
+    --blue: #60a5fa; --blue-bg: rgba(96,165,250,0.16);
+    --amber: #fbbf24; --amber-bg: rgba(251,191,36,0.15);
+    --red: #f87171; --red-bg: rgba(248,113,113,0.16);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.45;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 14px;
+    flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 18px;
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+  h2 { margin: 0 0 12px 0; font-size: 16px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .lock-card { max-width: 460px; margin: 48px auto; padding: 24px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700;
+  }
+  .b-DEV { background: var(--teal-bg); color: var(--teal); }
+  .b-TEST { background: var(--blue-bg); color: var(--blue); }
+  .b-PROD { background: var(--red-bg); color: var(--red); }
+  .b-ok { background: var(--teal-bg); color: var(--teal); }
+  .b-warn { background: var(--amber-bg); color: var(--amber); }
+  .b-err { background: var(--red-bg); color: var(--red); }
+  .b-muted { background: rgba(148,163,184,0.14); color: var(--muted); }
+  button {
+    background: #1e293b; color: var(--text); border: 1px solid #334155;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+  }
+  button:hover:not(:disabled) { border-color: var(--teal); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary { background: #0f766e; border-color: #14b8a6; }
+  button.danger { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+  button.toggle-on { background: rgba(15,118,110,0.35); border-color: #14b8a6; color: var(--teal); }
+  button.toggle-off { background: #0f172a; border-color: #334155; color: var(--muted); }
+  button.cap-on {
+    background: rgba(45,212,191,0.16); border-color: rgba(45,212,191,0.5);
+    color: var(--teal); padding: 3px 8px; font-size: 11.5px; border-radius: 6px;
+  }
+  button.cap-off {
+    background: #0b1222; border-color: #1e293b; color: #64748b;
+    padding: 3px 8px; font-size: 11.5px; border-radius: 6px;
+  }
+  input, select {
+    background: #070d1a; color: var(--text); border: 1px solid #334155;
+    padding: 8px 10px; border-radius: 8px; font-size: 13.5px; width: 100%;
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .msg { margin-bottom: 14px; font-size: 13px; padding: 9px 12px; border-radius: 8px; display: none; }
+  .msg.ok { display: block; background: var(--teal-bg); color: var(--teal); }
+  .msg.err { display: block; background: var(--red-bg); color: var(--red); }
+  .hidden { display: none !important; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line);
+  }
+  td { padding: 11px 10px; border-bottom: 1px solid rgba(30,41,59,0.65); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .conn-bar {
+    background: var(--panel-2); border: 1px solid #1e3a5f; border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .pair-banner {
+    background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.45);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;
+  }
+  pre.snippet {
+    background: #050a14; border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px; overflow-x: auto; font-size: 12px; color: #e2e8f0; margin: 10px 0 0 0;
+  }
+  .cap-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .test-note { font-size: 12px; margin-top: 4px; }
+  @media (max-width: 780px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="row">
+        <h1>MirthCraft Control Center</h1>
+        <span id="statusBadge" class="badge b-muted">LOCKED</span>
+        <span id="versionBadge" class="sub mono"></span>
+      </div>
+      <div class="sub">Single Master Vault (scrypt + AES-256-GCM) &middot; Local-only Hub (127.0.0.1) &middot; Live MCP Governance</div>
+    </div>
+    <div id="headerActions" class="row hidden">
+      <button id="btnAddServer" class="primary" type="button">+ Add Server</button>
+      <button id="btnSetupIde" type="button">Connect AI / IDE</button>
+      <button id="btnRefresh" type="button">Refresh</button>
+      <button id="btnLockVault" class="danger" type="button">Lock Vault</button>
+    </div>
+  </header>
+
+  <div id="banner" class="msg"></div>
+
+  <!-- LOCK / FIRST-TIME SETUP VIEW -->
+  <div id="lockView" class="card lock-card hidden">
+    <h2 id="lockTitle">Unlock Master Vault</h2>
+    <div id="lockSubtitle" class="sub" style="margin-bottom:14px">
+      Enter your single Master Passphrase to unlock all servers and activate the MCP Gateway.
+    </div>
+    <form id="lockForm">
+      <div style="margin-bottom:12px">
+        <label>Master Passphrase (min 8 chars)</label>
+        <input id="masterPass" name="passphrase" type="password" required minlength="8" autocomplete="current-password">
+      </div>
+      <div id="confirmWrap" class="hidden" style="margin-bottom:12px">
+        <label>Confirm Master Passphrase</label>
+        <input id="masterPassConfirm" name="passphrase_confirm" type="password" minlength="8" autocomplete="new-password">
+      </div>
+      <div class="row between" style="margin-top:14px">
+        <div style="width:140px">
+          <label>Auto-lock TTL</label>
+          <select id="lockTtl" name="ttl">
+            <option value="1h">1 hour</option>
+            <option value="4h">4 hours</option>
+            <option value="8h" selected>8 hours</option>
+          </select>
+        </div>
+        <button id="lockSubmitBtn" class="primary" type="submit" style="margin-top:16px">Unlock Vault</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- UNLOCKED DASHBOARD VIEW -->
+  <div id="dashView" class="hidden">
+
+    <!-- AI CONNECTION BAR -->
+    <div class="conn-bar">
+      <div class="row between">
+        <div class="row">
+          <strong style="font-size:13px">MCP Gateway:</strong>
+          <code id="mcpUrlText" class="mono" style="color:var(--teal)"></code>
+          <span class="sub">|</span>
+          <strong style="font-size:13px">Session Key:</strong>
+          <code id="sessionKeyText" class="mono"></code>
+        </div>
+        <div class="row">
+          <button id="btnToggleKey" type="button">Show</button>
+          <button id="btnCopyKey" type="button">Copy Key</button>
+          <button id="btnRotateKey" type="button">Rotate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PENDING CLIENT PAIRINGS -->
+    <div id="pairingsContainer"></div>
+
+    <!-- LEGACY IMPORT BANNER -->
+    <div id="legacyBanner" class="card hidden">
+      <div class="row between">
+        <div>
+          <strong>Existing MirthCraft profiles detected</strong>
+          <div id="legacyInfo" class="sub"></div>
+        </div>
+        <div id="legacyActions" class="row"></div>
+      </div>
+    </div>
+
+    <!-- CONNECT AI / IDE PANEL -->
+    <div id="idePanel" class="card hidden">
+      <div class="row between" style="margin-bottom:10px">
+        <h2 style="margin:0">Connect AI Client / IDE</h2>
+        <div class="row">
+          <select id="ideScopeSelect" style="width:auto"></select>
+          <select id="ideClientSelect" style="width:auto">
+            <option value="cursor">Cursor / Antigravity (HTTP MCP)</option>
+            <option value="vscode">VS Code Copilot (.vscode/mcp.json)</option>
+            <option value="openhands">OpenHands / Generic HTTP MCP</option>
+            <option value="claude">Claude Code CLI</option>
+          </select>
+          <button id="btnCopySnippet" class="primary" type="button">Copy Snippet</button>
+          <button id="btnCloseIde" type="button">Close</button>
+        </div>
+      </div>
+      <div class="sub">Configure this once. Toggle servers ON/OFF or adjust Write/Deploy permissions live below without touching your IDE config again.</div>
+      <pre id="ideSnippet" class="snippet mono"></pre>
+    </div>
+
+    <!-- ADD / EDIT SERVER FORM PANEL -->
+    <div id="editorCard" class="card hidden">
+      <div class="row between" style="margin-bottom:12px">
+        <h2 id="editorTitle" style="margin:0">Add Encrypted Server Profile</h2>
+        <button id="btnCancelEdit" type="button">Cancel</button>
+      </div>
+      <form id="serverForm">
+        <div class="form-grid">
+          <div>
+            <label>Profile key (e.g. oielab-dev, mirthoss-dev, nhs-prod)</label>
+            <input name="key" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,63}">
+          </div>
+          <div>
+            <label>Display name</label>
+            <input name="display_name" placeholder="OIE 4.7 Lab">
+          </div>
+          <div>
+            <label>Mirth / OIE Base URL</label>
+            <input name="base_url" required placeholder="https://127.0.0.1:18443">
+          </div>
+          <div>
+            <label>Environment Policy</label>
+            <select name="policy">
+              <option value="DEV">DEV</option>
+              <option value="TEST">TEST</option>
+              <option value="PROD">PROD (read-only enforced)</option>
+            </select>
+          </div>
+          <div>
+            <label>Mirth service username (avoid admin)</label>
+            <input name="username" required placeholder="mirthcraft_dev">
+          </div>
+          <div>
+            <label id="pwLabel">Mirth password (stored encrypted only)</label>
+            <input id="pwInput" name="password" type="password" placeholder="Required for new server">
+          </div>
+          <div>
+            <label>TLS verification</label>
+            <select name="verify_ssl">
+              <option value="true">Verify SSL (required for PROD)</option>
+              <option value="false">Allow self-signed (DEV/TEST lab only)</option>
+            </select>
+          </div>
+          <div>
+            <label>Workspace path (optional; auto-isolated by default)</label>
+            <input name="workspace" placeholder="Auto: ~/.mirthcraft/workspaces/<profile>">
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="primary" type="submit">Save to Master Vault</button>
+          <span class="sub">Stored passwords are never sent back to the browser.</span>
+        </div>
+      </form>
+    </div>
+
+    <!-- SERVERS GRID / TABLE -->
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">Mirth / OIE Servers</h2>
+        <span class="sub">Toggle MCP access or permissions live without restarting your IDE.</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px">MCP</th>
+              <th>Server</th>
+              <th style="width:82px">Policy</th>
+              <th>Live Permissions</th>
+              <th style="width:190px">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="serversBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAIRED CLIENTS -->
+    <div id="clientsCard" class="card hidden">
+      <h2>Approved AI Clients</h2>
+      <div id="clientsList"></div>
+    </div>
+
+    <!-- LIVE MCP ACTIVITY FEED -->
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">Live MCP Activity</h2>
+        <button id="btnClearActivity" type="button">Clear</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:105px">Time (UTC)</th>
+              <th style="width:140px">Target</th>
+              <th style="width:200px">Tool</th>
+              <th style="width:95px">Status</th>
+              <th style="width:80px">Latency</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="activityBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CSRF = "__MIRTHCRAFT_CSRF__";
+let currentState = null;
+let keyVisible = false;
+let editingKey = null;
+let testStatusByKey = {};
+
+function makeEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined && text !== null) el.textContent = String(text);
+  return el;
+}
+
+function showBanner(text, ok) {
+  const el = document.getElementById("banner");
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { "X-MirthCraft-CSRF": CSRF, "Content-Type": "application/json" },
+    credentials: "same-origin"
+  };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  return await res.json();
+}
+
+function fmtTtl(secs) {
+  if (!secs || secs <= 0) return "";
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+}
+
+function renderKeyDisplay() {
+  const keyEl = document.getElementById("sessionKeyText");
+  const btn = document.getElementById("btnToggleKey");
+  const key = (currentState && currentState.session_key) || "";
+  if (!key) {
+    keyEl.textContent = "";
+    return;
+  }
+  keyEl.textContent = keyVisible ? key : (key.slice(0, 10) + "••••••••••••");
+  btn.textContent = keyVisible ? "Hide" : "Show";
+}
+
+function renderIdeSnippet() {
+  if (!currentState || !currentState.unlocked) return;
+  const scope = document.getElementById("ideScopeSelect").value || "__all__";
+  const client = document.getElementById("ideClientSelect").value || "cursor";
+  const base = currentState.mcp_url;
+  const url = scope === "__all__" ? base : `${base}/${scope}`;
+  const token = currentState.session_key || "<SESSION_KEY>";
+  let text = "";
+  if (client === "cursor") {
+    text = JSON.stringify({
+      mcpServers: {
+        mirthcraft: {
+          url,
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      }
+    }, null, 2);
+  } else if (client === "vscode") {
+    text = JSON.stringify({
+      servers: {
+        mirthcraft: {
+          type: "http",
+          url,
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      }
+    }, null, 2);
+  } else if (client === "openhands") {
+    text = `MCP URL: ${url}\nHeader:  Authorization: Bearer ${token}`;
+  } else {
+    text = `claude mcp add --transport http mirthcraft ${url} --header "Authorization: Bearer ${token}"`;
+  }
+  document.getElementById("ideSnippet").textContent = text;
+}
+
+function openEditor(profile) {
+  const card = document.getElementById("editorCard");
+  const form = document.getElementById("serverForm");
+  const pwInput = document.getElementById("pwInput");
+  const pwLabel = document.getElementById("pwLabel");
+  card.classList.remove("hidden");
+  if (profile) {
+    editingKey = profile.key;
+    document.getElementById("editorTitle").textContent = `Edit Server: ${profile.key}`;
+    form.elements["key"].value = profile.key;
+    form.elements["key"].readOnly = true;
+    form.elements["display_name"].value = profile.display_name || "";
+    form.elements["base_url"].value = profile.base_url || "";
+    form.elements["username"].value = profile.username || "";
+    form.elements["policy"].value = profile.policy || "DEV";
+    form.elements["verify_ssl"].value = profile.verify_ssl ? "true" : "false";
+    form.elements["workspace"].value = profile.workspace || "";
+    pwInput.value = "";
+    pwInput.required = false;
+    pwInput.placeholder = "Leave empty to keep existing password";
+    pwLabel.textContent = "Mirth password (leave blank to keep unchanged)";
+  } else {
+    editingKey = null;
+    document.getElementById("editorTitle").textContent = "Add Encrypted Server Profile";
+    form.reset();
+    form.elements["key"].readOnly = false;
+    pwInput.required = true;
+    pwInput.placeholder = "Required for new server";
+    pwLabel.textContent = "Mirth password (stored encrypted only)";
+  }
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderServers(profiles) {
+  const tbody = document.getElementById("serversBody");
+  tbody.replaceChildren();
+  const scopeSel = document.getElementById("ideScopeSelect");
+  const prevScope = scopeSel.value;
+  scopeSel.replaceChildren();
+  const allOpt = makeEl("option", "", "All Enabled Servers (/mcp)");
+  allOpt.value = "__all__";
+  scopeSel.appendChild(allOpt);
+  for (const p of profiles) {
+    const opt = makeEl("option", "", `Pinned: ${p.key} (/mcp/${p.key})`);
+    opt.value = p.key;
+    scopeSel.appendChild(opt);
+  }
+  if (prevScope) scopeSel.value = prevScope;
+
+  if (!profiles.length) {
+    const tr = document.createElement("tr");
+    const td = makeEl("td", "sub", "No servers in Master Vault yet. Click '+ Add Server' above.");
+    td.colSpan = 5;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  const capDefs = [
+    ["read", "Read"],
+    ["write", "Write"],
+    ["deploy", "Deploy"],
+    ["test", "Test"],
+    ["logs", "Logs"]
+  ];
+
+  for (const p of profiles) {
+    const tr = document.createElement("tr");
+
+    // 1. ON/OFF toggle
+    const tdOn = document.createElement("td");
+    const toggleBtn = makeEl("button", p.enabled ? "toggle-on" : "toggle-off", p.enabled ? "ON" : "OFF");
+    toggleBtn.type = "button";
+    toggleBtn.addEventListener("click", () => toggleServer(p.key, !p.enabled));
+    tdOn.appendChild(toggleBtn);
+    tr.appendChild(tdOn);
+
+    // 2. Server info
+    const tdInfo = document.createElement("td");
+    const title = document.createElement("div");
+    title.appendChild(makeEl("strong", "", p.display_name || p.key));
+    title.appendChild(document.createTextNode(" "));
+    title.appendChild(makeEl("span", "sub mono", `(${p.key})`));
+    tdInfo.appendChild(title);
+    tdInfo.appendChild(makeEl("div", "sub mono", `${p.base_url} · user: ${p.username}`));
+    const tStatus = testStatusByKey[p.key];
+    if (tStatus) {
+      const note = makeEl("div", `test-note ${tStatus.ok ? "b-ok" : "b-err"}`, tStatus.text);
+      note.style.padding = "2px 8px";
+      note.style.borderRadius = "6px";
+      note.style.display = "inline-block";
+      tdInfo.appendChild(note);
+    }
+    tr.appendChild(tdInfo);
+
+    // 3. Policy
+    const tdPol = document.createElement("td");
+    const safePol = ["DEV", "TEST", "PROD"].includes(p.policy) ? p.policy : "DEV";
+    tdPol.appendChild(makeEl("span", `badge b-${safePol}`, safePol));
+    tr.appendChild(tdPol);
+
+    // 4. Live capability pills
+    const tdCaps = document.createElement("td");
+    const capWrap = makeEl("div", "cap-group");
+    for (const [capKey, capLabel] of capDefs) {
+      const isOn = Boolean(p.capabilities && p.capabilities[capKey]);
+      const lockedByPolicy =
+        capKey === "read" ||
+        (p.policy === "PROD" && ["write", "deploy", "test"].includes(capKey)) ||
+        (p.policy === "TEST" && ["write", "deploy"].includes(capKey));
+      const labelText = lockedByPolicy && capKey !== "read" ? `${capLabel} (locked)` : capLabel;
+      const cBtn = makeEl("button", isOn ? "cap-on" : "cap-off", labelText);
+      cBtn.type = "button";
+      cBtn.disabled = lockedByPolicy;
+      cBtn.addEventListener("click", () => {
+        const nextCaps = Object.assign({}, p.capabilities, { [capKey]: !isOn });
+        updateCapabilities(p.key, nextCaps);
+      });
+      capWrap.appendChild(cBtn);
+    }
+    tdCaps.appendChild(capWrap);
+    tr.appendChild(tdCaps);
+
+    // 5. Actions
+    const tdAct = document.createElement("td");
+    const actRow = makeEl("div", "row");
+    const testBtn = makeEl("button", "", "Test");
+    testBtn.type = "button";
+    testBtn.addEventListener("click", () => testServer(p.key));
+    const editBtn = makeEl("button", "", "Edit");
+    editBtn.type = "button";
+    editBtn.addEventListener("click", () => openEditor(p));
+    const delBtn = makeEl("button", "danger", "Delete");
+    delBtn.type = "button";
+    delBtn.addEventListener("click", () => deleteServer(p.key));
+    actRow.appendChild(testBtn);
+    actRow.appendChild(editBtn);
+    actRow.appendChild(delBtn);
+    tdAct.appendChild(actRow);
+    tr.appendChild(tdAct);
+
+    tbody.appendChild(tr);
+  }
+}
+
+function renderPairings(pending) {
+  const root = document.getElementById("pairingsContainer");
+  root.replaceChildren();
+  for (const p of pending || []) {
+    const box = makeEl("div", "pair-banner");
+    const row = makeEl("div", "row between");
+    const info = document.createElement("div");
+    info.appendChild(makeEl("strong", "", `AI Client Pairing Request: ${p.client_name}`));
+    info.appendChild(document.createTextNode("  Verification code: "));
+    info.appendChild(makeEl("span", "badge b-warn mono", p.code));
+    const btns = makeEl("div", "row");
+    const codeInput = makeEl("input", "mono");
+    codeInput.type = "text";
+    codeInput.placeholder = "Confirm code";
+    codeInput.style.width = "125px";
+    const okBtn = makeEl("button", "primary", "Approve (8h)");
+    okBtn.type = "button";
+    okBtn.addEventListener("click", () => approvePair(p.request_id, codeInput.value));
+    const noBtn = makeEl("button", "danger", "Deny");
+    noBtn.type = "button";
+    noBtn.addEventListener("click", () => denyPair(p.request_id));
+    btns.appendChild(codeInput);
+    btns.appendChild(okBtn);
+    btns.appendChild(noBtn);
+    row.appendChild(info);
+    row.appendChild(btns);
+    box.appendChild(row);
+    root.appendChild(box);
+  }
+}
+
+function renderClients(clients) {
+  const card = document.getElementById("clientsCard");
+  const root = document.getElementById("clientsList");
+  root.replaceChildren();
+  if (!clients || !clients.length) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  for (const c of clients) {
+    const row = makeEl("div", "row between");
+    row.style.padding = "6px 0";
+    const info = document.createElement("div");
+    info.appendChild(makeEl("strong", "", c.client_name));
+    info.appendChild(document.createTextNode(" "));
+    info.appendChild(makeEl("span", "sub mono", fmtTtl(c.remaining_seconds)));
+    const revBtn = makeEl("button", "danger", "Revoke");
+    revBtn.type = "button";
+    revBtn.addEventListener("click", () => revokeClient(c.client_id));
+    row.appendChild(info);
+    row.appendChild(revBtn);
+    root.appendChild(row);
+  }
+}
+
+function renderLegacy(legacy, profiles) {
+  const banner = document.getElementById("legacyBanner");
+  const info = document.getElementById("legacyInfo");
+  const actions = document.getElementById("legacyActions");
+  actions.replaceChildren();
+  const existingKeys = new Set((profiles || []).map(p => p.key));
+  const newYaml = (legacy && legacy.yaml_profiles || []).filter(k => !existingKeys.has(k));
+  const newV04 = (legacy && legacy.v04_profiles || []).filter(k => !existingKeys.has(k));
+  if (!newYaml.length && !newV04.length) {
+    banner.classList.add("hidden");
+    return;
+  }
+  banner.classList.remove("hidden");
+  const parts = [];
+  if (newYaml.length) parts.push(`environments.yaml: ${newYaml.join(", ")}`);
+  if (newV04.length) parts.push(`v0.4 vault: ${newV04.join(", ")}`);
+  info.textContent = parts.join(" | ");
+  if (newYaml.length) {
+    const btn = makeEl("button", "primary", "Import environments.yaml");
+    btn.type = "button";
+    btn.addEventListener("click", importYaml);
+    actions.appendChild(btn);
+  }
+  for (const k of newV04) {
+    const btn = makeEl("button", "", `Import ${k}`);
+    btn.type = "button";
+    btn.addEventListener("click", () => importV04(k));
+    actions.appendChild(btn);
+  }
+}
+
+function renderActivity(items) {
+  const tbody = document.getElementById("activityBody");
+  tbody.replaceChildren();
+  if (!items || !items.length) {
+    const tr = document.createElement("tr");
+    const td = makeEl("td", "sub", "No MCP calls yet. Connect an AI client to see live activity here.");
+    td.colSpan = 6;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  for (const item of items) {
+    const tr = document.createElement("tr");
+    const ts = (item.timestamp || "").slice(11, 19);
+    tr.appendChild(makeEl("td", "mono sub", ts));
+    tr.appendChild(makeEl("td", "mono", item.target));
+    tr.appendChild(makeEl("td", "mono", item.tool));
+    const tdSt = document.createElement("td");
+    const stClass = item.status === "ok" ? "b-ok" : (item.status === "blocked" ? "b-warn" : "b-err");
+    tdSt.appendChild(makeEl("span", `badge ${stClass}`, String(item.status || "").toUpperCase()));
+    tr.appendChild(tdSt);
+    tr.appendChild(makeEl("td", "mono sub", `${item.latency_ms} ms`));
+    tr.appendChild(makeEl("td", "sub", item.detail || ""));
+    tbody.appendChild(tr);
+  }
+}
+
+async function refresh(silent) {
+  const data = await api("GET", "/api/admin/state");
+  if (!data.ok) {
+    if (!silent) showBanner(data.detail || "Failed to load state", false);
+    return;
+  }
+  currentState = data;
+  document.getElementById("versionBadge").textContent = `v${data.version}`;
+  const badge = document.getElementById("statusBadge");
+  const lockView = document.getElementById("lockView");
+  const dashView = document.getElementById("dashView");
+  const headerActions = document.getElementById("headerActions");
+
+  if (!data.unlocked) {
+    badge.className = "badge b-muted";
+    badge.textContent = data.initialized ? "LOCKED" : "FIRST-TIME SETUP";
+    lockView.classList.remove("hidden");
+    dashView.classList.add("hidden");
+    headerActions.classList.add("hidden");
+    const confirmWrap = document.getElementById("confirmWrap");
+    if (!data.initialized) {
+      document.getElementById("lockTitle").textContent = "Create Master Vault Passphrase";
+      document.getElementById("lockSubtitle").textContent =
+        "One Master Passphrase encrypts all your Mirth/OIE server credentials locally (~/.mirthcraft/vault.enc).";
+      document.getElementById("lockSubmitBtn").textContent = "Create & Unlock";
+      confirmWrap.classList.remove("hidden");
+      document.getElementById("masterPassConfirm").required = true;
+    } else {
+      document.getElementById("lockTitle").textContent = "Unlock MirthCraft Control Center";
+      document.getElementById("lockSubtitle").textContent =
+        "Enter your Master Passphrase to unlock your servers and enable the local MCP Gateway.";
+      document.getElementById("lockSubmitBtn").textContent = "Unlock Vault";
+      confirmWrap.classList.add("hidden");
+      document.getElementById("masterPassConfirm").required = false;
+    }
+    return;
+  }
+
+  badge.className = "badge b-ok";
+  badge.textContent = `UNLOCKED · ${fmtTtl(data.remaining_seconds)}`;
+  lockView.classList.add("hidden");
+  dashView.classList.remove("hidden");
+  headerActions.classList.remove("hidden");
+
+  document.getElementById("mcpUrlText").textContent = data.mcp_url;
+  renderKeyDisplay();
+  renderPairings(data.pending_pairings);
+  renderLegacy(data.legacy_sources, data.profiles);
+  renderServers(data.profiles);
+  renderClients(data.active_clients);
+  renderActivity(data.activity);
+  renderIdeSnippet();
+}
+
+async function handleLockSubmit(ev) {
+  ev.preventDefault();
+  const pw = document.getElementById("masterPass").value;
+  const ttl = document.getElementById("lockTtl").value;
+  if (!currentState || !currentState.initialized) {
+    const confirmPw = document.getElementById("masterPassConfirm").value;
+    if (pw !== confirmPw) {
+      showBanner("Passphrases do not match.", false);
+      return;
+    }
+    const r = await api("POST", "/api/admin/setup", { passphrase: pw, ttl });
+    showBanner(r.ok ? "Master Vault created and unlocked." : (r.detail || "Setup failed"), r.ok);
+    if (r.ok) ev.target.reset();
+    await refresh();
+  } else {
+    const r = await api("POST", "/api/admin/unlock", { passphrase: pw, ttl });
+    showBanner(r.ok ? `Unlocked Master Vault (${r.profile_count} server(s)).` : (r.detail || "Unlock failed"), r.ok);
+    if (r.ok) ev.target.reset();
+    await refresh();
+  }
+}
+
+async function handleSaveServer(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  const payload = Object.fromEntries(fd.entries());
+  payload.verify_ssl = payload.verify_ssl === "true";
+  if (!payload.workspace) payload.workspace = null;
+  const r = await api("POST", "/api/admin/profiles", payload);
+  showBanner(r.ok ? `Saved server '${payload.key}' to Master Vault.` : (r.detail || "Save failed"), r.ok);
+  if (r.ok) {
+    document.getElementById("editorCard").classList.add("hidden");
+    ev.target.reset();
+    editingKey = null;
+  }
+  await refresh();
+}
+
+async function toggleServer(key, enabled) {
+  const r = await api("POST", `/api/admin/profiles/${key}/toggle`, { enabled });
+  showBanner(r.ok ? `Server '${key}' is now ${enabled ? "ON" : "OFF"} for MCP.` : (r.detail || "Toggle failed"), r.ok);
+  await refresh();
+}
+
+async function updateCapabilities(key, caps) {
+  const r = await api("POST", `/api/admin/profiles/${key}/capabilities`, caps);
+  showBanner(r.ok ? `Updated live permissions for '${key}'.` : (r.detail || "Update failed"), r.ok);
+  await refresh();
+}
+
+async function testServer(key) {
+  testStatusByKey[key] = { ok: true, text: "Testing..." };
+  renderServers(currentState ? currentState.profiles : []);
+  const r = await api("POST", `/api/admin/profiles/${key}/test`, {});
+  if (r.ok) {
+    testStatusByKey[key] = {
+      ok: true,
+      text: `Connected: v${r.engine_version} · ${r.channel_count} ch · ${r.latency_ms} ms`
+    };
+  } else {
+    testStatusByKey[key] = { ok: false, text: r.detail || "Connection failed" };
+  }
+  renderServers(currentState ? currentState.profiles : []);
+}
+
+async function deleteServer(key) {
+  if (!confirm(`Delete server '${key}' from Master Vault?`)) return;
+  const r = await api("DELETE", `/api/admin/profiles/${key}`);
+  showBanner(r.ok ? `Deleted '${key}'.` : (r.detail || "Delete failed"), r.ok);
+  delete testStatusByKey[key];
+  await refresh();
+}
+
+async function lockVault() {
+  await api("POST", "/api/admin/lock", {});
+  testStatusByKey = {};
+  showBanner("Master Vault locked. All MCP tokens and RAM credentials wiped.", true);
+  await refresh();
+}
+
+async function rotateKey() {
+  const r = await api("POST", "/api/admin/session-key/rotate", {});
+  showBanner(r.ok ? "Session Key rotated. Update clients using the old key." : (r.detail || "Rotate failed"), r.ok);
+  await refresh();
+}
+
+async function copyText(val, label) {
+  try {
+    await navigator.clipboard.writeText(val);
+    showBanner(`Copied ${label} to clipboard.`, true);
+  } catch (_e) {
+    showBanner("Clipboard copy blocked by browser; reveal and copy manually.", false);
+  }
+}
+
+async function approvePair(rid, code) {
+  const r = await api("POST", `/api/admin/pair/${rid}/approve`, { ttl: "8h", code: code || "" });
+  showBanner(r.ok ? `Approved AI client '${r.client_name}' for 8h.` : (r.detail || "Approve failed"), r.ok);
+  await refresh();
+}
+
+async function denyPair(rid) {
+  await api("POST", `/api/admin/pair/${rid}/deny`, {});
+  showBanner("Pairing request denied.", true);
+  await refresh();
+}
+
+async function revokeClient(cid) {
+  await api("DELETE", `/api/admin/clients/${cid}`);
+  showBanner("Client access revoked.", true);
+  await refresh();
+}
+
+async function importYaml() {
+  const r = await api("POST", "/api/admin/import/yaml", {});
+  showBanner(
+    r.ok ? `Imported ${(r.imported || []).length} profile(s) from environments.yaml.` : (r.detail || "Import failed"),
+    r.ok
+  );
+  await refresh();
+}
+
+async function importV04(key) {
+  const pw = prompt(`Enter the v0.4 vault passphrase for '${key}':`);
+  if (!pw) return;
+  const r = await api("POST", "/api/admin/import/v04", { key, passphrase: pw });
+  showBanner(r.ok ? `Imported '${key}' into Master Vault.` : (r.detail || "Import failed"), r.ok);
+  await refresh();
+}
+
+document.getElementById("lockForm").addEventListener("submit", handleLockSubmit);
+document.getElementById("serverForm").addEventListener("submit", handleSaveServer);
+document.getElementById("btnAddServer").addEventListener("click", () => openEditor(null));
+document.getElementById("btnCancelEdit").addEventListener("click", () => {
+  document.getElementById("editorCard").classList.add("hidden");
+});
+document.getElementById("btnSetupIde").addEventListener("click", () => {
+  document.getElementById("idePanel").classList.toggle("hidden");
+  renderIdeSnippet();
+});
+document.getElementById("btnCloseIde").addEventListener("click", () => {
+  document.getElementById("idePanel").classList.add("hidden");
+});
+document.getElementById("ideScopeSelect").addEventListener("change", renderIdeSnippet);
+document.getElementById("ideClientSelect").addEventListener("change", renderIdeSnippet);
+document.getElementById("btnCopySnippet").addEventListener("click", () => {
+  copyText(document.getElementById("ideSnippet").textContent, "IDE snippet");
+});
+document.getElementById("btnToggleKey").addEventListener("click", () => {
+  keyVisible = !keyVisible;
+  renderKeyDisplay();
+});
+document.getElementById("btnCopyKey").addEventListener("click", () => {
+  if (currentState && currentState.session_key) copyText(currentState.session_key, "Session Key");
+});
+document.getElementById("btnRotateKey").addEventListener("click", rotateKey);
+document.getElementById("btnRefresh").addEventListener("click", () => refresh(false));
+document.getElementById("btnLockVault").addEventListener("click", lockVault);
+document.getElementById("btnClearActivity").addEventListener("click", async () => {
+  await api("POST", "/api/admin/activity/clear", {});
+  await refresh(true);
+});
+
+refresh(false);
+setInterval(() => {
+  if (currentState && currentState.unlocked) refresh(true);
+}, 3000);
+</script>
+</body>
+</html>

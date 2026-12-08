@@ -230,6 +230,33 @@ def main() -> int:
             print("FAIL: PROD --insecure should be refused", file=sys.stderr)
             return 1
 
+        # M7: Verify Control Center Hub + Master Vault + bundled control_center.html in clean wheel
+        cc_probe = _run(
+            [
+                str(venv_dir / "bin" / "python"),
+                "-c",
+                (
+                    "import pathlib, tempfile; "
+                    "from importlib import resources; "
+                    "from mirthcraft.core.control_center import create_control_center_app; "
+                    "html = resources.files('mirthcraft.data')"
+                    ".joinpath('control_center.html').read_text(encoding='utf-8'); "
+                    "assert 'MirthCraft Control Center' in html and 'innerHTML' not in html; "
+                    "d = pathlib.Path(tempfile.mkdtemp()); "
+                    "app, st = create_control_center_app(home_dir=d); "
+                    "st.session.setup_and_unlock('cleanroom-master-123'); "
+                    "assert st.session.is_unlocked(); "
+                    "print('OK')"
+                ),
+            ],
+            cwd=foreign,
+            env=base_env,
+        )
+        if cc_probe.returncode != 0 or "OK" not in (cc_probe.stdout or ""):
+            print(cc_probe.stdout, cc_probe.stderr, file=sys.stderr)
+            print("FAIL: control_center clean-room probe", file=sys.stderr)
+            return 1
+
         print(
             json.dumps(
                 {
@@ -240,6 +267,7 @@ def main() -> int:
                     "doctor_ok": True,
                     "scaffold_ok": True,
                     "prod_insecure_refused": True,
+                    "control_center_ok": True,
                 },
                 indent=2,
             )

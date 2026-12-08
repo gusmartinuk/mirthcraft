@@ -1,27 +1,30 @@
 # Project status snapshot
 
-Captured: 2026-12-06T15:19:52Z · AI: Composer (Cursor)
+Captured: 2026-12-08T18:02:20Z · AI: Antigravity
 
 ## Code / backlog
 
-- **`v0.3.11`** on GitHub + PyPI (**OPS-024**): **MC-128** / **MC-129** / **MC-130** fail-closed package.
-- Open: **MC-126** (configurable timezone).
-- Outreach: **OPS-012** and **OPS-013** done; **OPS-014** (LinkedIn two-post series) remains.
+- Latest published release: **`v0.5.0`** on GitHub + PyPI (**ADR-0014**, **`MC-140`–`MC-144`** done):
+  - Unified Master Vault (`~/.mirthcraft/vault.enc`, single Master Passphrase, non-destructive partial edit, 1-click legacy import)
+  - Unified Control Center Hub (`uvx mirthcraft` on `127.0.0.1:8765`, Grid/Table UI + live `/mcp` & pinned `/mcp/<profile>` gateways, live ON/OFF + capability switches, dynamic PROD tool omission, Live MCP Activity Feed)
+  - Dual-mode AI auth (Session Key + 6-char confirmed browser pairing via `mirthcraft connect`)
+  - Channel revision auto-sync + immutable local snapshot history + semantic JS/JSON `diff_channel_revisions` + lint-gated DEV `rollback_channel_revision`
+  - Optional cross-platform tray companion (`mirthcraft[tray]`, `--tray`)
+- Open: **OPS-027** (blog + `gusmartin.co.uk` MirthCraft Product & Case-Study showcase), **OPS-014** (LinkedIn two-post series), **MC-126** (configurable timezone).
 
 ## Links
 
-- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.3.11
-- PyPI: https://pypi.org/project/mirthcraft/0.3.11/
+- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.5.0
+- PyPI: https://pypi.org/project/mirthcraft/0.5.0/
 - Case study: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/
-- Design: [design/message-query.md](design/message-query.md)
+- Design: [adr/0014-control-center-hub-and-revision-history.md](adr/0014-control-center-hub-and-revision-history.md) · [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md)
 
 ## Next
 
-1. Live re-verify MC-128–MC-130 on real MCP client / OIE soak.
+1. Update blog and build dedicated MirthCraft Product & Case-Study showcase on `gusmartin.co.uk` (**OPS-027**).
 2. **OPS-014** LinkedIn launch posts.
-3. Optional: **MC-126** timezone.
 
 ---
-Updated: 2026-12-06T15:19:52Z  
-AI: Composer (Cursor)  
-Change: Point status at v0.3.11 / OPS-024 published.
+Updated: 2026-12-08T18:02:20Z  
+AI: Antigravity  
+Change: Updated status snapshot for v0.5.0 release.

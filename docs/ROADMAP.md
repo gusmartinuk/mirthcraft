@@ -45,10 +45,24 @@ Make MirthCraft turnkey for healthcare integration engineers outside Python/git 
 Sector-facing launch through Gus's personal site, YouTube, and LinkedIn:
 
 1. Repo polish: trademark notice (**MC-103** done), em dash removal + **ADR-0011** (**MC-104** done), and **`v0.3.1`** release (**OPS-011** done).
-2. YouTube 3 to 4 min demo video + 45 to 60s LinkedIn native clip (**OPS-012**).
-3. README demo GIF / preview (**MC-105**).
+2. YouTube 3 to 4 min demo video + 45 to 60s LinkedIn native clip (**OPS-012** done).
+3. README demo GIF / preview (**MC-105** done).
 4. Personal website engineering case study (**OPS-013** done: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/).
 5. LinkedIn two-post launch series (**OPS-014**).
+
+## Phase 8 / v0.4.x: Encrypted Vault & Credential Isolation (complete)
+
+- Encrypted per-profile vault (`scrypt` + `AES-256-GCM`), hardened local Admin UI (`mirthcraft ui`), RAM-only `mirthcraft unlock`, HTTP `BearerAuthMiddleware`, and `doctor` `credential_isolation` warning ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md), `MC-131a`–`MC-131e` done, **`v0.4.0`** / **`v0.4.1`** published).
+
+## Phase 9 / v0.5.0: Unified Control Center Hub & Semantic Revision History (planned -> active)
+
+Replace split terminal UX with one frictionless local Control Center while adding revision integrity and readable JS/JSON revision diffs ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):
+
+1. **Revision Integrity + Semantic History & Diff (`MC-143`):** Auto-sync `<revision>` & `.mirth_base.xml` on `push_channel`, capture immutable local revision snapshots, add `list_channel_revisions`, `diff_channel_revisions` (clean unified JS/JSON diff, not raw XML), and dry-run `rollback_channel_revision`.
+2. **Unified Master Vault (`MC-140`):** Single Master Passphrase (`~/.mirthcraft/vault.enc`), non-destructive partial profile edit (password stays write-only), auto-isolated per-profile workspaces, and 1-click import from legacy `environments.yaml` / `v0.4.x` vaults.
+3. **Unified Control Center Hub (`MC-141`):** Single `uvx mirthcraft` (`127.0.0.1:8765`) serving Grid/Table Web UI + unified `/mcp` and pinned `/mcp/<profile>` gateways, live ON/OFF toggles, live per-server capability switches (`Read`/`Write`/`Deploy`/`Test`/`Logs`, with `PROD` immutably read-only), and live MCP Activity Feed.
+4. **Dual-Mode AI Auth & Zero Black-Screen Bridge (`MC-142`):** Top-bar Session Key (1-click copy/rotate) + 1-Click Browser Pairing (`Approve`/`Deny` with 6-char code) + non-hanging `mirthcraft connect` / smart `serve`.
+5. **Optional Desktop Tray (`MC-144`) & Public Showcase (`OPS-027`):** Optional `mirthcraft[tray]` companion, full GitHub/PyPI docs overhaul, and dedicated MirthCraft Product & Case-Study section on `gusmartin.co.uk`.
 
 ## Cross-cutting (all phases)
 
@@ -59,6 +73,6 @@ Sector-facing launch through Gus's personal site, YouTube, and LinkedIn:
 - Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
 
 ---
-Updated: 2026-12-05T19:12:00Z  
-AI: Composer (Cursor)  
-Change: Marked OPS-011 / v0.3.1 release complete.
+Updated: 2026-12-08T17:17:37Z  
+AI: Antigravity  
+Change: Added Phase 8 (v0.4.x complete) and Phase 9 (v0.5.0 Control Center Hub & Semantic Revision History, ADR-0014).

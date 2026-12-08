@@ -65,7 +65,30 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Override MIRTHCRAFT_TARGET for this invocation (dual-lab CLI ergonomics)",
     )
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command", required=False)
+
+    start_cmd = sub.add_parser(
+        "start",
+        help="Launch MirthCraft Control Center Hub (Master Vault UI + live MCP Gateway)",
+    )
+    start_cmd.add_argument("--home", type=Path, default=None, help="Override MIRTHCRAFT_HOME")
+    start_cmd.add_argument("--host", default="127.0.0.1")
+    start_cmd.add_argument("--port", type=int, default=8765)
+    start_cmd.add_argument("--no-browser", action="store_true")
+    start_cmd.add_argument(
+        "--tray",
+        action="store_true",
+        help="Show optional desktop system tray icon (requires mirthcraft[tray])",
+    )
+
+    connect_cmd = sub.add_parser(
+        "connect",
+        help="Pair a CLI or AI client with the Control Center Hub (6-char browser approval)",
+    )
+    connect_cmd.add_argument("--hub-url", default="http://127.0.0.1:8765")
+    connect_cmd.add_argument("--name", default="CLI / AI Client", help="Display name shown in UI")
+    connect_cmd.add_argument("--timeout", type=int, default=180, help="Approval wait timeout (s)")
+    connect_cmd.add_argument("--json", action="store_true")
 
     serve = sub.add_parser("serve", help="Start the MCP server")
     serve.add_argument(
@@ -393,12 +416,19 @@ def main(argv: list[str] | None = None) -> int:
 
     ui_cmd = sub.add_parser(
         "ui",
-        help="Launch hardened local Vault & Profile Admin UI on 127.0.0.1 (ADR-0013)",
+        help="Launch MirthCraft Control Center Hub (alias for 'start'; --legacy-v04 for old UI)",
     )
+    ui_cmd.add_argument("--home", type=Path, default=None)
     ui_cmd.add_argument("--vault-dir", type=Path, default=None)
     ui_cmd.add_argument("--host", default="127.0.0.1")
     ui_cmd.add_argument("--port", type=int, default=8765)
     ui_cmd.add_argument("--no-browser", action="store_true")
+    ui_cmd.add_argument("--tray", action="store_true")
+    ui_cmd.add_argument(
+        "--legacy-v04",
+        action="store_true",
+        help="Run the legacy v0.4 per-profile Vault UI instead of the unified Control Center",
+    )
 
     pull_cmd = sub.add_parser(
         "pull",
@@ -1577,6 +1607,120 @@ def main(argv: list[str] | None = None) -> int:
             server.run(transport="stdio")
         return 0
 
+    if args.command in {None, "start"} or (args.command == "ui" and not args.legacy_v04):
+        import webbrowser
+
+        import uvicorn
+
+        from mirthcraft.core.control_center import create_control_center_app
+        from mirthcraft.core.tray import start_tray_icon
+
+        host = getattr(args, "host", "127.0.0.1")
+        port = getattr(args, "port", 8765)
+        home_dir = getattr(args, "home", None)
+        no_browser = getattr(args, "no_browser", False)
+        use_tray = getattr(args, "tray", False)
+
+        if host not in {"127.0.0.1", "localhost", "::1"}:
+            print(
+                "Refusing non-loopback --host for Control Center (requires 127.0.0.1).",
+                file=sys.stderr,
+            )
+            return 2
+
+        hub_app, state = create_control_center_app(home_dir=home_dir, host=host, port=port)
+        launch_url = f"http://{host}:{port}/?token={state.launch_token}"
+        print(f"MirthCraft Control Center: {launch_url}")
+        print(f"MCP Gateway endpoint:      http://{host}:{port}/mcp")
+        print("Ctrl+C to lock Master Vault and exit.")
+
+        config = uvicorn.Config(hub_app, host=host, port=port)
+        uv_server = uvicorn.Server(config)
+
+        if use_tray:
+            def _tray_lock() -> None:
+                state.session.lock()
+                state.revoke_all_mcp_tokens()
+
+            ok_tray, tray_msg = start_tray_icon(
+                open_url=state.mint_launch_url,
+                on_lock=_tray_lock,
+                on_quit=lambda: setattr(uv_server, "should_exit", True),
+            )
+            print(f"Tray: {tray_msg}", file=sys.stderr if not ok_tray else sys.stdout)
+
+        if not no_browser:
+            webbrowser.open(launch_url)
+        uv_server.run()
+        return 0
+
+    if args.command == "connect":
+        import time as _time
+
+        import httpx
+
+        hub_url = args.hub_url.rstrip("/")
+        try:
+            health_resp = httpx.get(f"{hub_url}/health", timeout=3.0)
+            health = health_resp.json()
+        except Exception:  # noqa: BLE001
+            msg = (
+                f"MirthCraft Control Center is not running at {hub_url}. "
+                "Start it with: uvx mirthcraft"
+            )
+            if args.json:
+                print(json.dumps({"ok": False, "detail": msg}))
+            else:
+                print(msg, file=sys.stderr)
+            return 2
+
+        if not health.get("unlocked"):
+            print(
+                f"Control Center is running at {hub_url}, waiting for you to unlock "
+                "the Master Vault and approve this client...",
+                file=sys.stderr,
+            )
+
+        req_resp = httpx.post(
+            f"{hub_url}/api/pair/request",
+            json={"client_name": args.name},
+            timeout=5.0,
+        )
+        req_data = req_resp.json()
+        if not req_data.get("ok"):
+            print(req_data.get("detail") or "Pairing request failed", file=sys.stderr)
+            return 2
+
+        rid = req_data["request_id"]
+        code = req_data["code"]
+        print(
+            f"Pairing code: {code}\n"
+            f"Open {hub_url} in your browser and click [Approve] for '{args.name}'.",
+            file=sys.stderr,
+        )
+        deadline = _time.monotonic() + max(5, args.timeout)
+        while _time.monotonic() < deadline:
+            poll = httpx.get(f"{hub_url}/api/pair/poll/{rid}", timeout=5.0).json()
+            status = poll.get("status")
+            if status == "approved":
+                if args.json:
+                    print(json.dumps(poll, indent=2))
+                else:
+                    print(
+                        f"Approved!\nMCP URL: {poll['mcp_url']}\n"
+                        f"Authorization: Bearer {poll['token']}"
+                    )
+                return 0
+            if status in {"denied", "expired"}:
+                if args.json:
+                    print(json.dumps(poll, indent=2))
+                else:
+                    print(f"Pairing {status}.", file=sys.stderr)
+                return 1
+            _time.sleep(1.0)
+        print("Pairing timed out waiting for browser approval.", file=sys.stderr)
+        return 1
+
     if args.command == "ui":
         import webbrowser
 
@@ -1595,7 +1739,7 @@ def main(argv: list[str] | None = None) -> int:
         store = VaultSessionStore()
         app, launch_token = create_vault_ui_app(vault, store)
         url = f"http://{args.host}:{args.port}/?token={launch_token}"
-        print(f"MirthCraft Vault & Profile Manager: {url}")
+        print(f"MirthCraft Vault & Profile Manager (legacy v0.4): {url}")
         print("Ctrl+C to lock all unlocked profiles and exit.")
         if not args.no_browser:
             webbrowser.open(url)

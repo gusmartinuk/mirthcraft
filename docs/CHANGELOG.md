@@ -5,6 +5,36 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-08
+
+### 2026-12-08T18:02:20Z · Antigravity
+
+- **Version:** Minor bump to `0.5.0` (tag + GitHub Release -> PyPI Trusted Publish) after Cursor re-audit approval (**276 passed**, `control_center_ok: true`).
+
+### 2026-12-08T17:50:00Z · Antigravity
+
+- **Pre-`0.5.0` Cursor audit fixes (H1, H2, M1–M7):**
+  - **H1:** Dynamically filtered Hub MCP `list_tools()` by active/pinned target policy and live capabilities so PROD-only (or Write-OFF) sessions never advertise write/deploy/control/test/rollback tools.
+  - **H2:** Enforced strict path containment (`is_relative_to`, no slashes or `..`) in `RevisionHistoryStore.load_snapshot_xml` to block `index.json` path traversal.
+  - **M1:** Preserved `allowed_test_hosts`, `allow_server_logs`, and `notes` across `import_legacy_yaml` and `import_v04_profile`, plus enforced a minimum scrypt parameter floor (`N>=16384, r>=8, p>=1`).
+  - **M2:** Lint-gated `rollback_channel_revision` with `WorkspaceLinter` before applying a snapshot.
+  - **M3:** Required explicit 6-character code confirmation on `POST /api/admin/pair/{request_id}/approve` (UI input + backend constant-time check).
+  - **M5–M7:** Added `Lock Vault` + fresh launch-token `Open Control Center` callback in `tray.py`, aligned `ADR-0014` and `docs/STATUS.md`, added regression tests (Admin plane Bearer rejection, disabled target `/mcp`, PROD `list_tools` omission, path traversal, rollback lint block), and added a Control Center clean-room probe to `scripts/verify_wheel_onboarding.py`.
+
+### 2026-12-08T17:29:13Z · Antigravity
+
+- **Implemented `MC-140`–`MC-144` (`v0.5.0` preview, [ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):**
+  - **Unified Master Vault (`MC-140`):** `src/mirthcraft/core/master_vault.py` single Master Passphrase encrypted `~/.mirthcraft/vault.enc` (`scrypt` + `AES-256-GCM`, `0600`), non-destructive partial profile editing (write-only passwords, blank keeps existing), auto-isolated per-profile workspaces, and 1-click import from legacy `environments.yaml` and `v0.4.x` per-profile vault files.
+  - **Unified Control Center Hub & Live Governance (`MC-141`):** `src/mirthcraft/core/control_center.py`, `src/mirthcraft/core/hub_mcp.py`, `src/mirthcraft/data/control_center.html` (`uvx mirthcraft` / `mirthcraft start` / `mirthcraft ui`) serving both the hardened Grid/Table Web UI and live `/mcp` (multi-target) + `/mcp/<profile>` (pinned) gateways on `127.0.0.1:8765`, with live server ON/OFF switches, live `Read`/`Write`/`Deploy`/`Test`/`Logs` capability pills (`PROD` immutably read-only), and a live MCP Activity Feed.
+  - **Dual-Mode AI Auth & Zero-Hang Pairing (`MC-142`):** Top-bar Session Key (copy/rotate) + 1-Click Browser Pairing (`mirthcraft connect`, 6-char verification code, Approve/Deny banner, one-time token delivery) + fail-closed `423 Locked` Control Center unlock hint.
+  - **Channel Revision Integrity & Semantic History/Diff (`MC-143`):** `src/mirthcraft/core/revisions.py` auto-syncs `.mirth_base.xml` and `channel.meta.json` revision from verified read-back on `push_channel` (reporting `previous_revision` -> `new_revision`), captures immutable local revision snapshots under `workspace/.history/<channel_id>/`, and adds `list_channel_revisions`, `diff_channel_revisions` (unified JS/JSON diffs), and DEV-only `rollback_channel_revision`.
+  - **Optional Desktop Tray (`MC-144`):** `src/mirthcraft/core/tray.py` + `mirthcraft[tray]` optional extra (`--tray`, gracefully skipped when headless).
+  - **Verification:** `make check` **273 passed** (`ruff` + `mypy --strict` clean across 94 source files), including live Streamable HTTP MCP Hub tests and zero-`innerHTML` DOM XSS sink checks.
+
+### 2026-12-08T17:17:37Z · Antigravity
+
+- **ADR-0014 (`v0.5.0` plan, `MC-140`–`MC-144`, `OPS-027`):** Documented the Unified Control Center Hub, single Master Vault (`~/.mirthcraft/vault.enc`), live per-server ON/OFF and capability governance (`Read`/`Write`/`Deploy`/`Test`/`Logs`), dual-mode AI auth (Session Key + 1-Click Browser Pairing), zero-hang IDE bridge, channel revision auto-sync + semantic JS/JSON revision history/diff/rollback, optional desktop tray extra, and `gusmartin.co.uk` showcase plan in [docs/adr/0014-control-center-hub-and-revision-history.md](adr/0014-control-center-hub-and-revision-history.md); updated `DECISIONS.md`, `ROADMAP.md`, and `BACKLOG.md`.
+
 ### 2026-12-07T21:59:10Z · Antigravity
 
 - **Docs hygiene:** Moved marketing/outreach drafts (`docs/outreach/`) out of the public repo into gitignored `scratch/outreach/`, cleaned dangling links in `docs/README.md`, `docs/BACKLOG.md`, and `docs/ROADMAP.md`, and generalized the local-chat line in `docs/AI_ORCHESTRATION.md`.

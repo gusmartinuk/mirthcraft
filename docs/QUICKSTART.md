@@ -109,26 +109,26 @@ Use a **separate workspace directory** from oielab. For oielab + Mirth side-by-s
 - `~/.mirthcraft/secrets/<profile>.pass` (`0600` on POSIX)
 - `~/.mirthcraft/workspace/` and `~/.mirthcraft/audit/`
 
-### Encrypted Multi-Profile Vault & Local Admin UI (Recommended for Shell-Capable Agents / PROD)
+### Recommended: Unified Control Center Hub (Master Vault + Live Governance)
 
-If your AI agent has local shell access (or when targeting `PROD`), prefer the encrypted vault ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)) instead of plaintext secret files:
+For the simplest and safest desktop workflow (especially with shell-capable AI agents, multiple Mirth/OIE servers, or `PROD`), launch the unified **MirthCraft Control Center** ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):
 
 ```bash
-# 1. Launch the hardened local-only (127.0.0.1) Vault & Profile Manager in your browser
-#    Add, edit, delete, unlock/lock (with TTL), and test live connections across profiles.
-uvx mirthcraft ui
-# (Alias: uvx mirthcraft unlock --web)
+# Starts BOTH the hardened Web UI and live MCP Gateway on http://127.0.0.1:8765
+uvx mirthcraft
+# Optional system tray icon (requires pip install 'mirthcraft[tray]'):
+# uvx mirthcraft start --tray
 
-# 2. Or migrate an existing profile from ~/.mirthcraft/environments.yaml into ~/.mirthcraft/vault/
-uvx mirthcraft vault migrate
-uvx mirthcraft vault list
-
-# 3. Decrypt one profile into RAM and serve Streamable HTTP MCP on 127.0.0.1 with a per-session Bearer token
-uvx mirthcraft unlock <profile>
+# Pair a CLI or AI client using a 6-character browser approval code
+uvx mirthcraft connect --name "VS Code"
 ```
 
-- Profiles are encrypted at rest with `scrypt` + `AES-256-GCM` (`0600`) under `~/.mirthcraft/vault/<profile>.enc`.
-- The Admin UI binds to `127.0.0.1` only, uses a one-time launch nonce + `HttpOnly; SameSite=Strict` session cookie + `Host`/`Origin`/CSRF/CSP guards, and never echoes credentials back over HTTP.
+1. **Create / enter one Master Passphrase** (`~/.mirthcraft/vault.enc`, `scrypt` + `AES-256-GCM`, `0600`). Existing `~/.mirthcraft/environments.yaml` or `v0.4.x` profiles can be imported in 1 click.
+2. **Manage all servers in one Grid:** Add or edit servers without re-typing passwords (passwords stay strictly write-only), run 1-click **Test**, toggle servers **ON/OFF**, and toggle **Read / Write / Deploy / Test / Logs** permissions live (`PROD` write/deploy/test stay immutably locked).
+3. **Connect your IDE once:** Click **Connect AI / IDE** in the header to copy a ready-to-use snippet for Cursor, Antigravity, VS Code, OpenHands, or Claude Code (`http://127.0.0.1:8765/mcp` for all enabled servers, or `/mcp/<profile>` for a pinned server).
+4. **Watch live activity:** Every MCP tool call appears in the **Live MCP Activity** feed; click **Lock Vault** anytime to wipe RAM credentials and revoke all MCP tokens immediately.
+
+- Legacy per-profile CLI (`mirthcraft vault list|migrate`, `mirthcraft unlock <profile>`, `mirthcraft ui --legacy-v04`) remains available for headless/container workflows ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md)).
 - `mirthcraft doctor` flags plaintext `PROD` credentials with a `credential_isolation` warning.
 - Full credential-isolation setup (host vault + sandboxed agent over HTTP MCP): [lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md).
 - Cross-server channel migration (dual-MCP setup, version mismatch handling, and Mirth 4.5.2 -> OIE 4.7.0 case study): [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md).
