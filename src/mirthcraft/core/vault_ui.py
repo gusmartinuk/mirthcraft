@@ -311,7 +311,24 @@ def create_vault_ui_app(
         try:
             async with MirthClient(env_prof, app_defaults, password=pw) as client:
                 about = await client.get_server_about()
-                channels = await client.list_channels()
+                channel_count: int | None = None
+                channel_summary: dict[str, Any]
+                try:
+                    summaries = await client.list_channel_summaries()
+                    channel_count = len(summaries)
+                    channel_summary = {
+                        "ok": True,
+                        "source": "idsAndNames",
+                        "channel_count": channel_count,
+                    }
+                except MirthApiError as exc:
+                    channel_summary = {
+                        "ok": False,
+                        "method": exc.method or "GET",
+                        "path": exc.path or "/api/channels/idsAndNames",
+                        "status_code": exc.status_code,
+                        "detail": exc.format_summary(),
+                    }
             latency_ms = int((time.monotonic() - t0) * 1000)
             version = (
                 about.get("version") or about.get("mirthVersion")
@@ -324,17 +341,17 @@ def create_vault_ui_app(
                     "key": env_prof.key,
                     "policy": env_prof.policy.value,
                     "engine_version": str(version) if version else "unknown",
-                    "channel_count": len(channels),
+                    "channel_count": channel_count,
                     "latency_ms": latency_ms,
+                    "channel_summary": channel_summary,
                 }
             )
         except MirthApiError as exc:
-            status_str = f"HTTP {exc.status_code}" if exc.status_code else "API error"
             return JSONResponse(
                 {
                     "ok": False,
                     "key": env_prof.key,
-                    "detail": f"Connection failed ({status_str}). Verify credentials and RBAC.",
+                    "detail": exc.format_summary(),
                 },
                 status_code=502,
             )

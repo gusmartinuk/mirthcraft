@@ -486,6 +486,14 @@ function renderServers(profiles) {
       note.style.borderRadius = "6px";
       note.style.display = "inline-block";
       tdInfo.appendChild(note);
+      if (tStatus.warn) {
+        const w = makeEl("div", "test-note b-warn", tStatus.warn);
+        w.style.padding = "2px 8px";
+        w.style.borderRadius = "6px";
+        w.style.display = "inline-block";
+        w.style.marginLeft = "6px";
+        tdInfo.appendChild(w);
+      }
     }
     tr.appendChild(tdInfo);
 
@@ -762,10 +770,21 @@ async function testServer(key) {
   renderServers(currentState ? currentState.profiles : []);
   const r = await api("POST", `/api/admin/profiles/${key}/test`, {});
   if (r.ok) {
-    testStatusByKey[key] = {
-      ok: true,
-      text: `Connected: v${r.engine_version} · ${r.channel_count} ch · ${r.latency_ms} ms`
-    };
+    const cs = r.channel_summary;
+    if (cs && cs.ok === false) {
+      const st = cs.status_code ? `HTTP ${cs.status_code}` : "error";
+      testStatusByKey[key] = {
+        ok: true,
+        text: `Connected: v${r.engine_version} · ${r.latency_ms} ms`,
+        warn: `Channel summary warning (${st} on ${cs.path || "/api/channels/idsAndNames"})`
+      };
+    } else {
+      const chCount = (cs && cs.channel_count !== undefined) ? cs.channel_count : r.channel_count;
+      testStatusByKey[key] = {
+        ok: true,
+        text: `Connected: v${r.engine_version} · ${chCount} ch · ${r.latency_ms} ms`
+      };
+    }
   } else {
     testStatusByKey[key] = { ok: false, text: r.detail || "Connection failed" };
   }

@@ -5,6 +5,18 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.5.2] - 2026-12-09
+
+### 2026-12-09T13:28:00Z · Antigravity
+
+- **Version:** Patch bump to `0.5.2` (tag + GitHub Release -> PyPI Trusted Publish).
+- **MC-146 (Resilient Health Checks, `idsAndNames` Summaries, and Explicit `MirthApiError` Surfacing):**
+  - Added `ApiPaths.CHANNELS_IDS_AND_NAMES` (`/api/channels/idsAndNames`) and `MirthClient.list_channel_summaries()` (supporting JSON map and XStream `map.entry` shapes), plus structured `method`, `path`, and `format_summary()` on `MirthApiError` (`src/mirthcraft/client/endpoints.py`, `src/mirthcraft/client/mirth_api.py`).
+  - Decoupled `get_server_info`, `list_channels`, Control Center Test, legacy Vault UI Test, `doctor`, `pull_channels`, and `export_backup` from heavy full-XML `GET /api/channels` so a single corrupted channel XML on the Mirth server no longer breaks connectivity tests or channel listing (`get_channel_topology` stays on full `GET /api/channels`).
+  - Preserved partial `about` / `status` / `system_info` in `get_server_info` with a dedicated `channel_summary` object (`ok: true/false`, `method`, `path`, `status_code`, `detail`); separated connectivity (HTTP 200 on login + `about`, with amber UI warning on summary failure) from true login/TLS/`about` failures (HTTP 502 with method, path, and status code) in Control Center and `doctor`.
+  - Surfaced `MirthApiError` as MCP `ToolError` (with HTTP method, path, and status code) instead of generic `UnexpectedToolError` in `hub_mcp.py` and `server.py`.
+  - Verified with `tests/test_health_summary_resilience.py` (`make check`: 282 passed).
+
 ## [0.5.1] - 2026-12-08
 
 ### 2026-12-08T19:28:00Z · Antigravity

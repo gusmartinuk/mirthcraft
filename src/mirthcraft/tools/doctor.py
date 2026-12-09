@@ -126,16 +126,18 @@ async def _live_probe(
     settings: Settings,
     profile: Any,
     defaults: Any,
-) -> DoctorCheck:
+) -> list[DoctorCheck]:
     password = resolve_runtime_password(settings, profile)
     if not password:
-        return DoctorCheck(
-            name="connectivity",
-            ok=False,
-            severity="error",
-            message="No password resolved for live probe",
-            hint="Run `mirthcraft init` or set the profile password_file / password env",
-        )
+        return [
+            DoctorCheck(
+                name="connectivity",
+                ok=False,
+                severity="error",
+                message="No password resolved for live probe",
+                hint="Run `mirthcraft init` or set the profile password_file / password env",
+            )
+        ]
     tls_hint = (
         "For DEV/TEST self-signed labs use verify_ssl: false or --ca-bundle. "
         "PROD must keep verify_ssl true with a trusted CA bundle."
@@ -147,61 +149,96 @@ async def _live_probe(
     try:
         async with MirthClient(profile, defaults, password=password) as client:
             about = await client.get_server_about()
-            channels = await client.list_channels()
+            channel_count: int | None = None
+            summary_warn: DoctorCheck | None = None
+            try:
+                summaries = await client.list_channel_summaries()
+                channel_count = len(summaries)
+            except MirthApiError as exc:
+                summary_warn = DoctorCheck(
+                    name="channel_summary",
+                    ok=True,
+                    severity="warning",
+                    message=f"Channel summary failed: {exc.format_summary()}",
+                    hint=(
+                        "Server login and /api/server/about succeeded, but channel summary "
+                        "returned an API error (check server logs for corrupted channel XML)."
+                    ),
+                    details={
+                        "method": exc.method or "GET",
+                        "path": exc.path or "/api/channels/idsAndNames",
+                        "status_code": exc.status_code,
+                    },
+                )
         version = (
             about.get("version")
             or about.get("mirthVersion")
             or about.get("name")
             or "unknown"
         )
-        return DoctorCheck(
-            name="connectivity",
-            ok=True,
-            severity="info",
-            message=f"Connected to {profile.base_url}",
-            details={
-                "engine_version": version,
-                "channel_count": len(channels),
-                "about_keys": sorted(about.keys())[:12],
-            },
-        )
+        details: dict[str, Any] = {
+            "engine_version": version,
+            "about_keys": sorted(about.keys())[:12],
+        }
+        if channel_count is not None:
+            details["channel_count"] = channel_count
+        checks = [
+            DoctorCheck(
+                name="connectivity",
+                ok=True,
+                severity="info",
+                message=f"Connected to {profile.base_url}",
+                details=details,
+            )
+        ]
+        if summary_warn is not None:
+            checks.append(summary_warn)
+        return checks
     except Exception as exc:  # noqa: BLE001 - classify below
         if _is_tls_cert_error(exc) or isinstance(exc, ssl.SSLCertVerificationError):
-            return DoctorCheck(
-                name="connectivity",
-                ok=False,
-                severity="error",
-                message=f"TLS certificate verification failed: {exc}",
-                hint=tls_hint,
-            )
+            return [
+                DoctorCheck(
+                    name="connectivity",
+                    ok=False,
+                    severity="error",
+                    message=f"TLS certificate verification failed: {exc}",
+                    hint=tls_hint,
+                )
+            ]
         if isinstance(exc, httpx.ConnectError):
-            return DoctorCheck(
-                name="connectivity",
-                ok=False,
-                severity="error",
-                message=f"Connection failed: {exc}",
-                hint=port_hint,
-            )
+            return [
+                DoctorCheck(
+                    name="connectivity",
+                    ok=False,
+                    severity="error",
+                    message=f"Connection failed: {exc}",
+                    hint=port_hint,
+                )
+            ]
         if isinstance(exc, MirthApiError):
             status = getattr(exc, "status_code", None) or getattr(exc, "status", None)
             hint = "Check username/password_file and RBAC permissions."
             if status in {401, 403}:
                 hint = "Login rejected (401/403). Verify credentials and user roles."
-            return DoctorCheck(
+            return [
+                DoctorCheck(
+                    name="connectivity",
+                    ok=False,
+                    severity="error",
+                    message=f"Mirth API error: {exc.format_summary()}",
+                    hint=hint,
+                    details={"status": status, "method": exc.method, "path": exc.path},
+                )
+            ]
+        return [
+            DoctorCheck(
                 name="connectivity",
                 ok=False,
                 severity="error",
-                message=f"Mirth API error: {exc}",
-                hint=hint,
-                details={"status": status},
+                message=f"Unexpected probe failure: {type(exc).__name__}: {exc}",
+                hint="Re-run with --offline to isolate local config issues.",
             )
-        return DoctorCheck(
-            name="connectivity",
-            ok=False,
-            severity="error",
-            message=f"Unexpected probe failure: {type(exc).__name__}: {exc}",
-            hint="Re-run with --offline to isolate local config issues.",
-        )
+        ]
 
 
 def run_doctor(
@@ -379,8 +416,8 @@ def run_doctor(
         )
         return report
 
-    live = asyncio.run(_live_probe(settings, profile, defaults))
-    report.add(live)
+    for check in asyncio.run(_live_probe(settings, profile, defaults)):
+        report.add(check)
     return report
 
 

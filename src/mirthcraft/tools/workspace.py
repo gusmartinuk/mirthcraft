@@ -33,7 +33,7 @@ async def pull_channels(
 ) -> dict[str, Any]:
     workspace.mkdir(parents=True, exist_ok=True)
     engine = XmlEngine()
-    channels = await client.list_channels()
+    channels = await client.list_channel_summaries()
     if channel_ids:
         wanted = set(channel_ids)
         channels = [c for c in channels if str(c.get("id")) in wanted]
@@ -240,7 +240,7 @@ async def export_backup(
     channels_dir = out / "channels"
     channels_dir.mkdir(parents=True, exist_ok=True)
     channels_root = channels_dir.resolve()
-    channels = await client.list_channels()
+    channels = await client.list_channel_summaries()
     if channel_ids:
         wanted = set(channel_ids)
         channels = [c for c in channels if str(c.get("id")) in wanted]

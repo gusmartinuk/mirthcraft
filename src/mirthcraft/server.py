@@ -9,10 +9,11 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any, TypeVar
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from mirthcraft import __version__
-from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.config import (
     AppDefaults,
     EnvironmentProfile,
@@ -127,6 +128,17 @@ def create_mcp_server(
                 params_summary=safe_params,
             )
             return result
+        except MirthApiError as exc:
+            msg = exc.format_summary()
+            audit.log(
+                tool=tool_name,
+                environment=profile.key,
+                policy=profile.policy.value,
+                status="error",
+                params_summary=safe_params,
+                detail=str(redactor.scrub_for_audit(msg)),
+            )
+            raise ToolError(msg) from exc
         except Exception as exc:
             audit.log(
                 tool=tool_name,

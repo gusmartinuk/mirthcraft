@@ -166,7 +166,10 @@ def test_control_center_master_vault_edit_toggles_pairing_and_mcp_gate(tmp_path:
         respx.get("https://127.0.0.1:18443/api/server/about").mock(
             return_value=httpx.Response(200, json={"version": "4.7.0"})
         )
-        respx.get("https://127.0.0.1:18443/api/channels").mock(
+        respx.get("https://127.0.0.1:18443/api/channels/idsAndNames").mock(
+            return_value=httpx.Response(200, json={})
+        )
+        respx.get("https://127.0.0.1:18443/api/channels/statuses").mock(
             return_value=httpx.Response(200, json=[])
         )
         t_resp = client.post("/api/admin/profiles/oielab-dev/test", json={}, headers=hdrs)

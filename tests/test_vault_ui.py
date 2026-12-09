@@ -161,10 +161,10 @@ def test_vault_ui_live_connection_test_without_leaking_secrets(tmp_path: Path) -
     respx.get("https://mirth.test/api/server/about").mock(
         return_value=httpx.Response(200, json={"version": "4.7.0"})
     )
-    respx.get("https://mirth.test/api/channels").mock(
+    respx.get("https://mirth.test/api/channels/idsAndNames").mock(
         return_value=httpx.Response(
             200,
-            json={"list": {"channel": [{"id": "uuid-1", "name": "NHS_01"}]}},
+            json={"uuid-1": "ADT_01"},
         )
     )
 

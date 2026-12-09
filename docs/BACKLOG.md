@@ -195,6 +195,7 @@ All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em 
 | MC-143 | P0 | done | **Channel Revision Integrity + Semantic Revision History & Diff (`v0.5.0`, [ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):** Refresh `.mirth_base.xml` & `channel.meta.json` from server read-back on `push_channel` and report `previous_revision` -> `new_revision`; auto-snapshot revisions under `workspace/.history/<channel_id>/`; added `list_channel_revisions`, `diff_channel_revisions` (clean unified JS/JSON diff, not raw XML), and DEV-only `rollback_channel_revision` (`src/mirthcraft/core/revisions.py`, `tests/test_revisions.py`). |
 | MC-144 | P2 | done | **Optional Cross-Platform Desktop Tray Companion (`v0.5.0`, [ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):** Optional `mirthcraft[tray]` extra (`src/mirthcraft/core/tray.py`, `--tray` flag, gracefully skipped headless) showing Open Control Center and Quit. |
 | MC-145 | P1 | done | **MCP-First Live Channel Comparison (`compare_channels`, `v0.5.1`):** Added read-only `compare_channels` MCP tool (works across DEV/TEST/PROD and cross-server on the Control Center Hub) that compares two live channels in RAM with zero disk pulls and returns a concise summary (`+added/-removed`) plus unified JS/JSON diffs; clarified `list_channel_revisions` note when only 1 snapshot exists so AI agents never hunt on disk. Kept Control Center UI strictly focused on vault, access, and live governance. |
+| MC-146 | P0 | done | **Resilient Health Checks, Lightweight `idsAndNames` Summaries, and Explicit `MirthApiError` Surfacing:** Decoupled Control Center Test, `get_server_info`, `list_channels`, `doctor`, `pull_channels`, and `export_backup` from heavy full-XML `GET /api/channels` by introducing `GET /api/channels/idsAndNames` (`MirthClient.list_channel_summaries()`) + `GET /api/channels/statuses`. Login + `/api/server/about` now prove connectivity (HTTP 200 with structured `channel_summary` status/warning instead of misleading 502), `get_server_info` preserves partial server info on summary failure, and `hub_mcp` / `server` surface `MirthApiError` as MCP `ToolError` with HTTP method, path, and status code (`tests/test_health_summary_resilience.py`). |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -229,6 +230,6 @@ All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em 
 | OPS-027 | P1 | done | **`v0.5.0` Release, Docs & Product Showcase ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):** Cursor security re-audit approved, `v0.5.0` GitHub/PyPI Trusted Publish live, README/QUICKSTART/MCP refreshed, blog updated, and dedicated MirthCraft Product & Case-Study showcase live at https://gusmartin.co.uk/mirthcraft/. |
 
 ---
-Updated: 2026-12-08T17:17:37Z  
+Updated: 2026-12-09T13:26:30Z  
 AI: Antigravity  
-Change: Added v0.5.0 roadmap items MC-140 through MC-144 and OPS-027 backed by ADR-0014; superseded MC-131f with the unified Control Center Hub.
+Change: Added MC-146 (resilient health checks, lightweight idsAndNames channel summaries, and explicit MirthApiError ToolError surfacing).

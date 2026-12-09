@@ -13,6 +13,7 @@ class ApiPaths:
     SERVER_ABOUT = "/api/server/about"
     SERVER_STATUS = "/api/server/status"
     CHANNELS = "/api/channels"
+    CHANNELS_IDS_AND_NAMES = "/api/channels/idsAndNames"
     CHANNEL = "/api/channels/{channel_id}"
     CHANNELS_STATUSES = "/api/channels/statuses"
     CHANNEL_STATISTICS = "/api/channels/{channel_id}/statistics"

@@ -48,6 +48,9 @@ class _GlobalClient:
     async def list_channels(self) -> list[dict[str, Any]]:
         return []
 
+    async def list_channel_summaries(self) -> list[dict[str, Any]]:
+        return []
+
     async def list_code_templates(self) -> list[dict[str, Any]]:
         return []
 

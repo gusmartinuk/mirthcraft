@@ -42,6 +42,9 @@ class _FakeClient:
             {"id": "../evil", "name": "..\\traverse"},
         ]
 
+    async def list_channel_summaries(self) -> list[dict[str, Any]]:
+        return await self.list_channels()
+
     async def get_channel_xml(self, channel_id: str) -> str:
         return f"<channel><id>{channel_id}</id></channel>"
 

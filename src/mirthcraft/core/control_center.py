@@ -21,6 +21,7 @@ from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from mirthcraft import __version__
+from mirthcraft.client.endpoints import ApiPaths
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.config import AppDefaults, PolicyProfile
 from mirthcraft.core.hub_mcp import PINNED_TARGET_VAR, HubRuntime, create_hub_mcp_server
@@ -630,15 +631,46 @@ def create_control_center_app(
         try:
             async with MirthClient(profile, AppDefaults(), password=password) as client:
                 about = await client.get_server_about()
-                channels = await client.list_channels()
+                channel_count: int | None = None
+                channel_summary: dict[str, Any]
+                try:
+                    summaries = await client.list_channel_summaries()
+                    statuses = await client.get_channel_statuses()
+                    started_count = sum(
+                        1
+                        for item in statuses
+                        if str(item.get("state") or item.get("status") or "").upper() == "STARTED"
+                    )
+                    channel_count = len(summaries)
+                    channel_summary = {
+                        "ok": True,
+                        "source": "idsAndNames",
+                        "channel_count": channel_count,
+                        "deployed_count": len(statuses),
+                        "started_count": started_count,
+                    }
+                except MirthApiError as exc:
+                    channel_summary = {
+                        "ok": False,
+                        "method": exc.method or "GET",
+                        "path": exc.path or ApiPaths.CHANNELS_IDS_AND_NAMES,
+                        "status_code": exc.status_code,
+                        "detail": exc.format_summary(),
+                    }
             latency_ms = int((time.perf_counter() - started) * 1000)
+            version = (
+                about.get("version") or about.get("mirthVersion")
+                if isinstance(about, dict)
+                else None
+            )
             return JSONResponse(
                 {
                     "ok": True,
                     "key": key,
-                    "engine_version": str(about.get("version") or "unknown"),
-                    "channel_count": len(channels),
+                    "engine_version": str(version) if version else "unknown",
+                    "channel_count": channel_count,
                     "latency_ms": latency_ms,
+                    "channel_summary": channel_summary,
                 }
             )
         except MirthApiError as exc:
@@ -646,7 +678,7 @@ def create_control_center_app(
                 {
                     "ok": False,
                     "key": key,
-                    "detail": f"Connection test failed (HTTP {exc.status_code}).",
+                    "detail": exc.format_summary(),
                 },
                 status_code=502,
             )

@@ -17,7 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
 from mirthcraft import __version__
-from mirthcraft.client.mirth_api import MirthClient
+from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.config import AppDefaults, EnvironmentProfile, PolicyProfile, Settings
 from mirthcraft.core import revisions as revisions_core
 from mirthcraft.core.audit import AuditLogger
@@ -266,6 +266,25 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
                     detail=str(exc),
                 )
             raise ToolError(str(exc)) from exc
+        except MirthApiError as exc:
+            elapsed = int((time.perf_counter() - started) * 1000)
+            msg = exc.format_summary()
+            hub.record_activity(
+                target=target_label,
+                tool=tool_name,
+                status="error",
+                latency_ms=elapsed,
+                detail=msg,
+            )
+            hub.audit.log(
+                tool=tool_name,
+                environment=target_label,
+                policy="",
+                status="error",
+                params_summary=safe_params,
+                detail=msg,
+            )
+            raise ToolError(msg) from exc
         except ValueError as exc:
             elapsed = int((time.perf_counter() - started) * 1000)
             hub.record_activity(
@@ -684,6 +703,17 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
                 detail=str(exc),
             )
             raise ToolError(str(exc)) from exc
+        except MirthApiError as exc:
+            elapsed = int((time.perf_counter() - started) * 1000)
+            msg = exc.format_summary()
+            hub.record_activity(
+                target=target_label,
+                tool="compare_channels",
+                status="error",
+                latency_ms=elapsed,
+                detail=msg,
+            )
+            raise ToolError(msg) from exc
         except ValueError as exc:
             elapsed = int((time.perf_counter() - started) * 1000)
             hub.record_activity(

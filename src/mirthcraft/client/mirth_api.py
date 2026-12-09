@@ -32,10 +32,28 @@ STATUS_LIST_KEYS = ("dashboardStatus", "channelStatus")
 
 
 class MirthApiError(Exception):
-    def __init__(self, message: str, *, status_code: int | None = None, body: str | None = None):
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        body: str | None = None,
+        method: str | None = None,
+        path: str | None = None,
+    ):
         super().__init__(message)
         self.status_code = status_code
         self.body = body
+        self.method = method
+        self.path = path
+
+    def format_summary(self) -> str:
+        """Return concise method/path/status text safe for MCP and UI diagnostics."""
+        if self.method and self.path and self.status_code is not None:
+            return f"{self.method} {self.path} failed (HTTP {self.status_code})"
+        if self.status_code is not None:
+            return f"{self} (HTTP {self.status_code})"
+        return str(self)
 
 
 class MirthClient:
@@ -99,9 +117,11 @@ class MirthClient:
         )
         if response.status_code >= 400:
             raise MirthApiError(
-                "Login failed",
+                f"POST {ApiPaths.LOGIN} failed",
                 status_code=response.status_code,
                 body=response.text[:500],
+                method="POST",
+                path=ApiPaths.LOGIN,
             )
         self._logged_in = True
         self._session_generation += 1
@@ -177,6 +197,8 @@ class MirthClient:
                 f"{method} {path} failed",
                 status_code=response.status_code,
                 body=response.text[:1000],
+                method=method,
+                path=path,
             )
         return response
 
@@ -206,6 +228,16 @@ class MirthClient:
         response = await self.request("GET", ApiPaths.CHANNELS, accept="application/json")
         data = _as_json(response)
         return _normalize_list(data, "channel")
+
+    async def list_channel_summaries(self) -> list[dict[str, str]]:
+        """Lightweight channel ID/name list via GET /api/channels/idsAndNames (no XML dump)."""
+        response = await self.request(
+            "GET",
+            ApiPaths.CHANNELS_IDS_AND_NAMES,
+            accept="application/json",
+        )
+        data = _as_json(response)
+        return _parse_ids_and_names(data)
 
     async def get_channel_xml(self, channel_id: str) -> str:
         response = await self.request(
@@ -704,6 +736,49 @@ def _as_json(response: httpx.Response) -> Any:
     if text.isdigit():
         return int(text)
     return {"raw": text}
+
+
+def _parse_ids_and_names(data: Any) -> list[dict[str, str]]:
+    """Parse Mirth/OIE /api/channels/idsAndNames across JSON map and XStream entry shapes."""
+    if not data:
+        return []
+    if isinstance(data, list):
+        out: list[dict[str, str]] = []
+        for item in data:
+            if isinstance(item, dict) and item.get("id"):
+                out.append({"id": str(item["id"]), "name": str(item.get("name") or "")})
+        return out
+    if not isinstance(data, dict):
+        return []
+
+    # XStream wrapper: {"map": {"entry": [{"string": [id, name]}, ...]}}
+    inner = data.get("map") if "map" in data and len(data) == 1 else data
+    if not inner:
+        return []
+    if isinstance(inner, dict) and "entry" in inner:
+        entries = inner["entry"]
+        if isinstance(entries, dict):
+            entries = [entries]
+        if isinstance(entries, list):
+            parsed: list[dict[str, str]] = []
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                pair = entry.get("string")
+                if isinstance(pair, list) and len(pair) >= 2:
+                    parsed.append({"id": str(pair[0]), "name": str(pair[1])})
+                elif "key" in entry and "value" in entry:
+                    parsed.append({"id": str(entry["key"]), "name": str(entry["value"])})
+            return parsed
+
+    # Standard Jackson/Mirth JSON object: {"<channel_uuid>": "<channel_name>", ...}
+    if isinstance(inner, dict):
+        return [
+            {"id": str(k), "name": str(v) if v is not None else ""}
+            for k, v in inner.items()
+            if k and not isinstance(v, (dict, list))
+        ]
+    return []
 
 
 def _normalize_list(data: Any, singular_key: str) -> list[dict[str, Any]]:
