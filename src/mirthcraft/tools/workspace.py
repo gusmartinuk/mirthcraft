@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from datetime import UTC, datetime
@@ -14,15 +15,25 @@ from mirthcraft.client.mirth_api import MirthClient
 from mirthcraft.core.global_scripts import parse_global_scripts_map, scripts_meta, slug_for_key
 from mirthcraft.core.linter import WorkspaceLinter
 from mirthcraft.core.revisions import RevisionHistoryStore
-from mirthcraft.core.xml_engine import XmlEngine, slugify
+from mirthcraft.core.xml_engine import (
+    MAX_CHANNEL_SLUG,
+    MAX_STEP_SLUG,
+    XmlEngine,
+    slugify,
+)
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
 _SAFE_ID = re.compile(r"[^a-zA-Z0-9._-]+")
 
 
-def safe_filename(value: str, *, fallback: str = "item") -> str:
-    cleaned = _SAFE_ID.sub("-", value.strip()).strip(".-")
-    return cleaned or fallback
+def safe_filename(value: str, *, fallback: str = "item", max_len: int | None = 64) -> str:
+    cleaned = _SAFE_ID.sub("-", value.strip()).strip(".-") or fallback
+    if max_len is not None and len(cleaned) > max_len:
+        digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()[:6]
+        prefix_len = max(1, max_len - len(digest) - 1)
+        prefix = cleaned[:prefix_len].rstrip(".-") or fallback
+        return f"{prefix}-{digest}"
+    return cleaned
 
 
 async def pull_channels(
@@ -113,7 +124,7 @@ async def pull_code_templates(
         if not library_id:
             continue
         xml = await client.get_code_template_library_xml(library_id)
-        slug = f"{slugify(name)}-{safe_filename(library_id)[:8]}"
+        slug = f"{slugify(name, max_len=MAX_CHANNEL_SLUG)}-{safe_filename(library_id)[:8]}"
         lib_dir = root / slug
         lib_dir.mkdir(parents=True, exist_ok=True)
         (lib_dir / ".mirth_base.xml").write_text(xml, encoding="utf-8")
@@ -134,7 +145,7 @@ async def pull_code_templates(
                     tname = child.text.strip()
             if not tid:
                 continue
-            base_slug = slugify(tname or tid)
+            base_slug = slugify(tname or tid, max_len=MAX_STEP_SLUG)
             tslug = base_slug
             n = 2
             while tslug in used_slugs:

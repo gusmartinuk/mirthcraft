@@ -5,6 +5,25 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.5.3] - 2026-12-09
+
+### 2026-12-09T18:33:00Z · Antigravity
+
+- **Version:** Patch bump to `0.5.3` (tag + GitHub Release -> PyPI Trusted Publish).
+- **MC-148 (`get_connection_map` Full Connector Inventory, Safe ConfigMap Resolution, and JS Routing Topology):**
+  - Added `src/mirthcraft/core/connections.py` (`ConnectionMapBuilder`, `filter_connections`, `resolve_safe_config_map`, `extract_js_routes`) covering all Mirth/OIE connector types (`TCP`/`MLLP`, `HTTP`/`HTTPS`, `Web Service`/`SOAP`, `File`/`FTP`/`FTPS`/`SFTP`/`SMB`/`S3`/`WEBDAV`/`Document`, `Database`/`JDBC`, `JMS`/`JNDI`, `SMTP`/`SMTPS`, `DICOM`, `Channel Writer`, `JavaScript`).
+  - Added read-only MCP tool `get_connection_map` (DEV/TEST/PROD, Hub + standalone) with filters for `role`, `category`, `scheme`, `transport`, `state`, `enabled_only`, `uses_config_map`, and free-text `query`, plus per-channel error isolation if a single channel XML fails to fetch.
+  - Resolved non-secret Configuration Map values (channel IDs, file paths, hosts, ports) while always redacting credential/username keys and stripping inline URL/JDBC credentials.
+  - Enhanced `TopologyBuilder` (`get_channel_topology`) to detect JS `router.routeMessage(...)` and `router.routeMessageByChannelId(...)` calls (including `$cfg(...)`, `configurationMap.get(...)`, and local variables) as first-class routing edges.
+  - Verified with `tests/test_connection_map.py` (`make check`: 288 passed); updated `README.md` and `docs/MCP.md` tool catalog (32 tools).
+
+### 2026-12-09T15:27:00Z · Antigravity
+
+- **MC-147 (Windows Long-Path / `MAX_PATH` Resilience in `pull_channels` & `XmlEngine`):**
+  - Bounded deterministic slug generation (`slugify(..., max_len=...)` and `safe_filename(..., max_len=64)`) with a 6-character SHA-256 suffix when truncated, capping channel (`36`), destination (`32`), step (`40`), and code template slugs so workspace paths stay well under the Windows 260-character `MAX_PATH` limit (`src/mirthcraft/core/xml_engine.py`, `src/mirthcraft/tools/workspace.py`).
+  - Added Windows extended-length path helper `_fs_path()` (`\\?\`) for arbitrarily deep workspace roots and wrapped step file write errors with clear context (section, step index/name, and path length).
+  - Verified with new long-name roundtrip and Windows prefix tests in `tests/test_xml_roundtrip.py` (`make check`: 285 passed).
+
 ## [0.5.2] - 2026-12-09
 
 ### 2026-12-09T13:28:00Z · Antigravity

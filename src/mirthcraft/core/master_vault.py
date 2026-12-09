@@ -51,6 +51,7 @@ TOOL_CAPABILITY_GROUP: dict[str, str] = {
     "get_server_info": "read",
     "list_channels": "read",
     "get_channel_topology": "read",
+    "get_connection_map": "read",
     "list_code_templates": "read",
     "get_config_map_keys": "read",
     "get_channel_stats": "read",

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -10,6 +12,11 @@ from typing import Any
 from lxml import etree
 
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
+
+# Keep relative workspace paths well under Windows MAX_PATH (260 chars).
+MAX_CHANNEL_SLUG = 36
+MAX_DEST_SLUG = 32
+MAX_STEP_SLUG = 40
 
 # Mirth/OIE export tag names vary slightly across versions.
 SCRIPT_TAGS: dict[str, tuple[str, ...]] = {
@@ -20,9 +27,27 @@ SCRIPT_TAGS: dict[str, tuple[str, ...]] = {
 }
 
 
-def slugify(name: str) -> str:
+def slugify(name: str, *, max_len: int | None = None) -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", name.strip().lower()).strip("-")
-    return slug or "channel"
+    slug = slug or "channel"
+    if max_len is not None and len(slug) > max_len:
+        digest = hashlib.sha256(slug.encode("utf-8")).hexdigest()[:6]
+        prefix_len = max(1, max_len - len(digest) - 1)
+        prefix = slug[:prefix_len].rstrip("-") or "item"
+        return f"{prefix}-{digest}"
+    return slug
+
+
+def _fs_path(path: Path) -> Path:
+    """Return an OS-safe Path, applying Windows extended-length prefix when needed."""
+    if os.name != "nt":
+        return path
+    raw = os.path.abspath(str(path))
+    if raw.startswith("\\\\?\\") or len(raw) < 240:
+        return path
+    if raw.startswith("\\\\"):
+        return Path("\\\\?\\UNC\\" + raw.lstrip("\\"))
+    return Path("\\\\?\\" + raw)
 
 
 def _local(tag: object) -> str:
@@ -67,17 +92,17 @@ class XmlEngine:
         name = _text(_find_child(root, "name")) or "unnamed"
         channel_id = _text(_find_child(root, "id")) or "unknown-id"
         revision = _text(_find_child(root, "revision")) or ""
-        # Include short id suffix to reduce slug collisions
-        slug = f"{slugify(name)}-{slugify(channel_id)[:8]}"
+        # Include short id suffix to reduce slug collisions; cap length for Windows MAX_PATH
+        slug = f"{slugify(name, max_len=MAX_CHANNEL_SLUG)}-{slugify(channel_id)[:8]}"
         channel_dir = workspace_root / "channels" / slug
         scripts_dir = channel_dir / "scripts"
         dest_dir = scripts_dir / "destinations"
         tests_dir = channel_dir / "tests"
         for path in (scripts_dir, dest_dir, tests_dir):
-            path.mkdir(parents=True, exist_ok=True)
+            _fs_path(path).mkdir(parents=True, exist_ok=True)
 
         # Preserve exact server XML bytes as patch base; AI must not edit this file.
-        (channel_dir / ".mirth_base.xml").write_bytes(raw)
+        _fs_path(channel_dir / ".mirth_base.xml").write_bytes(raw)
 
         for filename, tags in SCRIPT_TAGS.items():
             node = None
@@ -102,10 +127,10 @@ class XmlEngine:
             destinations = _findall_children(destination_connectors, "connector")
             for index, dest in enumerate(destinations, start=1):
                 dest_name = _text(_find_child(dest, "name")) or f"destination_{index}"
-                dest_slug = f"{index:02d}_{slugify(dest_name)}"
+                dest_slug = f"{index:02d}_{slugify(dest_name, max_len=MAX_DEST_SLUG)}"
                 kept_dest_slugs.add(dest_slug)
                 dest_path = dest_dir / dest_slug
-                dest_path.mkdir(parents=True, exist_ok=True)
+                _fs_path(dest_path).mkdir(parents=True, exist_ok=True)
                 meta = self._extract_connector(dest, dest_path, prefix="")
                 meta["name"] = dest_name
                 meta["slug"] = dest_slug
@@ -198,9 +223,9 @@ class XmlEngine:
                     )
                 else:
                     dest_name = _text(_find_child(dest, "name")) or f"destination_{index + 1}"
-                    slug = f"{index + 1:02d}_{slugify(dest_name)}"
+                    slug = f"{index + 1:02d}_{slugify(dest_name, max_len=MAX_DEST_SLUG)}"
                 dest_path = scripts_dir / "destinations" / slug
-                if dest_path.is_dir():
+                if _fs_path(dest_path).is_dir():
                     self._patch_connector_sections(dest, dest_path, prefix="")
 
         out_root = root if _local(root.tag) == "channel" else channel
@@ -252,7 +277,7 @@ class XmlEngine:
         )
         for section, dirname in mapping:
             section_dir = out_dir / f"{prefix}_{dirname}" if prefix else out_dir / dirname
-            steps_path = section_dir / "steps.json"
+            steps_path = _fs_path(section_dir / "steps.json")
             if not steps_path.is_file():
                 continue
             manifest = json.loads(steps_path.read_text(encoding="utf-8"))
@@ -263,7 +288,7 @@ class XmlEngine:
                 file_name = step.get("file")
                 if not file_name:
                     continue
-                file_path = section_dir / str(file_name)
+                file_path = _fs_path(section_dir / str(file_name))
                 if not file_path.is_file():
                     continue
                 new_script = file_path.read_text(encoding="utf-8")
@@ -354,19 +379,21 @@ class XmlEngine:
             combined_name = f"{section_dir_name}.js"
 
         # Replace section dir contents so removed steps/destinations do not linger.
-        if section_dir.exists():
-            for stale in section_dir.iterdir():
+        fs_section_dir = _fs_path(section_dir)
+        if fs_section_dir.exists():
+            for stale in fs_section_dir.iterdir():
                 if stale.is_file():
                     stale.unlink()
-        section_dir.mkdir(parents=True, exist_ok=True)
+        fs_section_dir.mkdir(parents=True, exist_ok=True)
         # Remove legacy convenience concatenations (ADR-0008).
-        legacy = out_dir / combined_name
+        legacy = _fs_path(out_dir / combined_name)
         if legacy.is_file():
             legacy.unlink()
 
         manifest: list[dict[str, Any]] = []
         for index, step in enumerate(steps, start=1):
-            step_slug = slugify(str(step.get("name") or f"step-{index}"))
+            step_name = str(step.get("name") or f"step-{index}")
+            step_slug = slugify(step_name, max_len=MAX_STEP_SLUG)
             entry: dict[str, Any] = {
                 "index": index,
                 "element_index": step.get("element_index", index - 1),
@@ -377,19 +404,23 @@ class XmlEngine:
             }
             if step.get("kind") == "javascript" and step.get("script") is not None:
                 filename = f"{index:02d}_{step_slug}.js"
-                (section_dir / filename).write_text(str(step["script"]), encoding="utf-8")
-                entry["file"] = filename
+                content = str(step["script"])
             else:
                 filename = f"{index:02d}_{step_slug}.json"
                 payload = {k: v for k, v in step.items() if k != "script"}
-                (section_dir / filename).write_text(
-                    json.dumps(payload, indent=2, sort_keys=True) + "\n",
-                    encoding="utf-8",
-                )
-                entry["file"] = filename
+                content = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+            target_path = section_dir / filename
+            try:
+                _fs_path(target_path).write_text(content, encoding="utf-8")
+            except OSError as exc:
+                raise OSError(
+                    f"Failed to write step file for section={section!r} "
+                    f"step={index} ({step_name!r}, path_len={len(str(target_path))}): {exc}"
+                ) from exc
+            entry["file"] = filename
             manifest.append(entry)
 
-        (section_dir / "steps.json").write_text(
+        _fs_path(section_dir / "steps.json").write_text(
             json.dumps({"section": section, "steps": manifest}, indent=2) + "\n",
             encoding="utf-8",
         )

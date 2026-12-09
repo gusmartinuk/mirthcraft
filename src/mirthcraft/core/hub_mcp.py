@@ -362,12 +362,67 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
         channel_ids: list[str] | None = None,
         target: str | None = None,
     ) -> dict[str, Any]:
-        """Return channel graph (routing edges, endpoints, config map keys)."""
+        """Return channel graph (Channel Writer + JS routing edges, endpoints, config map keys)."""
         return await _execute(
             "get_channel_topology",
             target,
             {"channel_ids": channel_ids, "target": target},
-            lambda c, _p, _w: discovery.get_channel_topology(c, channel_ids=channel_ids),
+            lambda c, _p, _w: discovery.get_channel_topology(
+                c, channel_ids=channel_ids, redactor=hub.redactor
+            ),
+        )
+
+    @mcp.tool()
+    async def get_connection_map(
+        role: str | None = None,
+        category: str | None = None,
+        scheme: str | None = None,
+        transport: str | None = None,
+        state: str | None = None,
+        enabled_only: bool = False,
+        uses_config_map: bool | None = None,
+        query: str | None = None,
+        channel_ids: list[str] | None = None,
+        target: str | None = None,
+    ) -> dict[str, Any]:
+        """Build a secret-free, filterable inventory of every connector and JS route.
+
+        Filter by role ('source','destination'), category ('tcp','http','ws','file',
+        'database','jms','smtp','dicom','channel','script'), scheme ('FILE','FTP',
+        'FTPS','SFTP','SMB','S3','WEBDAV','MLLP','TCP','HTTP','HTTPS','SOAP','JDBC',
+        'JMS','JNDI','SMTP','SMTPS','DICOM','VM','JS'), transport substring, channel
+        state ('STARTED','STOPPED','UNDEPLOYED'), enabled_only, uses_config_map, or
+        free-text query. Non-secret Configuration Map values are resolved safely;
+        credentials and usernames are always redacted.
+        """
+        return await _execute(
+            "get_connection_map",
+            target,
+            {
+                "role": role,
+                "category": category,
+                "scheme": scheme,
+                "transport": transport,
+                "state": state,
+                "enabled_only": enabled_only,
+                "uses_config_map": uses_config_map,
+                "query": query,
+                "channel_ids": channel_ids,
+                "target": target,
+            },
+            lambda c, _p, _w: discovery.get_connection_map(
+                c,
+                hub.redactor,
+                role=role,
+                category=category,
+                scheme=scheme,
+                transport=transport,
+                state=state,
+                enabled_only=enabled_only,
+                uses_config_map=uses_config_map,
+                query=query,
+                channel_ids=channel_ids,
+            ),
         )
 
     @mcp.tool()

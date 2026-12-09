@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from mirthcraft.core.connections import _resolve_field_config_vars, extract_js_routes
 from mirthcraft.core.xml_engine import _find_child, _local, _text
 from mirthcraft.core.xml_safe import fromstring_safe
 
@@ -29,13 +30,16 @@ class TopologyBuilder:
         channels: dict[str, str],
         *,
         code_template_names: list[str] | None = None,
+        safe_config_map: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         nodes: list[dict[str, Any]] = []
-        edges: list[dict[str, str]] = []
+        edges: list[dict[str, Any]] = []
         config_keys: set[str] = set()
         template_hits: set[str] = set()
         external_endpoints: list[dict[str, str]] = []
+        js_routes_out: list[dict[str, Any]] = []
         known_templates = set(code_template_names or [])
+        cfg = safe_config_map or {}
 
         name_to_id: dict[str, str] = {}
 
@@ -71,6 +75,28 @@ class TopologyBuilder:
                 for tmpl in known_templates:
                     if re.search(rf"\b{re.escape(tmpl)}\s*\(", script):
                         template_hits.add(tmpl)
+
+            for route in extract_js_routes(
+                scripts,
+                safe_config_map=cfg,
+                name_to_id=name_to_id,
+            ):
+                if route.get("config_map_key"):
+                    config_keys.add(str(route["config_map_key"]))
+                js_routes_out.append({"from": channel_id, **route})
+                target = route.get("target_channel_id") or route.get("raw_target")
+                if target:
+                    edge: dict[str, Any] = {
+                        "from": channel_id,
+                        "to": str(target),
+                        "type": "js_router",
+                        "label": str(route["method"]),
+                    }
+                    if route.get("config_map_key"):
+                        edge["config_map_key"] = str(route["config_map_key"])
+                    if route.get("target_channel_name"):
+                        edge["target_channel_name"] = str(route["target_channel_name"])
+                    edges.append(edge)
 
             root = fromstring_safe(xml_text.encode("utf-8"))
             connector_tags = {"connector", "sourceConnector"}
@@ -159,14 +185,18 @@ class TopologyBuilder:
                 if not target_id and target_name:
                     target_id = name_to_id.get(target_name)
                 if target_id and target_id.lower() != "none":
-                    edges.append(
-                        {
-                            "from": channel_id,
-                            "to": target_id,
-                            "type": "channel_writer",
-                            "label": transport_name,
-                        }
-                    )
+                    resolved_id, cfg_hits = _resolve_field_config_vars("channelId", target_id, cfg)
+                    edge_item: dict[str, Any] = {
+                        "from": channel_id,
+                        "to": resolved_id,
+                        "type": "channel_writer",
+                        "label": transport_name,
+                    }
+                    if cfg_hits:
+                        edge_item["raw_target"] = target_id
+                        edge_item["config_map_key"] = cfg_hits[0]["var"]
+                        config_keys.add(str(cfg_hits[0]["var"]))
+                    edges.append(edge_item)
 
         # Deduplicate endpoints
         uniq: list[dict[str, str]] = []
@@ -184,6 +214,7 @@ class TopologyBuilder:
             "configuration_map_keys": sorted(config_keys),
             "code_templates_referenced": sorted(template_hits),
             "external_endpoints": uniq,
+            "js_routes": js_routes_out,
         }
 
 

@@ -74,14 +74,14 @@ This is not a 1:1 REST wrapper. Design principles:
 3. **Privacy by design**: message content is redacted before it reaches the model.
 4. **Git-friendly workspace**: develop locally; MCP syncs, validates, and prepares releases.
 
-## MCP Tool Catalog (31 tools)
+## MCP Tool Catalog (32 tools)
 
 All tools enforce strict argument allowlists (`extra=forbid`), mandatory PHI/secret redaction on diagnostics, and live Control Center permissions (`PROD` omits write/deploy/control/test/rollback tools from `list_tools()`).
 
 | Category | Tools | Policy | Description |
 | --- | --- | --- | --- |
 | **Control Center** | `list_targets` | All | List currently enabled Mirth/OIE servers and their live permissions (no secrets). |
-| **Discovery** | `get_server_info`, `list_channels`, `get_channel_topology`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD | Inspect engine version, channel states/revisions, routing graphs, endpoints, templates, and masked config map keys. |
+| **Discovery** | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD | Inspect engine version, channel states/revisions, routing graphs (including JS `routeMessage*`), filterable connector/port/FTP/SFTP/DB/disk maps with safe ConfigMap resolution, templates, and masked config map keys. |
 | **Diagnostics (PHI-redacted)** | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* | Fail-closed filtered message counts/summaries/traces, server events, and Server Log lines with mandatory HL7/NHS/secret redaction. (*`search_server_logs` requires `Logs` enabled + `channel_id` on PROD.) |
 | **Comparison & Revision History** | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD | Compare two live channels in RAM (same server or cross-server, zero disk pulls), diff workspace vs server, inspect captured revision snapshots, and view readable JS/JSON unified diffs. |
 | **Workspace & Authoring** | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD | Decompile XML into clean `.js`/`.json` files, lint with Rhino E4X-aware tree-sitter gates, and clone channels from verified bases (no invented XStream). |
@@ -97,7 +97,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.5.1
+# pin: pip install mirthcraft==0.5.3
 
 mirthcraft info
 mirthcraft doctor --offline

@@ -196,12 +196,56 @@ def create_mcp_server(
 
         @mcp.tool()
         async def get_channel_topology(channel_ids: list[str] | None = None) -> dict[str, Any]:
-            """Build a lightweight topology graph for selected channels."""
+            """Build a lightweight topology graph (Channel Writer + JS routing edges)."""
             client = await _get_client()
             return await _run(
                 "get_channel_topology",
                 {"channel_ids": channel_ids},
-                discovery.get_channel_topology(client, channel_ids),
+                discovery.get_channel_topology(client, channel_ids, redactor=redactor),
+            )
+
+    if "get_connection_map" in registered:
+
+        @mcp.tool()
+        async def get_connection_map(
+            role: str | None = None,
+            category: str | None = None,
+            scheme: str | None = None,
+            transport: str | None = None,
+            state: str | None = None,
+            enabled_only: bool = False,
+            uses_config_map: bool | None = None,
+            query: str | None = None,
+            channel_ids: list[str] | None = None,
+        ) -> dict[str, Any]:
+            """Build a secret-free, filterable inventory of every connector and JS route."""
+            client = await _get_client()
+            return await _run(
+                "get_connection_map",
+                {
+                    "role": role,
+                    "category": category,
+                    "scheme": scheme,
+                    "transport": transport,
+                    "state": state,
+                    "enabled_only": enabled_only,
+                    "uses_config_map": uses_config_map,
+                    "query": query,
+                    "channel_ids": channel_ids,
+                },
+                discovery.get_connection_map(
+                    client,
+                    redactor,
+                    role=role,
+                    category=category,
+                    scheme=scheme,
+                    transport=transport,
+                    state=state,
+                    enabled_only=enabled_only,
+                    uses_config_map=uses_config_map,
+                    query=query,
+                    channel_ids=channel_ids,
+                ),
             )
 
     if "list_code_templates" in registered:
