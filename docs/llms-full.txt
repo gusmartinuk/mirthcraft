@@ -1,0 +1,1388 @@
+# MirthCraft Complete Reference Book (llms-full.txt)
+
+Generated from docs/reference/* and docs/guides/cookbooks.md.
+
+
+---
+<!-- source: docs/index.md -->
+
+# MirthCraft Documentation & Reference Book
+
+**MirthCraft** (`v0.6.0`) is a zero-trust, Apache-2.0 open-source **Model Context Protocol (MCP) bridge and Control Center Hub** for **Mirth Connect** and **Eclipse Open Integration Engine (OIE)**.
+
+It turns AI coding assistants (Cursor, VS Code Copilot, OpenHands, Antigravity, Claude Code) into safe, policy-governed healthcare integration engineers without exposing raw credentials, unredacted PHI, or fragile hand-written XStream XML.
+
+## Documentation Map (Diataxis)
+
+| Section | Purpose | Start Here |
+| --- | --- | --- |
+| **Getting Started** | Install, unlock the Master Vault, and connect your IDE or OpenHands in under 5 minutes. | [Quickstart](QUICKSTART.md) · [IDE & OpenHands Wiring](MCP.md) |
+| **How-To Cookbooks** | Step-by-step recipes for real hospital integration workflows (migration, synthetic replay, impact analysis, Java 17 upgrades). | [Integration Cookbooks](guides/cookbooks.md) · [Cross-Server Migration](lab/CROSS_SERVER_MIGRATION.md) |
+| **Reference Book** | Every single one of the **35 MCP tools**, **18 guided workflows**, and **CLI commands** with parameter tables and realistic JSON outputs. | [MCP Tool Reference](reference/index.md) · [18 Guided Workflows](reference/workflows.md) · [CLI Reference](reference/cli.md) |
+| **Architecture & Security** | Zero-trust policy gates, `scrypt` + `AES-256-GCM` Master Vault, PHI redaction, and patch-based `.mirth_base.xml` authoring. | [Technical Spec](SPEC.md) · [ADR-0014 Control Center Hub](adr/0014-control-center-hub-and-revision-history.md) |
+
+## Quick Launch
+
+```bash
+# Start the local Control Center Web UI + live MCP Gateway (127.0.0.1:8765)
+uvx mirthcraft
+```
+
+1. Set a single **Master Passphrase** (encrypts `~/.mirthcraft/vault.enc` with `scrypt` + `AES-256-GCM`, `0600`).
+2. Add your DEV, TEST, and PROD Mirth/OIE servers (passwords are write-only and never return to the browser).
+3. Copy your persistent vault-encrypted **Session Key** (`mc_sess_...`) once into Cursor, VS Code Copilot, or OpenHands.
+4. Type `mirthcraft_menu` (or `1B`, `1E`, `1F`, `2A`, `2D`, `4E`) in chat to launch guided workflows.
+
+## For AI Agents & LLMs
+
+Machine-readable indexes of this entire reference book are published at the site root:
+
+- [`llms.txt`](llms.txt): Concise index of all reference pages, 35 MCP tools, and 18 workflow codes.
+- [`llms-full.txt`](llms-full.txt): Single concatenated Markdown reference book ready for direct LLM context ingestion.
+
+
+---
+<!-- source: docs/reference/index.md -->
+
+# MCP Tool Reference Book (35 Tools)
+
+Every MirthCraft MCP tool enforces:
+
+1. **Strict argument allowlists (`extra=forbid`):** Unknown parameters are rejected fail-closed before any Mirth API call.
+2. **Environment policy gates (`DEV` / `TEST` / `PROD`):** Under `PROD`, write, deploy, control, test-injection, and rollback tools are omitted from `list_tools()` by construction and blocked at runtime.
+3. **Live Control Center capability pills:** Even on `DEV`, you can toggle `Read`, `Write`, `Deploy`, `Test`, and `Logs` live without restarting your IDE.
+4. **Mandatory PHI and secret redaction:** Diagnostic payloads, logs, traces, ConfigMap keys, and script diffs scrub credentials and patient identifiers before reaching the model.
+5. **Multi-target routing:** On the unified Control Center Hub (`/mcp`), every server tool accepts an optional `target` profile key (e.g. `target="oielab-dev"`). On a pinned endpoint (`/mcp/<profile>`) or standalone stdio server, `target` is implicit.
+
+## Reference Chapters
+
+| Chapter | Tools | Policy |
+| --- | --- | --- |
+| [1. Gateway & Workflow Menu](gateway-and-menu.md) | `list_targets`, `mirthcraft_menu` | All |
+| [2. Discovery & Impact Analysis](discovery-and-impact.md) | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `analyze_impact`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD |
+| [3. Diagnostics & Synthetic Testing](diagnostics-and-synthetic.md) | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `synthesize_test_message`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* |
+| [4. Comparison & Revision History](comparison-and-history.md) | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD |
+| [5. Workspace & Authoring](workspace-and-authoring.md) | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD |
+| [6. Write & Rollback](write-and-rollback.md) | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision` | DEV only (`Write`) |
+| [7. Lifecycle, Test & Release](lifecycle-and-release.md) | `deploy_channels`, `control_channel`, `run_test_scenario`, `export_backup`, `prepare_prod_release` | DEV / DEV+TEST / All |
+| [8. Guided Workflow Menu (18 Playbooks)](workflows.md) | `1A`..`4E` + user custom `5A`.. | All |
+| [9. CLI Reference](cli.md) | `mirthcraft` subcommands | Local / Policy-gated |
+
+*\*`search_server_logs` on `PROD` requires `Logs` enabled and an explicit `channel_id`; `synthesize_test_message` blocks `save_filename` on `PROD`.*
+
+
+---
+<!-- source: docs/reference/gateway-and-menu.md -->
+
+# 1. Gateway & Workflow Menu
+
+Tools for discovering active Mirth/OIE targets and launching guided workflows from any AI client.
+
+---
+
+## `list_targets`
+
+**Purpose:** List all currently enabled Mirth/OIE server profiles in the Control Center Hub together with their policy (`DEV`, `TEST`, `PROD`) and live capability flags. Never returns URLs, usernames, or passwords.
+
+- **Policy:** All (available even while vault is locked, returning `vault_locked: true` with the unlock URL)
+- **Capability:** Always allowed
+
+### Parameters
+
+None.
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "vault_locked": false,
+  "pinned_target": null,
+  "count": 2,
+  "targets": [
+    {
+      "key": "oielab-dev",
+      "display_name": "OIE 4.7 Lab",
+      "policy": "DEV",
+      "capabilities": {
+        "read": true,
+        "write": true,
+        "deploy": true,
+        "test": true,
+        "logs": true
+      },
+      "workspace": "/home/operator/.mirthcraft/workspaces/oielab-dev"
+    },
+    {
+      "key": "hospital-prod",
+      "display_name": "Hospital PROD",
+      "policy": "PROD",
+      "capabilities": {
+        "read": true,
+        "write": false,
+        "deploy": false,
+        "test": false,
+        "logs": true
+      },
+      "workspace": "/home/operator/.mirthcraft/workspaces/hospital-prod"
+    }
+  ]
+}
+```
+
+---
+
+## `mirthcraft_menu`
+
+**Purpose:** Interactive Lotus 1-2-3 / T-code workflow menu. Call with no arguments to display the grouped menu of 18 built-in workflows (`1A`..`4E`) plus any user custom prompts (`5A`..). Pass a short code (e.g. `"1B"`) or workflow slug to receive guided interview questions, tool sequence, and prompt template.
+
+- **Policy:** All (read-only)
+- **Capability:** Always allowed
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `code` | `str \| null` | No | `null` | Short code (e.g. `"1B"`, `"1E"`, `"2D"`, `"4E"`) or workflow ID (e.g. `"mirth-connection-map"`). Omit to list all groups. |
+
+### Example Chat Prompts
+
+- `"Show me the MirthCraft menu"`
+- `"Run workflow 1B"`
+
+### Example Output (`code="1F"`)
+
+```json
+{
+  "ok": true,
+  "workflow": {
+    "id": "mirth-impact-analysis",
+    "code": "1F",
+    "group": "1. Discovery & Inventory",
+    "title": "Impact & Blast-Radius Analysis",
+    "tools": ["analyze_impact"],
+    "questions": [
+      "Which server profile?",
+      "What are you changing? 1) Channel  2) Code Template function  3) ConfigMap key  4) globalMap key"
+    ]
+  },
+  "instructions": "Ask the user any unanswered questions from `workflow.questions` concisely (numbered choices when possible), then execute `workflow.tools` following `workflow.prompt_template`."
+}
+```
+
+
+---
+<!-- source: docs/reference/discovery-and-impact.md -->
+
+# 2. Discovery & Impact Analysis
+
+Read-only tools for inspecting engine health, channel catalogs, network/FTP/DB/disk connection maps, routing graphs, reverse blast-radius impact, code templates, and masked Configuration Map keys.
+
+---
+
+## `get_server_info`
+
+**Purpose:** Retrieve Mirth Connect / OIE engine version, server status, JVM/system info, and lightweight channel counts (`GET /api/channels/idsAndNames` + `GET /api/channels/statuses`). Preserves partial server info even if a channel summary endpoint fails with HTTP 500.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "about": { "version": "4.7.0", "name": "Open Integration Engine" },
+  "status": { "status": 0 },
+  "system_info": { "jvmVersion": "17.0.12", "osName": "Linux" },
+  "base_url": "https://oie.internal.test:8443",
+  "policy": "DEV",
+  "channel_summary": {
+    "ok": true,
+    "source": "idsAndNames",
+    "channel_count": 42,
+    "deployed_count": 38,
+    "started_count": 36
+  }
+}
+```
+
+---
+
+## `list_channels`
+
+**Purpose:** List all channels with `id`, `name`, `revision` (`null` when absent on summary endpoints), and live dashboard `state` (`STARTED`, `STOPPED`, `PAUSED`, or `null` for undeployed). Uses lightweight `idsAndNames` + `statuses` so one corrupted channel XML never breaks listing.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+[
+  {
+    "id": "11111111-1111-1111-1111-111111111111",
+    "name": "ADT_Inbound_MLLP",
+    "revision": 7,
+    "state": "STARTED"
+  },
+  {
+    "id": "22222222-2222-2222-2222-222222222222",
+    "name": "ORU_Lab_Archive",
+    "revision": null,
+    "state": "STOPPED"
+  }
+]
+```
+
+---
+
+## `get_channel_topology`
+
+**Purpose:** Build a lightweight channel dependency graph containing `nodes`, `edges` (both `Channel Writer` destinations and JS `router.routeMessage` / `router.routeMessageByChannelId` calls with ConfigMap resolution), `configuration_map_keys`, `code_templates_referenced`, and `external_endpoints`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "nodes": [
+    { "id": "ch-1", "name": "ADT Inbound", "type": "channel" },
+    { "id": "ch-2", "name": "FHIR Downstream", "type": "channel" }
+  ],
+  "edges": [
+    { "from": "ch-1", "to": "ch-2", "type": "channel_writer", "label": "Channel Writer" },
+    { "from": "ch-1", "to": "ch-2", "type": "js_router", "label": "routeMessageByChannelId", "config_map_key": "downstream.ch.id" }
+  ],
+  "configuration_map_keys": ["downstream.ch.id", "sftp.host"],
+  "code_templates_referenced": ["formatNhsDate"],
+  "external_endpoints": [
+    { "channel_id": "ch-1", "type": "socket", "value": "0.0.0.0:6661", "connector": "TCP Listener" }
+  ]
+}
+```
+
+---
+
+## `get_connection_map`
+
+**Purpose:** Build a secret-free, filterable inventory of every Mirth/OIE connector across all channels (`TCP`/`MLLP`, `HTTP`/`HTTPS`, `Web Service`/`SOAP`, `File`/`FTP`/`FTPS`/`SFTP`/`SMB`/`S3`/`WEBDAV`/`Document`, `Database`/`JDBC`, `JMS`/`JNDI`, `SMTP`/`SMTPS`, `DICOM`, `Channel Writer`, `JavaScript`) plus all JS `routeMessage*` calls. Safely resolves non-secret Configuration Map values (hosts, ports, paths, channel IDs) while redacting credentials/usernames and isolating single corrupt channels into `errors`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `role` | `str \| null` | No | `null` | `"source"` or `"destination"` (comma-separated). |
+| `category` | `str \| null` | No | `null` | Comma-separated: `tcp`, `http`, `ws`, `file`, `database`, `jms`, `smtp`, `dicom`, `channel`, `script`. |
+| `scheme` | `str \| null` | No | `null` | Comma-separated: `FILE`, `FTP`, `FTPS`, `SFTP`, `SMB`, `S3`, `WEBDAV`, `MLLP`, `TCP`, `HTTP`, `HTTPS`, `SOAP`, `JDBC`, `JMS`, `JNDI`, `SMTP`, `SMTPS`, `DICOM`, `VM`, `JS`. |
+| `transport` | `str \| null` | No | `null` | Case-insensitive substring match on Mirth `transportName` (e.g. `"File Writer"`). |
+| `state` | `str \| null` | No | `null` | Comma-separated channel state: `STARTED`, `STOPPED`, `PAUSED`, `UNDEPLOYED`. |
+| `enabled_only` | `bool` | No | `false` | Keep only enabled channels and enabled connectors. |
+| `uses_config_map` | `bool \| null` | No | `null` | `true` for ConfigMap-backed endpoints; `false` to audit hardcoded hosts/ports. |
+| `query` | `str \| null` | No | `null` | Free-text search across host, port, URL, directory, channel name, or connector name. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "channel_count": 3,
+  "total_connections": 14,
+  "matched_connections": 1,
+  "by_category": { "database": 1, "file": 5, "http": 2, "tcp": 1 },
+  "by_scheme": { "FILE": 2, "FTPS": 1, "JDBC": 1, "MLLP": 1, "SFTP": 1, "SMB": 1 },
+  "connections": [
+    {
+      "channel_id": "ch-adt-001",
+      "channel_name": "ADT Inbound Hub",
+      "state": "STARTED",
+      "role": "destination",
+      "connector_name": "SFTP Archive Writer",
+      "connector_enabled": true,
+      "transport_name": "File Writer",
+      "category": "file",
+      "scheme": "SFTP",
+      "endpoint": { "host_or_path": "${sftp.archive.host}/outbound/adt" },
+      "uses_config_map": true,
+      "resolved_endpoint": { "host_or_path": "sftp.partner.test/outbound/adt" },
+      "config_map_vars": [
+        {
+          "field": "host_or_path",
+          "var": "sftp.archive.host",
+          "defined_in_config_map": true,
+          "resolved_value": "sftp.partner.test",
+          "redacted": false
+        }
+      ]
+    }
+  ],
+  "js_routes": [],
+  "errors": []
+}
+```
+
+---
+
+## `analyze_impact`
+
+**Purpose:** Compute reverse dependencies and blast radius before changing a channel, Code Template function, Configuration Map key, or `globalMap` / `globalChannelMap` key.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str \| null` | No | `null` | Channel UUID or exact channel name (computes upstream feeders + transitive downstream dependents). |
+| `code_template` | `str \| null` | No | `null` | Code Template function name (finds all channels and exact script locations calling it). |
+| `config_map_key` | `str \| null` | No | `null` | Configuration Map key (finds both connector `${key}` and JS `$cfg('key')` references). |
+| `global_map_key` | `str \| null` | No | `null` | `globalMap` / `globalChannelMap` key (separates `writers` calling `put` from `readers` calling `get`). |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+*Provide at least one of `channel_id`, `code_template`, `config_map_key`, or `global_map_key`.*
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channels_scanned": 3,
+  "channel_impact": {
+    "channel_id": "ch-1",
+    "channel_name": "ADT Inbound",
+    "upstream_count": 0,
+    "downstream_count": 2,
+    "upstream_feeders": [],
+    "downstream_dependents": [
+      { "channel_id": "ch-2", "channel_name": "ADT Router", "state": "STARTED", "depth": 1, "via": "Channel Writer (To Router)" },
+      { "channel_id": "ch-3", "channel_name": "SFTP Leaf", "state": "STARTED", "depth": 2, "via": "JS routeMessageByChannelId (configMap:leaf.channel.id)" }
+    ]
+  },
+  "global_map_impact": {
+    "key": "syncToken",
+    "writer_count": 1,
+    "reader_count": 1,
+    "writers": [{ "channel_id": "ch-1", "channel_name": "ADT Inbound", "locations": ["globalMap:deploy"] }],
+    "readers": [{ "channel_id": "ch-2", "channel_name": "ADT Router", "locations": ["globalMap:destination:JS Forward"] }]
+  },
+  "errors": []
+}
+```
+
+---
+
+## `list_code_templates`
+
+**Purpose:** List all Code Template libraries and their contained template summaries on the target server.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+[
+  {
+    "id": "lib-001",
+    "name": "Shared HL7 Helpers",
+    "codeTemplates": [
+      { "id": "tmpl-001", "name": "formatNhsDate", "type": "FUNCTION" }
+    ]
+  }
+]
+```
+
+---
+
+## `get_config_map_keys`
+
+**Purpose:** Return all server Configuration Map keys with every value strictly masked (`[REDACTED]` for sensitive keys, `[PRESENT]` or empty for non-sensitive keys).
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "keys": ["adt.mllp.port", "sftp.password", "webhook.signing"],
+  "values": {
+    "adt.mllp.port": "[PRESENT]",
+    "sftp.password": "[REDACTED]",
+    "webhook.signing": "[REDACTED]"
+  }
+}
+```
+
+
+---
+<!-- source: docs/reference/diagnostics-and-synthetic.md -->
+
+# 3. Diagnostics & Synthetic Testing
+
+Fail-closed, PHI-redacted message, event, and server log inspection tools, plus PHI-free synthetic HL7v2/FHIR payload generation.
+
+---
+
+## `get_channel_stats`
+
+**Purpose:** Return dashboard statistics (`received`, `filtered`, `queued`, `sent`, `error`) for one channel or all deployed channels.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str \| null` | No | `null` | Specific channel UUID; omit for all deployed channels. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "channelId": "11111111-1111-1111-1111-111111111111",
+  "state": "STARTED",
+  "statistics": { "received": 1420, "filtered": 12, "queued": 0, "sent": 1405, "error": 3 }
+}
+```
+
+---
+
+## `count_messages`
+
+**Purpose:** Count messages for a channel matching strict status and date-window filters without fetching message payloads.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Target channel UUID. |
+| `statuses` | `list[str] \| null` | No | `null` | Filter by status (`ERROR`, `QUEUED`, `SENT`, `FILTERED`, `TRANSFORMED`, `RECEIVED`, `PENDING`). |
+| `since` | `str \| null` | No | `null` | Start time (`"today"`, `"yesterday"`, or ISO-8601 UTC timestamp). |
+| `until` | `str \| null` | No | `null` | End time (ISO-8601 UTC; must not be earlier than `since`). |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{ "ok": true, "channel_id": "ch-adt-001", "count": 3 }
+```
+
+---
+
+## `list_messages`
+
+**Purpose:** List redacted message metadata summaries for a channel with fail-closed filter validation, paging, and hard result caps (`1..100`).
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Target channel UUID. |
+| `statuses` | `list[str] \| null` | No | `null` | Status filter list (e.g. `["ERROR"]`). |
+| `since` | `str \| null` | No | `null` | Start date (`"today"`, `"yesterday"`, or ISO-8601). |
+| `until` | `str \| null` | No | `null` | End date (ISO-8601). |
+| `limit` | `int` | No | `20` | Max messages to return (`1..100`; `<=0` rejected fail-closed). |
+| `offset` | `int` | No | `0` | Non-negative pagination offset. |
+| `include_content` | `bool` | No | `false` | When `true`, includes PHI-redacted content snippets within byte budget. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channel_id": "ch-adt-001",
+  "count": 1,
+  "truncated": false,
+  "messages": [
+    {
+      "message_id": 48102,
+      "received_date": "2026-12-10T09:14:22Z",
+      "processed": true,
+      "statuses": ["ERROR"]
+    }
+  ]
+}
+```
+
+---
+
+## `search_error_messages`
+
+**Purpose:** Convenience wrapper around `list_messages` pre-filtered to `statuses=["ERROR"]` with mandatory PHI redaction.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Target channel UUID. |
+| `limit` | `int` | No | `20` | Max error messages (`1..100`). |
+| `since` | `str \| null` | No | `null` | Start time (`"today"`, `"yesterday"`, ISO-8601). |
+| `until` | `str \| null` | No | `null` | End time (ISO-8601). |
+| `include_content` | `bool` | No | `false` | Include redacted error/message content snippets. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channel_id": "ch-adt-001",
+  "count": 2,
+  "messages": [
+    { "message_id": 48102, "statuses": ["ERROR"], "error_summary": "JavaScript transformer error at line 14" }
+  ]
+}
+```
+
+---
+
+## `get_message_trace`
+
+**Purpose:** Retrieve the full connector-by-connector trace for a single message (`RAW`, `TRANSFORMED`, `ENCODED`, `SENT`, `RESPONSE`, `PROCESSING_ERROR`) with mandatory HL7v2, NHS Modulus-11, FHIR, XML, JSON, and secret redaction.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Target channel UUID. |
+| `message_id` | `int` | Yes | - | Numeric Mirth message ID. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "messageId": 48102,
+  "channelId": "ch-adt-001",
+  "connectorMessages": [
+    {
+      "metaDataId": 0,
+      "connectorName": "Source",
+      "status": "TRANSFORMED",
+      "raw": "MSH|^~\\&|EHR|FAC|MIRTH|DEST|20261210091422||ADT^A01|CTRL1|P|2.5\rPID|1||[REDACTED_NHS]||[REDACTED_NAME]||[REDACTED_DOB]"
+    },
+    {
+      "metaDataId": 1,
+      "connectorName": "HTTPS FHIR Sender",
+      "status": "ERROR",
+      "processingError": "SocketTimeoutException: connect timed out"
+    }
+  ]
+}
+```
+
+---
+
+## `synthesize_test_message`
+
+**Purpose:** Generate a guaranteed PHI-free synthetic HL7v2 or FHIR test payload with a Modulus-11 valid `999`-range test NHS number. Always pre-redacts any `redacted_message` input through `Redactor` first so raw PHI can never pass through, preserves Z-segments and field structure, and optionally saves the fixture under `workspace/tests/` (disabled on `PROD`).
+
+- **Policy:** `DEV`, `TEST`, `PROD` (`save_filename` refused on `PROD`) · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `redacted_message` | `str \| null` | No | `null` | Optional redacted HL7v2/FHIR/XML/JSON message whose structure should be preserved. |
+| `template_type` | `str` | No | `"hl7_adt_a01"` | Built-in template when `redacted_message` is omitted: `hl7_adt_a01`, `hl7_adt_a08`, `hl7_oru_r01`, `hl7_orm_o01`, `fhir_patient`, `fhir_observation`. |
+| `save_filename` | `str \| null` | No | `null` | Optional simple filename to save under `workspace/tests/` (DEV/TEST only; path traversal refused). |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "source": "from_redacted_hl7",
+  "format": "hl7v2",
+  "synthetic_nhs_number": "9991000018",
+  "control_id": "SYN20261210224800A1B2",
+  "payload": "MSH|^~\\&|EHR|FAC|MIRTH|DEST|20261210224800||ADT^A01|SYN20261210224800A1B2|P|2.5\rPID|1||9991000018^^^NHS^NH||TEST^SYNTHETIC^J^^MR||19800115|U\r",
+  "saved_path": "/home/operator/.mirthcraft/workspaces/oielab-dev/tests/syn_adt.hl7"
+}
+```
+
+---
+
+## `search_server_events`
+
+**Purpose:** Query Mirth/OIE Server Audit Events (logins, channel deploys, config changes, errors) with secret/PHI scrubbing.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `limit` | `int` | No | `50` | Maximum events to return. |
+| `level` | `str \| null` | No | `null` | Filter by level (`INFORMATION`, `WARNING`, `ERROR`). |
+| `name` | `str \| null` | No | `null` | Event name substring filter. |
+| `outcome` | `str \| null` | No | `null` | `SUCCESS` or `FAILURE`. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "count": 1,
+  "events": [
+    { "id": 904, "dateTime": "2026-12-10T09:10:00Z", "level": "WARNING", "name": "Deploy channel", "outcome": "SUCCESS" }
+  ]
+}
+```
+
+---
+
+## `search_server_logs`
+
+**Purpose:** Search the Mirth/OIE Server Log (`GET /api/extensions/serverlog`) with mandatory PHI/NHS/secret redaction. On `PROD`, requires the `Logs` capability enabled AND an explicit `channel_id`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` (gated) · **Capability:** `logs`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `limit` | `int` | No | `50` | Maximum log lines to return. |
+| `level` | `str \| null` | No | `null` | Minimum log level (`ERROR`, `WARN`, `INFO`, `DEBUG`). |
+| `channel_id` | `str \| null` | No | `null` | Filter log entries to one channel (required on `PROD`). |
+| `query` | `str \| null` | No | `null` | Case-insensitive substring filter. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "count": 1,
+  "logs": [
+    {
+      "date": "2026-12-10 09:14:22,104",
+      "level": "ERROR",
+      "category": "com.mirth.connect.connectors.http.HttpDispatcher",
+      "message": "Error connecting to https://fhir.partner.test/r4: connect timed out"
+    }
+  ]
+}
+```
+
+
+---
+<!-- source: docs/reference/comparison-and-history.md -->
+
+# 4. Comparison & Revision History
+
+Read-only tools for comparing live channels (same server or cross-server in RAM), diffing local workspaces against live servers, and inspecting captured revision history with readable JS/JSON diffs. Embedded passwords, API keys, and Bearer tokens are automatically scrubbed from unified diffs.
+
+---
+
+## `compare_channels`
+
+**Purpose:** Compare any two live channels directly in RAM without pulling to disk. Supports same-server comparisons and cross-server comparisons on the Control Center Hub (e.g. `oielab-dev` vs `hospital-prod`). Returns a concise file summary (`+added/-removed`) and readable unified JS/JSON diffs.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Left/source channel UUID. |
+| `other_channel_id` | `str \| null` | No | `channel_id` | Right/comparison channel UUID (defaults to same UUID for cross-server comparison). |
+| `target` | `str \| null` | No | Active default | Left server profile key (Hub MCP). |
+| `other_target` | `str \| null` | No | `target` | Right server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "identical": false,
+  "files_changed": 1,
+  "summary": ["scripts/destinations/01_fhir/connector.json (+1/-1)"],
+  "changes": [
+    {
+      "path": "scripts/destinations/01_fhir/connector.json",
+      "change": "changed",
+      "added_lines": 1,
+      "removed_lines": 1,
+      "unified_diff": "--- oielab-dev/scripts/destinations/01_fhir/connector.json\n+++ hospital-prod/scripts/destinations/01_fhir/connector.json\n@@ -4 +4 @@\n-  \"port\": \"6661\"\n+  \"port\": \"6672\"\n"
+    }
+  ]
+}
+```
+
+---
+
+## `diff_channel`
+
+**Purpose:** Compare a local workspace channel directory (compiled from `.mirth_base.xml` + edited `.js` files) against the live server or against its pulled base.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_dir` | `str \| null` | No | `null` | Workspace channel directory slug or path. |
+| `channel_id` | `str \| null` | No | `null` | Channel UUID (alternative to `channel_dir`). |
+| `against_server` | `bool` | No | `true` | `true` compares against live server; `false` compares against local `.mirth_base.xml`. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "identical": false,
+  "compared_to": "server",
+  "channel_id": "ch-adt-001",
+  "script_changes": [
+    { "path": "scripts/source_transformer/01_normalize-pid.js", "change": "changed" }
+  ]
+}
+```
+
+---
+
+## `list_channel_revisions`
+
+**Purpose:** List locally captured immutable revision snapshots (`workspace/.history/<channel_id>/`) together with the channel's live server `<revision>`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Channel UUID. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channel_id": "ch-adt-001",
+  "live_revision": 8,
+  "snapshot_count": 2,
+  "revisions": [
+    { "revision": 7, "source": "pull", "captured_at": "2026-12-10T09:00:00Z" },
+    { "revision": 8, "source": "post_push", "captured_at": "2026-12-10T09:30:00Z" }
+  ]
+}
+```
+
+---
+
+## `diff_channel_revisions`
+
+**Purpose:** Produce a readable unified JS/JSON diff between two captured revisions (or between a captured revision and the live server XML).
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Channel UUID. |
+| `from_revision` | `int` | Yes | - | Starting captured revision number. |
+| `to_revision` | `int \| null` | No | `null` | Ending captured revision number; omit to compare against live server. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "identical": false,
+  "from_label": "rev-7",
+  "to_label": "rev-8",
+  "files_changed": 1,
+  "summary": ["scripts/deploy.js (+2/-0)"]
+}
+```
+
+
+---
+<!-- source: docs/reference/workspace-and-authoring.md -->
+
+# 5. Workspace & Authoring
+
+Read-only tools for pulling channels, code templates, and global scripts into a Git-friendly local workspace, linting scripts with Rhino E4X and Java 17 / OIE migration rules, and scaffolding new channels from verified bases.
+
+---
+
+## `pull_channels`
+
+**Purpose:** Decompile server channels into `workspace/channels/<slug>/` with immutable `.mirth_base.xml`, `channel.meta.json`, editable `.js` scripts, and structured `.json` step files. Uses deterministic bounded slugs + Windows extended-length path handling (`MAX_PATH` safe) and captures revision snapshots in `workspace/.history/`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs to pull. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "pulled_at": "2026-12-10T10:00:00Z",
+  "target": "oielab-dev",
+  "channels": [
+    { "id": "ch-adt-001", "name": "ADT Inbound", "path": "/home/operator/.mirthcraft/workspaces/oielab-dev/channels/adt-inbound-ch-adt-0" }
+  ]
+}
+```
+
+---
+
+## `pull_code_templates`
+
+**Purpose:** Pull Code Template libraries into `workspace/code_templates/<slug>/` with `.mirth_base.xml`, `library.meta.json`, and one `.js` file per template.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `library_ids` | `list[str] \| null` | No | `null` | Optional subset of library UUIDs. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "target": "oielab-dev",
+  "libraries": [
+    { "id": "lib-001", "name": "Shared HL7 Helpers", "path": "/home/operator/.mirthcraft/workspaces/oielab-dev/code_templates/shared-hl7-helpers-lib-001" }
+  ]
+}
+```
+
+---
+
+## `pull_global_scripts`
+
+**Purpose:** Pull server Global Scripts (`deploy.js`, `undeploy.js`, `preprocessor.js`, `postprocessor.js`) into `workspace/global_scripts/` with `.mirth_base.xml`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "path": "/home/operator/.mirthcraft/workspaces/oielab-dev/global_scripts",
+  "scripts": ["deploy.js", "undeploy.js", "preprocessor.js", "postprocessor.js"]
+}
+```
+
+---
+
+## `validate_workspace`
+
+**Purpose:** Lint all channel, code-template, and global scripts in the local workspace using Rhino E4X-aware tree-sitter parsing and `coding_standards.yaml`. Supports `profile="java17_migration"` to audit for Mirth 3.x/4.x -> Java 17 / OIE 4.7 upgrade traps (`javax.xml.bind`, `sun.*`, removed Java EE modules, deprecated `importPackage()`, legacy jTDS drivers, Commons Lang 2).
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `profile` | `"standard" \| "java17_migration"` | No | `"standard"` | Rule profile; use `"java17_migration"` for upgrade readiness audits. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output (`profile="java17_migration"`)
+
+```json
+{
+  "ok": false,
+  "profile": "java17_migration",
+  "files_scanned": 14,
+  "findings": [
+    {
+      "path": "channels/legacy-ch/scripts/deploy.js",
+      "line": 2,
+      "rule": "java17_jaxb_removed",
+      "severity": "error",
+      "message": "javax.xml.bind (JAXB) was removed in Java 11+. Replace DatatypeConverter Base64 calls with java.util.Base64 or Jakarta XML bindings."
+    }
+  ]
+}
+```
+
+---
+
+## `scaffold_channel`
+
+**Purpose:** Create a new local workspace channel by cloning a verified `.mirth_base.xml` (from an existing pulled channel directory or explicit XML file) with a fresh UUID and new channel name. Never invents XStream XML from scratch.
+
+- **Policy:** `DEV`, `TEST`, `PROD` (local workspace only) · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `name` | `str` | Yes | - | Name for the newly scaffolded channel. |
+| `from_channel_dir` | `str \| null` | No | `null` | Existing pulled channel directory to clone from. |
+| `from_xml` | `str \| null` | No | `null` | Path to a verified channel XML file (alternative to `from_channel_dir`). |
+| `channel_id` | `str \| null` | No | Auto UUID | Explicit UUID for the new channel. |
+| `overwrite` | `bool` | No | `false` | Allow overwriting an existing target directory. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channel_id": "a9f8c7d6-1111-4222-8333-444455556666",
+  "channel_name": "ADT_Inbound_OIE47",
+  "path": "/home/operator/.mirthcraft/workspaces/oielab-dev/channels/adt-inbound-oie47-a9f8c7d6"
+}
+```
+
+
+---
+<!-- source: docs/reference/write-and-rollback.md -->
+
+# 6. Write & Rollback (DEV Only)
+
+Lint-gated, dry-run-by-default write tools. Never registered under `PROD` and require the live `Write` capability enabled in Control Center.
+
+---
+
+## `push_channel`
+
+**Purpose:** Compile a local workspace channel by patching `.js` edits back into `.mirth_base.xml`, run `WorkspaceLinter`, check target engine version compatibility, enforce **optimistic revision locking** (refuses overwriting if the server revision changed since pull unless `override=true`), upload to DEV, verify read-back, auto-sync `.mirth_base.xml` and `channel.meta.json`, and record pre/post snapshots.
+
+- **Policy:** `DEV` only · **Capability:** `write`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_dir` | `str \| null` | No | `null` | Workspace channel directory slug or path. |
+| `channel_id` | `str \| null` | No | `null` | Channel UUID (alternative to `channel_dir`). |
+| `dry_run` | `bool` | No | `true` | `true` validates and compiles without modifying the server; `false` applies. |
+| `override` | `bool` | No | `false` | Bypass optimistic revision lock when intentionally overwriting a newer server revision. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output (`dry_run=false`)
+
+```json
+{
+  "ok": true,
+  "action": "updated",
+  "dry_run": false,
+  "channel_id": "ch-adt-001",
+  "previous_revision": 7,
+  "new_revision": 8,
+  "readback_ok": true,
+  "base_synced": true,
+  "snapshot_recorded": true
+}
+```
+
+---
+
+## `push_code_template`
+
+**Purpose:** Lint and patch one or all `.js` templates in a Code Template library back into `.mirth_base.xml` and upload to DEV (dry-run by default).
+
+- **Policy:** `DEV` only · **Capability:** `write`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `library_slug` | `str` | Yes | - | Directory slug under `workspace/code_templates/`. |
+| `template_slug` | `str \| null` | No | `null` | Single template slug; omit to push all templates in the library. |
+| `dry_run` | `bool` | No | `true` | Dry-run preview unless set to `false`. |
+| `override` | `bool` | No | `false` | Pass `override=true` to Mirth API if needed. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{ "ok": true, "action": "dry_run", "dry_run": true, "library_id": "lib-001", "template_id": "tmpl-001" }
+```
+
+---
+
+## `push_global_scripts`
+
+**Purpose:** Lint and patch `workspace/global_scripts/*.js` back into `.mirth_base.xml` and upload to DEV (dry-run by default).
+
+- **Policy:** `DEV` only · **Capability:** `write`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `dry_run` | `bool` | No | `true` | Dry-run preview unless set to `false`. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{ "ok": true, "action": "updated", "dry_run": false, "scripts_patched": ["deploy.js"] }
+```
+
+---
+
+## `rollback_channel_revision`
+
+**Purpose:** Restore a previously captured local revision snapshot onto DEV with lint gating, dry-run semantic diff preview, forward-bumping revision preservation, read-back verification, and workspace refresh.
+
+- **Policy:** `DEV` only · **Capability:** `write`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Target channel UUID. |
+| `to_revision` | `int` | Yes | - | Captured local revision number to restore. |
+| `dry_run` | `bool` | No | `true` | Dry-run diff preview unless set to `false`. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "action": "rolled_back",
+  "previous_revision": 8,
+  "rollback_to_revision": 7,
+  "new_revision": 9
+}
+```
+
+
+---
+<!-- source: docs/reference/lifecycle-and-release.md -->
+
+# 7. Lifecycle, Test & Release
+
+Channel deployment/state controls, synthetic MLLP/HTTP scenario runner, timestamped backups, and offline DEV-vs-PROD release preparation.
+
+---
+
+## `deploy_channels`
+
+**Purpose:** Deploy or undeploy one or more channels on DEV (dry-run by default). Never registered on `PROD`.
+
+- **Policy:** `DEV` only · **Capability:** `deploy`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_ids` | `list[str]` | Yes | - | List of channel UUIDs. |
+| `action` | `"deploy" \| "undeploy"` | No | `"deploy"` | Deploy or undeploy action. |
+| `dry_run` | `bool` | No | `true` | Dry-run preview unless set to `false`. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{ "ok": true, "action": "deploy", "dry_run": false, "channel_ids": ["ch-adt-001"] }
+```
+
+---
+
+## `control_channel`
+
+**Purpose:** Control runtime state of a deployed channel (`start`, `stop`, `pause`, `resume`, `halt`) on DEV (dry-run by default). Never registered on `PROD`.
+
+- **Policy:** `DEV` only · **Capability:** `deploy`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_id` | `str` | Yes | - | Target channel UUID. |
+| `action` | `"start" \| "stop" \| "pause" \| "resume" \| "halt"` | Yes | - | Runtime control action. |
+| `dry_run` | `bool` | No | `true` | Dry-run preview unless set to `false`. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{ "ok": true, "channel_id": "ch-adt-001", "action": "start", "dry_run": false }
+```
+
+---
+
+## `run_test_scenario`
+
+**Purpose:** Send a synthetic HL7v2 (MLLP) or HTTP test payload defined in a channel's `tests/scenarios.yaml` to an allowlisted `DEV` or `TEST` host (`allowed_test_hosts`), returning the redacted ACK or HTTP response. Never registered on `PROD`.
+
+- **Policy:** `DEV`, `TEST` · **Capability:** `test`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_dir` | `str` | Yes | - | Workspace channel directory containing `tests/scenarios.yaml`. |
+| `scenario_name` | `str` | Yes | - | Name of the scenario entry in `scenarios.yaml`. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "scenario": "adt_a01_smoke",
+  "transport": "mllp",
+  "ack_code": "AA",
+  "response_redacted": "MSH|^~\\&|MIRTH|DEST|MIRTHCRAFT_SYN|SYN_FAC|20261210224800||ACK^A01|1|P|2.5\rMSA|AA|SYN20261210224800A1B2\r"
+}
+```
+
+---
+
+## `export_backup`
+
+**Purpose:** Create a timestamped backup directory (`backup-<UTC>/`) containing flat channel XMLs, pull-shaped code template libraries, global scripts, and `backup.meta.json`. Uses lightweight `idsAndNames` listing so individual healthy channels back up cleanly.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `library_ids` | `list[str] \| null` | No | `null` | Optional subset of code template library UUIDs. |
+| `include_code_templates` | `bool` | No | `true` | Include code template libraries. |
+| `include_global_scripts` | `bool` | No | `true` | Include global scripts. |
+| `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "created_at": "20261210T224800Z",
+  "target": "oielab-dev",
+  "files": ["/home/operator/.mirthcraft/workspaces/oielab-dev/backups/backup-20261210T224800Z/channels/adt-inbound-ch-adt-001.xml"]
+}
+```
+
+---
+
+## `prepare_prod_release`
+
+**Purpose:** Run an offline DEV-vs-PROD workspace tree comparison across channels, code templates, and global scripts, producing a structured release readiness report without touching PROD.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `prod_tree` | `str` | Yes | - | Path to the pulled PROD workspace or backup tree. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `include_code_templates` | `bool` | No | `true` | Compare code template libraries. |
+| `include_global_scripts` | `bool` | No | `true` | Compare global scripts. |
+| `target` | `str \| null` | No | Active default | DEV workspace profile key (Hub MCP). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channels_changed": ["ch-adt-001"],
+  "channels_dev_only": [],
+  "channels_prod_only": [],
+  "code_templates_changed": [],
+  "global_scripts_changed": []
+}
+```
+
+
+---
+<!-- source: docs/reference/workflows.md -->
+
+# 8. Guided Workflow Menu (18 Playbooks + Custom Prompts)
+
+MirthCraft exposes all **18 built-in workflows** from a single catalog (`src/mirthcraft/core/workflows.py`) across three interfaces simultaneously:
+
+1. **Lotus 1-2-3 / T-code Chat Menu:** Call `mirthcraft_menu()` in any AI client, then reply with a short code like `1B`, `1E`, `1F`, `2A`, `2D`, or `4E`.
+2. **Native Hub MCP Prompts:** Type `/` in Cursor, VS Code Copilot, or Claude Desktop to pick `/mirth-connection-map`, `/mirth-channel-docs`, `/mirth-impact-analysis`, etc.
+3. **Control Center Prompts & Tasks Builder:** Open **Prompts & Tasks** in the local Web UI (`http://127.0.0.1:8765`), pick a workflow, fill the auto-populated server dropdowns, click **Copy Prompt**, or click **+ New Prompt / Edit / Reset Default** to customize prompts stored in `~/.mirthcraft/workflows.json` (`0600`).
+
+## Complete Built-in Catalog
+
+| Code | Slash Prompt ID | Group | Title | Primary MCP Tools |
+| --- | --- | --- | --- | --- |
+| `1A` | `mirth-server-health` | 1. Discovery & Inventory | Server Health & Channel Summary | `list_targets`, `get_server_info`, `list_channels` |
+| `1B` | `mirth-connection-map` | 1. Discovery & Inventory | Connection, Port, FTP, DB & Disk Map | `get_connection_map` |
+| `1C` | `mirth-topology` | 1. Discovery & Inventory | Channel Routing & JS Dependency Graph | `get_channel_topology`, `get_connection_map` |
+| `1D` | `mirth-config-templates` | 1. Discovery & Inventory | ConfigMap Keys & Code Template Inventory | `get_config_map_keys`, `list_code_templates` |
+| `1E` | `mirth-channel-docs` | 1. Discovery & Inventory | Generate Channel / Integration Documentation | `list_channels`, `get_connection_map`, `get_channel_topology`, `pull_channels` |
+| `1F` | `mirth-impact-analysis` | 1. Discovery & Inventory | Impact & Blast-Radius Analysis | `analyze_impact` |
+| `2A` | `mirth-debug-errors` | 2. Diagnostics & Logs | Deep Channel Error & Root-Cause Triage | `get_channel_stats`, `search_error_messages`, `get_message_trace`, `search_server_logs`, `search_server_events` |
+| `2B` | `mirth-message-search` | 2. Diagnostics & Logs | Message Search, Counts & Redacted Trace | `count_messages`, `list_messages`, `get_message_trace` |
+| `2C` | `mirth-server-logs-events` | 2. Diagnostics & Logs | Server Logs & Audit Events Scan | `search_server_logs`, `search_server_events` |
+| `2D` | `mirth-synthetic-replay` | 2. Diagnostics & Logs | Synthetic HL7/FHIR Test & DEV Sandbox Replay | `get_message_trace`, `synthesize_test_message`, `run_test_scenario` |
+| `3A` | `mirth-compare-channels` | 3. Comparison & History | Compare Two Channels (Live or Cross-Server) | `list_channels`, `compare_channels` |
+| `3B` | `mirth-revision-history` | 3. Comparison & History | Inspect Revision History & Rollback Preview | `list_channel_revisions`, `diff_channel_revisions` |
+| `3C` | `mirth-release-check` | 3. Comparison & History | DEV vs PROD Release Readiness | `prepare_prod_release`, `validate_workspace`, `get_config_map_keys` |
+| `4A` | `mirth-safe-change` | 4. Authoring & Migration | Safe Channel Change Loop (DEV) | `pull_channels`, `validate_workspace`, `diff_channel`, `push_channel`, `deploy_channels` |
+| `4B` | `mirth-migrate-channel` | 4. Authoring & Migration | Cross-Server Channel Migration (Copy & Test) | `pull_channels`, `scaffold_channel`, `validate_workspace`, `push_channel`, `deploy_channels`, `run_test_scenario` |
+| `4C` | `mirth-backup-export` | 4. Authoring & Migration | Timestamped Backup Export | `export_backup` |
+| `4D` | `mirth-channel-control` | 4. Authoring & Migration | Deploy & Start / Stop / Pause Channel (DEV) | `list_channels`, `deploy_channels`, `control_channel` |
+| `4E` | `mirth-upgrade-audit` | 4. Authoring & Migration | Java 17 / OIE 4.7 Upgrade & Migration Audit | `pull_channels`, `pull_code_templates`, `validate_workspace` |
+
+## Adding Custom Workflows (`5A`, `5B`, ...)
+
+Users can add custom playbooks or override any built-in prompt template directly from Control Center (**Prompts & Tasks -> + New Prompt**) or by editing `~/.mirthcraft/workflows.json`. Custom workflows immediately appear in `mirthcraft_menu()` alongside built-in codes.
+
+
+---
+<!-- source: docs/reference/cli.md -->
+
+# 9. CLI Reference
+
+MirthCraft ships with a full CLI (`uvx mirthcraft ...` or `mirthcraft ...`) mirroring core MCP capabilities.
+
+## Primary Commands
+
+| Command | Description |
+| --- | --- |
+| `uvx mirthcraft` / `mirthcraft start` | Launch the unified **Control Center Hub** (Master Vault Web UI + live `/mcp` & `/mcp/<profile>` gateways on `127.0.0.1:8765`). Pass `--tray` with `mirthcraft[tray]` for a desktop tray icon. |
+| `mirthcraft connect --name "VS Code"` | Pair a CLI or AI client via 6-character browser approval in Control Center. |
+| `mirthcraft demo` | Run an offline synthetic demo (no Mirth server required). |
+| `mirthcraft init` | Interactive onboarding wizard for standalone `~/.mirthcraft/environments.yaml`. |
+| `mirthcraft info [--json]` | Print active config source, resolved target, policy, and registered MCP tools. |
+| `mirthcraft doctor [--offline] [--json]` | Diagnose TLS, ports, credentials, and live `/api/server/about` + `idsAndNames` health. |
+| `mirthcraft serve [--transport stdio\|http]` | Run standalone single-profile MCP server (`--target <profile>`). |
+| `mirthcraft list-channels` | List channels with state and revision. |
+| `mirthcraft pull` | Pull channels into the local workspace. |
+| `mirthcraft validate` | Lint workspace scripts against `coding_standards.yaml`. |
+| `mirthcraft topology` | Build channel routing & dependency graph JSON. |
+| `mirthcraft backup` | Export timestamped XML + code template + global script backup. |
+| `mirthcraft deploy <channel-uuid> [--apply]` | Deploy/undeploy channel on DEV (dry-run unless `--apply`). |
+| `mirthcraft control <channel-uuid> <action> [--apply]` | Start/stop/pause/resume/halt channel on DEV (dry-run unless `--apply`). |
+| `mirthcraft prepare-prod-release --prod-tree <path>` | Offline DEV-vs-PROD tree comparison. |
+| `mirthcraft map-channel-ids <d_channels.csv>` | Offline `channel_id` <-> `local_channel_id` resolver for companion DB diagnostics. |
+
+
+---
+<!-- source: docs/guides/cookbooks.md -->
+
+# Integration Cookbooks (How-To Guides)
+
+Real-world step-by-step recipes using MirthCraft's 35 MCP tools and 18 guided workflows.
+
+---
+
+## 1. Full Connection, Port, FTP, DB & Disk Audit (Zero DB Access Required)
+
+**Workflow code:** `1B` (`/mirth-connection-map`)
+
+Instead of running ad-hoc SQL queries against the Mirth database, ask your AI:
+
+- *"Run `1B` on `hospital-prod` and list all FTP / SFTP / FTPS connections."*
+  - Tool call: `get_connection_map(category="file", scheme="FTP,SFTP,FTPS", target="hospital-prod")`
+- *"List all TCP and HTTP Listener ports (active and inactive)."*
+  - Tool call: `get_connection_map(role="source", category="tcp,http", target="hospital-prod")`
+- *"Find all channels writing to disk or SMB shares."*
+  - Tool call: `get_connection_map(category="file", scheme="FILE,SMB", target="hospital-prod")`
+- *"Find hardcoded endpoints that do NOT use Configuration Map variables."*
+  - Tool call: `get_connection_map(uses_config_map=False, target="hospital-prod")`
+
+Non-secret Configuration Map variables (hosts, ports, directories, target channel IDs) are resolved automatically while passwords, usernames, tokens, and signing keys stay `[REDACTED]`.
+
+---
+
+## 2. PROD Failure -> PHI-Free Synthetic DEV Replay
+
+**Workflow codes:** `2A` -> `2D`
+
+1. **Triage on PROD (read-only):** Run `search_error_messages` and `get_message_trace` on PROD. All patient names, DOBs, NHS numbers, and addresses are automatically redacted.
+2. **Synthesize a safe replay payload:** Call `synthesize_test_message(redacted_message=<trace_raw>, save_filename="repro_adt.hl7", target="oielab-dev")`. MirthCraft pre-redacts the input again, preserves every custom Z-segment and field position, generates a Modulus-11 valid `999`-range test NHS number, refreshes `MSH-7` and `MSH-10`, and saves the fixture under `workspace/tests/`.
+3. **Fix and verify on DEV:** Pull the channel (`pull_channels`), edit the transformer `.js`, lint (`validate_workspace`), push (`push_channel`), and replay (`run_test_scenario`) until you get an `AA` ACK.
+
+---
+
+## 3. Pre-Change Impact Analysis (Code Templates, ConfigMap & `globalMap`)
+
+**Workflow code:** `1F` (`/mirth-impact-analysis`)
+
+Before modifying a shared helper or stopping an inbound channel:
+
+- *"Check impact of changing Code Template `formatNhsDate` on `hospital-prod`."*
+  - Tool call: `analyze_impact(code_template="formatNhsDate", target="hospital-prod")`
+- *"Who writes and who reads `globalMap` key `syncToken`?"*
+  - Tool call: `analyze_impact(global_map_key="syncToken", target="hospital-prod")`
+- *"If I stop `ADT Inbound`, which downstream channels (1st and 2nd hop) will stop receiving messages?"*
+  - Tool call: `analyze_impact(channel_id="ADT Inbound", target="hospital-prod")`
+
+---
+
+## 4. Java 17 / OIE 4.7 Upgrade Readiness Audit
+
+**Workflow code:** `4E` (`/mirth-upgrade-audit`)
+
+1. Pull channels and code templates: `pull_channels` + `pull_code_templates`.
+2. Run `validate_workspace(profile="java17_migration")`.
+3. Review every line-numbered finding for removed `javax.xml.bind` (JAXB), `sun.*`/`com.sun.*` internal packages, removed Java EE modules, deprecated `importPackage()`, legacy jTDS drivers, and Commons Lang 2 (`org.apache.commons.lang.*`).
+
+---
+
+## 5. Cross-Server Channel Migration (e.g. Mirth 4.5.2 -> OIE 4.7.0)
+
+**Workflow code:** `4B` (`/mirth-migrate-channel`)
+
+See the dedicated [Cross-Server Migration Case Study](../lab/CROSS_SERVER_MIGRATION.md) for the complete version-compatibility matrix and port-remapping walkthrough.

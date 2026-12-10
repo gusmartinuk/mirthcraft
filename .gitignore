@@ -49,3 +49,4 @@ docker-data/
 
 # Local lab notes (keep English docs; ignore private scratch)
 scratch/
+site/

@@ -175,6 +175,7 @@ Project documentation lives under [`docs/`](https://github.com/gusmartinuk/mirth
 
 | Doc | Purpose |
 | --- | --- |
+| **[Reference Book (Web)](https://gusmartinuk.github.io/mirthcraft/)** | Searchable MkDocs Material site: all 35 MCP tools, 18 workflows, cookbooks, and `llms.txt` |
 | [docs/QUICKSTART.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md) | 30s demo + 2min init (start here) |
 | [docs/SPEC.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/SPEC.md) | Normative product/technical specification |
 | [docs/BACKLOG.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/BACKLOG.md) | Prioritized work items |

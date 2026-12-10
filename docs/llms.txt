@@ -1,0 +1,22 @@
+# MirthCraft
+
+> Zero-trust MCP bridge and Control Center Hub for Mirth Connect and Eclipse Open Integration Engine (OIE). 35 policy-gated MCP tools, 18 guided workflows, encrypted Master Vault, PHI redaction, and safe XML patching.
+
+## Reference Book
+
+- [index.md](https://gusmartinuk.github.io/mirthcraft/)
+- [reference/index.md](https://gusmartinuk.github.io/mirthcraft/reference/)
+- [reference/gateway-and-menu.md](https://gusmartinuk.github.io/mirthcraft/reference/gateway-and-menu/)
+- [reference/discovery-and-impact.md](https://gusmartinuk.github.io/mirthcraft/reference/discovery-and-impact/)
+- [reference/diagnostics-and-synthetic.md](https://gusmartinuk.github.io/mirthcraft/reference/diagnostics-and-synthetic/)
+- [reference/comparison-and-history.md](https://gusmartinuk.github.io/mirthcraft/reference/comparison-and-history/)
+- [reference/workspace-and-authoring.md](https://gusmartinuk.github.io/mirthcraft/reference/workspace-and-authoring/)
+- [reference/write-and-rollback.md](https://gusmartinuk.github.io/mirthcraft/reference/write-and-rollback/)
+- [reference/lifecycle-and-release.md](https://gusmartinuk.github.io/mirthcraft/reference/lifecycle-and-release/)
+- [reference/workflows.md](https://gusmartinuk.github.io/mirthcraft/reference/workflows/)
+- [reference/cli.md](https://gusmartinuk.github.io/mirthcraft/reference/cli/)
+- [guides/cookbooks.md](https://gusmartinuk.github.io/mirthcraft/guides/cookbooks/)
+
+## Full Concatenated Reference
+
+- [llms-full.txt](https://gusmartinuk.github.io/mirthcraft/llms-full.txt)

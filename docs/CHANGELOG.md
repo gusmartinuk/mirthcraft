@@ -5,6 +5,13 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+### 2026-12-10T22:50:00Z · Antigravity
+
+- **MC-155 (Diataxis Reference Book, MkDocs Material Site & `llms.txt`):**
+  - Added complete reference chapters under `docs/reference/` covering all **35 MCP tools** (with policy gates, parameter tables, and realistic synthetic JSON outputs), all **18 guided workflows** (`1A`..`4E`), and the CLI, plus `docs/guides/cookbooks.md`.
+  - Added `mkdocs.yml`, `[project.optional-dependencies].docs` (`mkdocs-material`), and `.github/workflows/docs.yml` for automatic GitHub Pages publishing (`https://gusmartinuk.github.io/mirthcraft/`).
+  - Added `scripts/generate_llms_docs.py` generating `docs/llms.txt` and `docs/llms-full.txt` for AI agents, plus `tests/test_docs_tool_coverage.py` enforcing 100% tool and workflow doc coverage (`make check`: **305 passed**).
+
 ## [0.6.0] - 2026-12-10
 
 ### 2026-12-10T22:36:30Z · Antigravity

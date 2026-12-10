@@ -204,6 +204,7 @@ All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em 
 | MC-152 | P1 | done | **Synthetic HL7v2 / FHIR Test Message Generator (`synthesize_test_message`, `v0.6.0`):** Generates PHI-free synthetic HL7v2 or FHIR payloads with Modulus-11 valid `999`-range test NHS numbers either by preserving the exact segment/Z-segment/JSON structure of a redacted PROD/TEST message or from built-in templates (`hl7_adt_a01`, `hl7_adt_a08`, `hl7_oru_r01`, `hl7_orm_o01`, `fhir_patient`, `fhir_observation`), with optional safe fixture save under `workspace/tests/` (`src/mirthcraft/core/synthetic.py`, `tests/test_v060_pillars.py`). |
 | MC-153 | P1 | done | **Reverse Dependency & Blast-Radius Impact Analysis (`analyze_impact`, `v0.6.0`):** Read-only MCP tool (`DEV`/`TEST`/`PROD`) computing direct and transitive downstream channel impact (Channel Writer + JS `routeMessage*`), Code Template call sites, ConfigMap key references (connector XML + JS `$cfg`), and `globalMap` / `globalChannelMap` writers vs readers (`src/mirthcraft/core/impact.py`, `tests/test_v060_pillars.py`). |
 | MC-154 | P1 | done | **Java 17 / OIE 4.7 Migration Linter Profile (`v0.6.0`):** Added opt-in `profile="java17_migration"` to `WorkspaceLinter` and `validate_workspace` catching removed `javax.xml.bind` (JAXB), `sun.*`/`com.sun.*`, removed Java EE modules, deprecated `importPackage()`, legacy jTDS drivers, and Commons Lang 2; expanded workflow menu to 18 built-in playbooks (`1F`, `2D`, `4E`) (`src/mirthcraft/core/linter.py`, `src/mirthcraft/core/workflows.py`, `tests/test_v060_pillars.py`). |
+| MC-155 | P1 | done | **Diataxis Reference Book, MkDocs Material Site, `llms.txt` & Tool Coverage Guardrail:** Authored complete reference pages for all 35 MCP tools (`docs/reference/*.md`), all 18 guided workflows (`docs/reference/workflows.md`), CLI reference (`docs/reference/cli.md`), and integration cookbooks (`docs/guides/cookbooks.md`); added `mkdocs.yml`, `.github/workflows/docs.yml` (GitHub Pages auto-deploy), `scripts/generate_llms_docs.py` (`docs/llms.txt` + `docs/llms-full.txt`), and `tests/test_docs_tool_coverage.py` enforcing 100% tool and workflow documentation coverage. |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -238,6 +239,6 @@ All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em 
 | OPS-027 | P1 | done | **`v0.5.0` Release, Docs & Product Showcase ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):** Cursor security re-audit approved, `v0.5.0` GitHub/PyPI Trusted Publish live, README/QUICKSTART/MCP refreshed, blog updated, and dedicated MirthCraft Product & Case-Study showcase live at https://gusmartin.co.uk/mirthcraft/. |
 
 ---
-Updated: 2026-12-10T22:30:00Z  
+Updated: 2026-12-10T22:50:00Z  
 AI: Antigravity  
-Change: Added v0.6.0 pillars MC-152 (synthetic test message generator), MC-153 (impact analysis), and MC-154 (Java 17 / OIE 4.7 migration linter profile + 18-item workflow menu).
+Change: Added MC-155 (Diataxis Reference Book, MkDocs Material GitHub Pages site, llms.txt/llms-full.txt, and 35-tool/18-workflow coverage tests).

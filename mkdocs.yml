@@ -1,0 +1,70 @@
+site_name: MirthCraft Reference Book
+site_description: Zero-trust MCP bridge and Control Center Hub for Mirth Connect and Open Integration Engine (OIE)
+site_url: https://gusmartinuk.github.io/mirthcraft/
+repo_url: https://github.com/gusmartinuk/mirthcraft
+repo_name: gusmartinuk/mirthcraft
+docs_dir: docs
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - tables
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Quickstart: QUICKSTART.md
+      - IDE & OpenHands Wiring: MCP.md
+      - Isolated HTTP & Docker: lab/ISOLATED_HTTP_MCP.md
+  - How-To Guides:
+      - Integration Cookbooks: guides/cookbooks.md
+      - Cross-Server Migration: lab/CROSS_SERVER_MIGRATION.md
+      - Companion DB MCP Contract: db-mcp.md
+  - Reference Book:
+      - Overview (35 Tools): reference/index.md
+      - 1. Gateway & Menu: reference/gateway-and-menu.md
+      - 2. Discovery & Impact: reference/discovery-and-impact.md
+      - 3. Diagnostics & Synthetic: reference/diagnostics-and-synthetic.md
+      - 4. Comparison & History: reference/comparison-and-history.md
+      - 5. Workspace & Authoring: reference/workspace-and-authoring.md
+      - 6. Write & Rollback: reference/write-and-rollback.md
+      - 7. Lifecycle, Test & Release: reference/lifecycle-and-release.md
+      - 8. Guided Workflows (18): reference/workflows.md
+      - 9. CLI Reference: reference/cli.md
+  - Architecture:
+      - Technical Spec: SPEC.md
+      - Control Center Hub (ADR-0014): adr/0014-control-center-hub-and-revision-history.md
+      - Decisions Index: DECISIONS.md
+      - Changelog: CHANGELOG.md
