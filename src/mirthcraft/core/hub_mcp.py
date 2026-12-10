@@ -24,6 +24,7 @@ from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.master_vault import MasterVaultSession, ProfileCapabilities
 from mirthcraft.core.mcp_allowlist import install_tool_allowlist
 from mirthcraft.core.redactor import Redactor
+from mirthcraft.core.workflows import WorkflowStore
 from mirthcraft.tools import (
     authoring,
     diagnostics,
@@ -76,6 +77,7 @@ class HubRuntime:
         self.audit_dir = self.session.vault.home_dir / "audit"
         self.audit_dir.mkdir(parents=True, exist_ok=True)
         self.audit = AuditLogger(self.audit_dir, enabled=self.defaults.audit_enabled)
+        self.workflows = WorkflowStore(self.session.vault.home_dir)
 
         self._clients: dict[str, tuple[str, MirthClient]] = {}
         self._client_lock = asyncio.Lock()
@@ -336,6 +338,16 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
             "count": len(items),
             "targets": items,
         }
+
+    @mcp.tool()
+    async def mirthcraft_menu(code: str | None = None) -> dict[str, Any]:
+        """Interactive MirthCraft workflow menu (Lotus 1-2-3 / T-code style).
+
+        Call with no arguments to show the grouped menu (1A, 1B, 2A, 3A, 4B, plus
+        user custom prompts). Pass a code (e.g. '1B') or workflow id to get the
+        guided interview questions, tool sequence, and prompt template.
+        """
+        return hub.workflows.menu_payload(code)
 
     @mcp.tool()
     async def get_server_info(target: str | None = None) -> dict[str, Any]:
@@ -1030,6 +1042,31 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
             _rel,
         )
 
+    # Register native MCP Prompts from the unified workflow catalog (Option B).
+    for _wf in hub.workflows.list_all():
+        _wf_id = _wf.id
+        _wf_desc = f"[{_wf.code}] {_wf.title}: {_wf.description}"
+
+        def _make_prompt_fn(wid: str) -> Callable[..., str]:
+            def _prompt_fn(target: str = "", details: str = "") -> str:
+                wf_now = hub.workflows.get(wid)
+                if wf_now is None:
+                    return f"Workflow {wid!r} not found."
+                rendered = hub.workflows.render_prompt(wid, {"target": target})
+                qs = "\n".join(f"- {q}" for q in wf_now.questions)
+                extra = f"\nUser details: {details}\n" if details.strip() else ""
+                return (
+                    f"Workflow [{wf_now.code}] {wf_now.title}\n"
+                    f"Tools: {', '.join(wf_now.tools)}\n"
+                    f"Guided questions (ask only what is still missing):\n{qs}\n"
+                    f"{extra}\n"
+                    f"Execution plan:\n{rendered}"
+                )
+
+            return _prompt_fn
+
+        mcp.prompt(name=_wf_id, description=_wf_desc)(_make_prompt_fn(_wf_id))
+
     install_tool_allowlist(mcp)
 
     # H1 (ADR-0014): Dynamically filter list_tools() by active target(s) policy & capabilities
@@ -1039,13 +1076,13 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
     async def _filtered_list_tools() -> list[Any]:
         all_tools = await original_list_tools()
         if not hub.session.is_unlocked():
-            return [t for t in all_tools if t.name == "list_targets"]
+            return [t for t in all_tools if t.name in {"list_targets", "mirthcraft_menu"}]
 
         pinned = PINNED_TARGET_VAR.get()
         candidate_keys = (
             [pinned] if pinned is not None else hub.session.active_profile_keys()
         )
-        allowed_names: set[str] = {"list_targets"}
+        allowed_names: set[str] = {"list_targets", "mirthcraft_menu"}
         for key in candidate_keys:
             try:
                 env_prof, _pw, caps = hub.session.get_runtime_profile(
@@ -1054,7 +1091,7 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
             except Exception:  # noqa: BLE001
                 continue
             for tool in all_tools:
-                if tool.name == "list_targets":
+                if tool.name in {"list_targets", "mirthcraft_menu"}:
                     continue
                 if caps.allows_tool(tool.name, env_prof.policy):
                     allowed_names.add(tool.name)

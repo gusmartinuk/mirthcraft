@@ -93,7 +93,13 @@
   }
   .cap-group { display: flex; gap: 5px; flex-wrap: wrap; }
   .test-note { font-size: 12px; margin-top: 4px; }
-  @media (max-width: 780px) { .form-grid { grid-template-columns: 1fr; } }
+  .wf-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; margin-top: 12px; }
+  .wf-list { display: flex; flex-direction: column; gap: 6px; max-height: 460px; overflow-y: auto; }
+  .wf-item { text-align: left; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); cursor: pointer; }
+  .wf-item.active { border-color: var(--teal); background: rgba(45, 212, 191, 0.08); }
+  .wf-preview { background: #0a0f1a; border: 1px solid var(--border); border-radius: 6px; padding: 12px; white-space: pre-wrap; font-size: 12.5px; line-height: 1.5; max-height: 220px; overflow-y: auto; }
+  textarea { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: inherit; font-size: 13px; min-height: 96px; resize: vertical; }
+  @media (max-width: 780px) { .form-grid, .wf-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -109,6 +115,7 @@
     </div>
     <div id="headerActions" class="row hidden">
       <button id="btnAddServer" class="primary" type="button">+ Add Server</button>
+      <button id="btnPromptsPanel" type="button">Prompts &amp; Tasks</button>
       <button id="btnSetupIde" type="button">Connect AI / IDE</button>
       <button id="btnRefresh" type="button">Refresh</button>
       <button id="btnLockVault" class="danger" type="button">Lock Vault</button>
@@ -169,6 +176,79 @@
 
     <!-- PENDING CLIENT PAIRINGS -->
     <div id="pairingsContainer"></div>
+
+    <!-- PROMPTS & TASKS WORKFLOW BUILDER (MC-149) -->
+    <div id="promptsPanel" class="card hidden">
+      <div class="row between">
+        <div>
+          <h2 style="margin-bottom:2px">Prompts &amp; Tasks (Workflow Builder)</h2>
+          <div class="sub">Pick a workflow (or type its short code like <code>1B</code> in chat), fill fields, copy prompt, or customize your own prompts.</div>
+        </div>
+        <div class="row">
+          <button id="btnNewWorkflow" class="primary" type="button">+ New Prompt</button>
+          <button id="btnClosePrompts" type="button">Close</button>
+        </div>
+      </div>
+      <div class="wf-grid">
+        <div>
+          <input id="wfSearch" type="text" placeholder="Filter workflows (e.g. 1B, FTP, diff)..." style="margin-bottom:8px">
+          <div id="wfList" class="wf-list"></div>
+        </div>
+        <div>
+          <div id="wfUseView">
+            <div class="row between" style="margin-bottom:8px">
+              <div>
+                <strong id="wfTitle" style="font-size:15px"></strong>
+                <span id="wfCodeBadge" class="badge b-muted mono" style="margin-left:6px"></span>
+              </div>
+              <div class="row">
+                <button id="btnEditWorkflow" type="button">Edit</button>
+                <button id="btnResetWorkflow" class="danger hidden" type="button">Reset / Delete</button>
+              </div>
+            </div>
+            <div id="wfDesc" class="sub" style="margin-bottom:10px"></div>
+            <div id="wfFields" class="form-grid" style="margin-bottom:12px"></div>
+            <div class="row between" style="margin-bottom:6px">
+              <label style="margin:0">Ready Prompt (paste into Copilot / Cursor / Antigravity)</label>
+              <button id="btnCopyWorkflowPrompt" class="primary" type="button">Copy Prompt</button>
+            </div>
+            <pre id="wfPreview" class="wf-preview mono"></pre>
+          </div>
+          <form id="wfEditForm" class="hidden">
+            <div class="form-grid" style="margin-bottom:10px">
+              <div>
+                <label>Short Code (e.g. 5A)</label>
+                <input id="wfEditCode" required maxlength="8" class="mono">
+              </div>
+              <div>
+                <label>Workflow ID (slug, e.g. my-ftp-check)</label>
+                <input id="wfEditId" required maxlength="64" class="mono">
+              </div>
+              <div>
+                <label>Title</label>
+                <input id="wfEditTitle" required>
+              </div>
+              <div>
+                <label>Group</label>
+                <input id="wfEditGroup" placeholder="5. Custom">
+              </div>
+            </div>
+            <div style="margin-bottom:10px">
+              <label>Description</label>
+              <input id="wfEditDesc">
+            </div>
+            <div style="margin-bottom:10px">
+              <label>Prompt Template (use {field_name} placeholders)</label>
+              <textarea id="wfEditTemplate" required class="mono"></textarea>
+            </div>
+            <div class="row">
+              <button type="submit" class="primary">Save Prompt</button>
+              <button id="btnCancelWfEdit" type="button">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
 
     <!-- LEGACY IMPORT BANNER -->
     <div id="legacyBanner" class="card hidden">
@@ -387,7 +467,16 @@ function renderIdeSnippet() {
       }
     }, null, 2);
   } else if (client === "openhands") {
-    text = `MCP URL: ${url}\nHeader:  Authorization: Bearer ${token}`;
+    const dockerUrl = url.replace("http://127.0.0.1:", "http://host.docker.internal:");
+    text = (
+      `OpenHands UI (Docker):\n`
+      + `  URL:            ${dockerUrl}\n`
+      + `  Authentication: Bearer Token -> ${token}\n`
+      + `  Timeout:        120\n\n`
+      + `Host / Generic HTTP MCP:\n`
+      + `  URL:            ${url}\n`
+      + `  Header:         Authorization: Bearer ${token}`
+    );
   } else {
     text = `claude mcp add --transport http mirthcraft ${url} --header "Authorization: Bearer ${token}"`;
   }
@@ -887,6 +976,225 @@ document.getElementById("btnLockVault").addEventListener("click", lockVault);
 document.getElementById("btnClearActivity").addEventListener("click", async () => {
   await api("POST", "/api/admin/activity/clear", {});
   await refresh(true);
+});
+
+let workflowsCache = [];
+let selectedWorkflowId = null;
+let wfValues = {};
+
+async function loadWorkflows() {
+  const r = await api("GET", "/api/admin/workflows");
+  if (!r.ok) return;
+  workflowsCache = r.workflows || [];
+  if (!selectedWorkflowId && workflowsCache.length) {
+    selectedWorkflowId = workflowsCache[0].id;
+  }
+  renderWorkflowList();
+  renderSelectedWorkflow();
+}
+
+function getSelectedWorkflow() {
+  return workflowsCache.find((w) => w.id === selectedWorkflowId) || workflowsCache[0] || null;
+}
+
+function renderWorkflowList() {
+  const root = document.getElementById("wfList");
+  const q = (document.getElementById("wfSearch").value || "").trim().toLowerCase();
+  root.replaceChildren();
+  for (const wf of workflowsCache) {
+    const hay = `${wf.code} ${wf.id} ${wf.title} ${wf.description} ${wf.group}`.toLowerCase();
+    if (q && !hay.includes(q)) continue;
+    const btn = makeEl("button", wf.id === selectedWorkflowId ? "wf-item active" : "wf-item");
+    btn.type = "button";
+    const top = makeEl("div", "row between");
+    top.appendChild(makeEl("strong", "mono", `[${wf.code}] ${wf.title}`));
+    if (!wf.builtin || wf.customized) {
+      top.appendChild(makeEl("span", "badge b-warn", wf.builtin ? "edited" : "custom"));
+    }
+    btn.appendChild(top);
+    btn.appendChild(makeEl("div", "sub", wf.group));
+    btn.addEventListener("click", () => {
+      selectedWorkflowId = wf.id;
+      wfValues = {};
+      document.getElementById("wfEditForm").classList.add("hidden");
+      document.getElementById("wfUseView").classList.remove("hidden");
+      renderWorkflowList();
+      renderSelectedWorkflow();
+    });
+    root.appendChild(btn);
+  }
+}
+
+function updateWorkflowPreview(wf) {
+  let out = wf.prompt_template || "";
+  for (const f of wf.fields || []) {
+    const val = wfValues[f.name] !== undefined ? String(wfValues[f.name]) : String(f.default || "");
+    out = out.split(`{${f.name}}`).join(val);
+  }
+  document.getElementById("wfPreview").textContent = out;
+}
+
+function renderSelectedWorkflow() {
+  const wf = getSelectedWorkflow();
+  if (!wf) return;
+  selectedWorkflowId = wf.id;
+  document.getElementById("wfTitle").textContent = wf.title;
+  document.getElementById("wfCodeBadge").textContent = `${wf.code} · /${wf.id}`;
+  document.getElementById("wfDesc").textContent = wf.description || "";
+  const resetBtn = document.getElementById("btnResetWorkflow");
+  if (!wf.builtin || wf.customized) {
+    resetBtn.classList.remove("hidden");
+    resetBtn.textContent = wf.builtin ? "Reset Default" : "Delete";
+  } else {
+    resetBtn.classList.add("hidden");
+  }
+
+  const fieldsRoot = document.getElementById("wfFields");
+  fieldsRoot.replaceChildren();
+  const activeServers = ((currentState && currentState.profiles) || [])
+    .filter((p) => p.enabled)
+    .map((p) => p.key);
+
+  for (const f of wf.fields || []) {
+    const wrap = document.createElement("div");
+    wrap.appendChild(makeEl("label", "", f.label));
+    if (f.kind === "server") {
+      const sel = document.createElement("select");
+      const opts = activeServers.length ? activeServers : [""];
+      for (const s of opts) {
+        const o = document.createElement("option");
+        o.value = s;
+        o.textContent = s || "(no active server)";
+        sel.appendChild(o);
+      }
+      if (wfValues[f.name] === undefined) wfValues[f.name] = opts[0] || "";
+      sel.value = wfValues[f.name];
+      sel.addEventListener("change", () => {
+        wfValues[f.name] = sel.value;
+        updateWorkflowPreview(wf);
+      });
+      wrap.appendChild(sel);
+    } else if (f.kind === "select") {
+      const sel = document.createElement("select");
+      for (const opt of f.options || []) {
+        const o = document.createElement("option");
+        o.value = opt;
+        o.textContent = opt || "(any)";
+        sel.appendChild(o);
+      }
+      if (wfValues[f.name] === undefined) wfValues[f.name] = f.default || "";
+      sel.value = wfValues[f.name];
+      sel.addEventListener("change", () => {
+        wfValues[f.name] = sel.value;
+        updateWorkflowPreview(wf);
+      });
+      wrap.appendChild(sel);
+    } else if (f.kind === "checkbox") {
+      const sel = document.createElement("select");
+      for (const opt of ["false", "true"]) {
+        const o = document.createElement("option");
+        o.value = opt;
+        o.textContent = opt === "true" ? "Yes" : "No";
+        sel.appendChild(o);
+      }
+      if (wfValues[f.name] === undefined) wfValues[f.name] = f.default || "false";
+      sel.value = wfValues[f.name];
+      sel.addEventListener("change", () => {
+        wfValues[f.name] = sel.value;
+        updateWorkflowPreview(wf);
+      });
+      wrap.appendChild(sel);
+    } else {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.placeholder = f.placeholder || "";
+      if (wfValues[f.name] === undefined) wfValues[f.name] = f.default || "";
+      inp.value = wfValues[f.name];
+      inp.addEventListener("input", () => {
+        wfValues[f.name] = inp.value;
+        updateWorkflowPreview(wf);
+      });
+      wrap.appendChild(inp);
+    }
+    fieldsRoot.appendChild(wrap);
+  }
+  updateWorkflowPreview(wf);
+}
+
+function openWorkflowEditor(wf) {
+  document.getElementById("wfUseView").classList.add("hidden");
+  document.getElementById("wfEditForm").classList.remove("hidden");
+  document.getElementById("wfEditCode").value = wf ? wf.code : "5A";
+  document.getElementById("wfEditId").value = wf ? wf.id : "";
+  document.getElementById("wfEditId").readOnly = Boolean(wf && wf.builtin);
+  document.getElementById("wfEditTitle").value = wf ? wf.title : "";
+  document.getElementById("wfEditGroup").value = wf ? wf.group : "5. Custom";
+  document.getElementById("wfEditDesc").value = wf ? wf.description : "";
+  document.getElementById("wfEditTemplate").value = wf ? wf.prompt_template : "";
+}
+
+async function handleSaveWorkflow(ev) {
+  ev.preventDefault();
+  const existing = workflowsCache.find(
+    (w) => w.id === document.getElementById("wfEditId").value.trim().toLowerCase()
+  );
+  const payload = {
+    code: document.getElementById("wfEditCode").value.trim().toUpperCase(),
+    id: document.getElementById("wfEditId").value.trim().toLowerCase(),
+    title: document.getElementById("wfEditTitle").value.trim(),
+    group: document.getElementById("wfEditGroup").value.trim() || "5. Custom",
+    description: document.getElementById("wfEditDesc").value.trim(),
+    prompt_template: document.getElementById("wfEditTemplate").value.trim(),
+    fields: existing ? existing.fields : [{ name: "target", label: "Server", kind: "server" }],
+    tools: existing ? existing.tools : [],
+    questions: existing ? existing.questions : [],
+  };
+  const r = await api("POST", "/api/admin/workflows", payload);
+  if (!r.ok) {
+    showBanner(r.detail || "Failed to save workflow", false);
+    return;
+  }
+  selectedWorkflowId = r.workflow.id;
+  wfValues = {};
+  document.getElementById("wfEditForm").classList.add("hidden");
+  document.getElementById("wfUseView").classList.remove("hidden");
+  showBanner(`Saved prompt [${r.workflow.code}] ${r.workflow.title}.`, true);
+  await loadWorkflows();
+}
+
+document.getElementById("btnPromptsPanel").addEventListener("click", async () => {
+  const panel = document.getElementById("promptsPanel");
+  panel.classList.toggle("hidden");
+  if (!panel.classList.contains("hidden")) await loadWorkflows();
+});
+document.getElementById("btnClosePrompts").addEventListener("click", () => {
+  document.getElementById("promptsPanel").classList.add("hidden");
+});
+document.getElementById("wfSearch").addEventListener("input", renderWorkflowList);
+document.getElementById("btnCopyWorkflowPrompt").addEventListener("click", () => {
+  copyText(document.getElementById("wfPreview").textContent, "Prompt");
+});
+document.getElementById("btnNewWorkflow").addEventListener("click", () => openWorkflowEditor(null));
+document.getElementById("btnEditWorkflow").addEventListener("click", () => {
+  const wf = getSelectedWorkflow();
+  if (wf) openWorkflowEditor(wf);
+});
+document.getElementById("btnCancelWfEdit").addEventListener("click", () => {
+  document.getElementById("wfEditForm").classList.add("hidden");
+  document.getElementById("wfUseView").classList.remove("hidden");
+});
+document.getElementById("wfEditForm").addEventListener("submit", handleSaveWorkflow);
+document.getElementById("btnResetWorkflow").addEventListener("click", async () => {
+  const wf = getSelectedWorkflow();
+  if (!wf) return;
+  const r = await api("DELETE", `/api/admin/workflows/${encodeURIComponent(wf.id)}`);
+  if (r.ok) {
+    showBanner(r.action === "reset" ? "Workflow reset to default." : "Custom workflow deleted.", true);
+    if (r.action === "deleted") selectedWorkflowId = null;
+    await loadWorkflows();
+  } else {
+    showBanner(r.detail || "Action failed", false);
+  }
 });
 
 refresh(false);

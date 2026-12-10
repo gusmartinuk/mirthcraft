@@ -29,6 +29,7 @@ from mirthcraft.core import revisions as revisions_core
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.mcp_allowlist import install_tool_allowlist
 from mirthcraft.core.redactor import Redactor
+from mirthcraft.core.workflows import WorkflowStore
 from mirthcraft.prompts import register_prompts
 from mirthcraft.tools import (
     authoring,
@@ -183,6 +184,16 @@ def create_mcp_server(
             """Return server version/status summary and channel count."""
             client = await _get_client()
             return await _run("get_server_info", {}, discovery.get_server_info(client))
+
+    if "mirthcraft_menu" in registered:
+        from mirthcraft.config import user_home_dir
+
+        wf_store = WorkflowStore(user_home_dir())
+
+        @mcp.tool()
+        async def mirthcraft_menu(code: str | None = None) -> dict[str, Any]:
+            """Interactive MirthCraft workflow menu (Lotus 1-2-3 / T-code style)."""
+            return wf_store.menu_payload(code)
 
     if "list_channels" in registered:
 

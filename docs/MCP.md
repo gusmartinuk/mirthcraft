@@ -111,13 +111,13 @@ pip install -e ".[dev]"
 # mcp.json command → absolute path to .venv/bin/mirthcraft  OR use uvx against a published build
 ```
 
-## MCP Tool Catalog (32 tools)
+## MCP Tool Catalog (33 tools)
 
 Every tool enforces strict argument allowlists (`extra=forbid`) and live policy/capability checks. Under `PROD`, write/deploy/control/test/rollback tools are omitted from `list_tools()`.
 
 | Category | Tools | Policy | Purpose |
 | --- | --- | --- | --- |
-| **Gateway** | `list_targets` | All | List currently enabled Mirth/OIE servers and their live Control Center permissions. |
+| **Gateway & Menu** | `list_targets`, `mirthcraft_menu` | All | List currently enabled Mirth/OIE servers and launch guided workflows by short code (`1A`..`4C` + custom prompts). |
 | **Discovery** | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD | Inspect engine version, channel states/revisions, routing topology (including JS `routeMessage*`), filterable connector/port/FTP/SFTP/DB/disk inventory with safe ConfigMap resolution, templates, and masked config map keys. |
 | **Diagnostics** | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* | Fail-closed filtered message queries, traces, events, and server logs with mandatory PHI/NHS/secret redaction. |
 | **Diff & History** | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD | Live in-RAM cross-server or same-server channel comparison, workspace diff, and readable JS/JSON revision history diffs. |

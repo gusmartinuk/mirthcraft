@@ -360,6 +360,37 @@ async def push_channel(
                 detail=str(exc),
             )
 
+    local_revision = extract_channel_revision(compiled)
+    if (
+        exists
+        and not override
+        and local_revision is not None
+        and previous_revision is not None
+        and previous_revision != local_revision
+    ):
+        return PushResult(
+            ok=False,
+            action="rejected",
+            dry_run=False,
+            target=client.profile.key,
+            channel_id=cid,
+            channel_name=name,
+            path=path,
+            compiled_bytes=len(compiled),
+            override=override,
+            lint=prepared.lint,
+            previous_revision=previous_revision,
+            detail=(
+                f"Optimistic revision lock: local base is revision {local_revision}, "
+                f"but server is at revision {previous_revision} "
+                "(modified externally or by another agent)."
+            ),
+            next_step=(
+                "Run diff_channel or pull_channels to inspect/merge server changes, "
+                "or retry with override=True if you intentionally want to overwrite."
+            ),
+        )
+
     history = RevisionHistoryStore(workspace)
     if remote_before_xml is not None:
         history.record_snapshot(

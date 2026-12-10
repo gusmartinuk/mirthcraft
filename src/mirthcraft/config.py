@@ -19,6 +19,7 @@ ConfigSource = Literal["explicit", "cwd", "user_home", "bundled", "editable"]
 REGISTERED_TOOLS: frozenset[str] = frozenset(
     {
         "get_server_info",
+        "mirthcraft_menu",
         "list_channels",
         "get_channel_topology",
         "get_connection_map",
@@ -61,6 +62,7 @@ class PolicyProfile(StrEnum):
 
 TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
     "get_server_info": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
+    "mirthcraft_menu": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "list_channels": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "get_channel_topology": frozenset(
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}

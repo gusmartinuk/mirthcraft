@@ -239,6 +239,9 @@ def test_safe_config_map_resolves_non_secrets_and_redacts_credentials() -> None:
         "sftp.username": {"value": "svc_sftp"},
         "sftp.password": {"value": "MegaSecretPass!"},
         "api.bearer.token": {"value": "tok_live_999"},
+        "webhook.signing": {"value": "whsec_live_12345"},
+        "hmac.digest.salt": {"value": "salt_999"},
+        "oauth.jwt": {"value": "eyJhbGciOiJIUzI1NiJ9"},
     }
     safe = resolve_safe_config_map(raw, redactor)
     assert safe["adt.mllp.port"] == {"value": "6661", "redacted": False}
@@ -247,6 +250,9 @@ def test_safe_config_map_resolves_non_secrets_and_redacts_credentials() -> None:
     assert safe["sftp.username"] == {"value": "[REDACTED]", "redacted": True}
     assert safe["sftp.password"] == {"value": "[REDACTED]", "redacted": True}
     assert safe["api.bearer.token"] == {"value": "[REDACTED]", "redacted": True}
+    assert safe["webhook.signing"] == {"value": "[REDACTED]", "redacted": True}
+    assert safe["hmac.digest.salt"] == {"value": "[REDACTED]", "redacted": True}
+    assert safe["oauth.jwt"] == {"value": "[REDACTED]", "redacted": True}
 
     assert "TopSecret" not in sanitize_endpoint_value(
         "jdbc:sqlserver://sql01.test:1433;user=sa;password=TopSecret!"

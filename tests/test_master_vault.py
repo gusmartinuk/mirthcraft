@@ -187,3 +187,29 @@ def test_master_vault_refuses_scrypt_downgrade(tmp_path: Path) -> None:
     vault.path.write_text(json.dumps(doc), encoding="utf-8")
     with pytest.raises(VaultDecryptError, match="floor"):
         vault.unlock("master-pass-1234")
+
+
+def test_master_vault_persists_and_rotates_session_key_encrypted(tmp_path: Path) -> None:
+    vault = MasterVault(home_dir=tmp_path)
+    s1 = MasterVaultSession(vault)
+    s1.setup_and_unlock("master-pass-1234")
+    key1 = s1.get_or_create_session_key()
+    assert key1.startswith("mc_sess_")
+
+    # Session key is encrypted inside vault.enc (never plaintext on disk)
+    raw_disk = vault.path.read_text(encoding="utf-8")
+    assert key1 not in raw_disk
+
+    # Survives lock + restart + unlock
+    s1.lock()
+    s2 = MasterVaultSession(MasterVault(home_dir=tmp_path))
+    s2.unlock("master-pass-1234")
+    assert s2.get_or_create_session_key() == key1
+
+    # Explicit rotation persists new key
+    key2 = s2.rotate_session_key()
+    assert key2 != key1
+    s2.lock()
+    s3 = MasterVaultSession(MasterVault(home_dir=tmp_path))
+    s3.unlock("master-pass-1234")
+    assert s3.get_or_create_session_key() == key2

@@ -399,3 +399,19 @@ async def test_live_streamable_http_mcp_through_control_center_hub(tmp_path: Pat
         server.should_exit = True
         await task
 
+
+def test_host_docker_internal_allowed_only_on_mcp_never_on_admin(tmp_path: Path) -> None:
+    app, state = create_control_center_app(home_dir=tmp_path)
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    docker_hdr = {"host": "host.docker.internal:8765"}
+
+    # Admin plane & health strictly refuse host.docker.internal (403)
+    assert client.get("/health", headers=docker_hdr).status_code == 403
+    assert client.get("/api/admin/state", headers=docker_hdr).status_code == 403
+
+    # /mcp accepts host.docker.internal (fails closed 423 when locked, 401 without Bearer)
+    assert client.post("/mcp", headers=docker_hdr, json={}).status_code == 423
+    state.session.setup_and_unlock("master-pass-1234")
+    state.mint_session_key()
+    assert client.post("/mcp", headers=docker_hdr, json={}).status_code == 401
+

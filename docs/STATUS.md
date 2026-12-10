@@ -1,31 +1,25 @@
 # Project status snapshot
 
-Captured: 2026-12-08T19:28:00Z · AI: Antigravity
+Captured: 2026-12-10T22:10:00Z · AI: Antigravity
 
 ## Code / backlog
 
-- Latest published release: **`v0.5.1`** on GitHub + PyPI (**ADR-0014**, **`MC-140`–`MC-145`** + **`OPS-027`** done):
-  - Unified Master Vault (`~/.mirthcraft/vault.enc`, single Master Passphrase, non-destructive partial edit, 1-click legacy import)
-  - Unified Control Center Hub (`uvx mirthcraft` on `127.0.0.1:8765`, Grid/Table UI + live `/mcp` & pinned `/mcp/<profile>` gateways, live ON/OFF + capability switches, dynamic PROD tool omission, Live MCP Activity Feed)
-  - Dual-mode AI auth (Session Key + 6-char confirmed browser pairing via `mirthcraft connect`)
-  - 31 policy-gated MCP tools including live in-RAM cross-server `compare_channels`, channel revision auto-sync, immutable local snapshot history, semantic JS/JSON `diff_channel_revisions`, and lint-gated DEV `rollback_channel_revision`
-  - Optional cross-platform tray companion (`mirthcraft[tray]`, `--tray`)
-- Open: **OPS-014** (LinkedIn two-post series), **MC-126** (configurable timezone).
+- Latest published release: **`v0.5.4`** on GitHub + PyPI (`MC-140`..`MC-151` done, **295 passed**):
+  - **Unified Workflow & Customizable Prompt System (`MC-149`):** Lotus 1-2-3 / T-code `mirthcraft_menu` MCP tool (15 built-in playbooks `1A`..`4D` + custom `5A`..), native Hub MCP Prompts (`/mirth-...`), and Control Center **Prompts & Tasks** form builder + custom prompt editor (`~/.mirthcraft/workflows.json`).
+  - **Security & Concurrency Hardening (`MC-150`):** Expanded ConfigMap secret heuristics (`sign`, `hmac`, `webhook`, `salt`, `oauth`, `jwt`, `sas`, `pem`, `pfx`, `jks`, `pgp`, `cipher`, `encrypt`), embedded secret scrubbing in semantic JS/JSON diffs (`compare_channels` / `diff_channel_revisions`), and optimistic revision locking on `push_channel`.
+  - **Vault-Encrypted Persistent Session Key & Direct Docker MCP (`MC-151`):** `mc_sess_...` persists encrypted inside `vault.enc` across restarts (still `423 Locked` when locked, rotates on Rotate); `/mcp` accepts `Host: host.docker.internal` for Docker-hosted agents like OpenHands (Admin UI stays loopback-only).
+  - **33 policy-gated MCP tools** (`get_connection_map`, `mirthcraft_menu`, resilient `idsAndNames` health checks, Windows `MAX_PATH` safety, Control Center Hub, Master Vault).
+- Next (`v0.6.0`): Synthetic HL7/FHIR test message generator + DEV replay, `analyze_impact` (Code Template + `globalMap` + ConfigMap), and Java 17 / OIE migration linter profile.
 
 ## Links
 
-- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.5.1
-- PyPI: https://pypi.org/project/mirthcraft/0.5.1/
+- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.5.4
+- PyPI: https://pypi.org/project/mirthcraft/0.5.4/
 - Product & case studies: https://gusmartin.co.uk/mirthcraft/
 - Architecture post: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/
 - Design: [adr/0014-control-center-hub-and-revision-history.md](adr/0014-control-center-hub-and-revision-history.md) · [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md)
 
-## Next
-
-1. Update blog and build dedicated MirthCraft Product & Case-Study showcase on `gusmartin.co.uk` (**OPS-027**).
-2. **OPS-014** LinkedIn launch posts.
-
 ---
-Updated: 2026-12-08T18:02:20Z  
+Updated: 2026-12-10T21:17:30Z  
 AI: Antigravity  
-Change: Updated status snapshot for v0.5.0 release.
+Change: Synced status snapshot to v0.5.3 + pre-v0.5.4 (MC-149, MC-150).

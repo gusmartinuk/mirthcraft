@@ -35,6 +35,22 @@ _CONFIG_SECRET_SUBSTRINGS = (
     "cookie",
     "cert",
     "keyfile",
+    "sign",
+    "hmac",
+    "webhook",
+    "salt",
+    "oauth",
+    "jwt",
+    "sas",
+    "pem",
+    "pfx",
+    "jks",
+    "pgp",
+    "gpg",
+    "cipher",
+    "encrypt",
+    "ssh",
+    "dsn",
 )
 
 # Scrub inline URL credentials: scheme://user:pass@host -> scheme://[REDACTED]@host

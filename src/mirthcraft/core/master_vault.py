@@ -49,6 +49,7 @@ DEFAULT_SESSION_TTL = 8 * 3600
 # Maps every registered MCP tool to a live Control Center capability group.
 TOOL_CAPABILITY_GROUP: dict[str, str] = {
     "get_server_info": "read",
+    "mirthcraft_menu": "read",
     "list_channels": "read",
     "get_channel_topology": "read",
     "get_connection_map": "read",
@@ -258,7 +259,13 @@ class MasterVault:
     def exists(self) -> bool:
         return self.path.is_file()
 
-    def save(self, master_passphrase: str, profiles: dict[str, MasterProfileRecord]) -> None:
+    def save(
+        self,
+        master_passphrase: str,
+        profiles: dict[str, MasterProfileRecord],
+        *,
+        session_key: str | None = None,
+    ) -> None:
         if len(master_passphrase) < MIN_MASTER_PASSPHRASE_LEN:
             raise VaultError(
                 f"Master passphrase must be at least {MIN_MASTER_PASSPHRASE_LEN} characters."
@@ -266,10 +273,12 @@ class MasterVault:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         _chmod_strict(self.path.parent, 0o700)
 
-        payload_doc = {
+        payload_doc: dict[str, Any] = {
             "version": MASTER_VAULT_VERSION,
             "profiles": {k: v.model_dump(mode="json") for k, v in sorted(profiles.items())},
         }
+        if session_key:
+            payload_doc["session_key"] = session_key
         plaintext = json.dumps(payload_doc, separators=(",", ":"), sort_keys=True).encode("utf-8")
         salt = secrets.token_bytes(SALT_LEN)
         nonce = secrets.token_bytes(NONCE_LEN)
@@ -300,7 +309,9 @@ class MasterVault:
             tmp_path.unlink(missing_ok=True)
             raise
 
-    def unlock(self, master_passphrase: str) -> dict[str, MasterProfileRecord]:
+    def unlock_with_meta(
+        self, master_passphrase: str
+    ) -> tuple[dict[str, MasterProfileRecord], str | None]:
         if not self.path.is_file():
             raise VaultProfileNotFoundError(f"Master vault not found at {self.path}")
         try:
@@ -343,11 +354,19 @@ class MasterVault:
                 if rec.key != k:
                     raise VaultDecryptError(f"Profile key mismatch in vault: {k!r}")
                 profiles[rec.key] = rec
-            return profiles
+            raw_sk = doc.get("session_key")
+            session_key = (
+                str(raw_sk).strip() if isinstance(raw_sk, str) and raw_sk.strip() else None
+            )
+            return profiles, session_key
         except VaultDecryptError:
             raise
         except Exception as exc:  # noqa: BLE001
             raise VaultDecryptError(f"Corrupted decrypted vault payload: {exc}") from exc
+
+    def unlock(self, master_passphrase: str) -> dict[str, MasterProfileRecord]:
+        profiles, _session_key = self.unlock_with_meta(master_passphrase)
+        return profiles
 
 
 class MasterVaultSession:
@@ -357,6 +376,7 @@ class MasterVaultSession:
         self.vault = vault
         self._passphrase: str | None = None
         self._profiles: dict[str, MasterProfileRecord] = {}
+        self._session_key: str | None = None
         self._expires_at: float | None = None
 
     def _expire_if_needed(self) -> None:
@@ -384,9 +404,11 @@ class MasterVaultSession:
     ) -> None:
         if self.vault.exists():
             raise VaultError("Master vault already exists; unlock it instead.")
-        self.vault.save(master_passphrase, {})
+        initial_key = f"mc_sess_{secrets.token_urlsafe(24)}"
+        self.vault.save(master_passphrase, {}, session_key=initial_key)
         self._passphrase = master_passphrase
         self._profiles = {}
+        self._session_key = initial_key
         self._expires_at = time.monotonic() + max(60, ttl_seconds)
 
     def unlock(
@@ -395,16 +417,33 @@ class MasterVaultSession:
         *,
         ttl_seconds: int = DEFAULT_SESSION_TTL,
     ) -> int:
-        profiles = self.vault.unlock(master_passphrase)
+        profiles, persisted_key = self.vault.unlock_with_meta(master_passphrase)
         self._passphrase = master_passphrase
         self._profiles = profiles
+        self._session_key = persisted_key
         self._expires_at = time.monotonic() + max(60, ttl_seconds)
         return len(profiles)
 
     def lock(self) -> None:
         self._passphrase = None
         self._profiles.clear()
+        self._session_key = None
         self._expires_at = None
+
+    def get_or_create_session_key(self) -> str:
+        """Return the vault-persisted MCP session key, creating one on first unlock if absent."""
+        self._require_unlocked()
+        if not self._session_key:
+            self._session_key = f"mc_sess_{secrets.token_urlsafe(24)}"
+            self._persist()
+        return self._session_key
+
+    def rotate_session_key(self) -> str:
+        """Mint a brand-new MCP session key and persist it inside the encrypted vault."""
+        self._require_unlocked()
+        self._session_key = f"mc_sess_{secrets.token_urlsafe(24)}"
+        self._persist()
+        return self._session_key
 
     def _require_unlocked(self) -> str:
         self._expire_if_needed()
@@ -414,7 +453,7 @@ class MasterVaultSession:
 
     def _persist(self) -> None:
         passphrase = self._require_unlocked()
-        self.vault.save(passphrase, self._profiles)
+        self.vault.save(passphrase, self._profiles, session_key=self._session_key)
 
     def list_profiles_safe(self) -> list[dict[str, Any]]:
         self._require_unlocked()

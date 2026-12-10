@@ -157,3 +157,51 @@ async def test_push_code_template_dry_and_apply(
     assert put.called
     body = put.calls.last.request.content.decode("utf-8")
     assert "return 2" in body
+
+
+@respx.mock
+async def test_push_channel_optimistic_revision_lock_refuses_stale_base(tmp_path: Path) -> None:
+    """Refuse overwriting a channel if server revision advanced since local pull."""
+    xml_rev1 = SAMPLE.read_text(encoding="utf-8")
+    xml_rev5 = xml_rev1.replace("<revision>1</revision>", "<revision>5</revision>", 1)
+    engine = XmlEngine()
+    ch_dir = engine.decompile_channel(xml_rev1, tmp_path)
+
+    respx.post("https://mirth.test/api/users/_login").mock(return_value=httpx.Response(200))
+    respx.post("https://mirth.test/api/users/_logout").mock(return_value=httpx.Response(204))
+    respx.get("https://mirth.test/api/server/about").mock(
+        return_value=httpx.Response(200, json={"version": "4.7.0"})
+    )
+    respx.get("https://mirth.test/api/channels/11111111-1111-1111-1111-111111111111").mock(
+        return_value=httpx.Response(200, text=xml_rev5)
+    )
+    put = respx.put("https://mirth.test/api/channels/11111111-1111-1111-1111-111111111111").mock(
+        return_value=httpx.Response(200, text="true")
+    )
+
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        blocked = await push_channel(
+            client,
+            tmp_path,
+            standards_path=STANDARDS,
+            channel_dir=str(ch_dir),
+            dry_run=False,
+            override=False,
+        )
+    assert blocked.ok is False
+    assert blocked.action == "rejected"
+    assert "Optimistic revision lock" in (blocked.detail or "")
+    assert not put.called
+
+    # With override=True, push proceeds
+    async with MirthClient(_profile(), AppDefaults(), password="secret") as client:
+        forced = await push_channel(
+            client,
+            tmp_path,
+            standards_path=STANDARDS,
+            channel_dir=str(ch_dir),
+            dry_run=False,
+            override=True,
+        )
+    assert forced.ok is True
+    assert put.called

@@ -265,3 +265,20 @@ async def test_compare_live_channels_cross_server_in_ram() -> None:
     assert diff["identical"] is False
     assert diff["files_changed"] >= 1
     assert any("+1/-1" in line for line in diff["summary"])
+
+
+def test_semantic_diff_redacts_embedded_script_secrets() -> None:
+    """Cursor audit M2: unified JS/JSON diffs scrub embedded passwords and Bearer tokens."""
+    xml_a = FIXTURE_XML.read_text(encoding="utf-8")
+    xml_b = xml_a.replace(
+        "deploy sample",
+        (
+            'deploy sample\nvar apiKey = "SuperSecretApiKey999";\n'
+            'var hdr = "Bearer tok_prod_abcdefghij";'
+        ),
+    )
+    diff = diff_channel_xml_semantic(xml_a, xml_b, channel_id=CID)
+    joined = "\n".join(c.unified_diff for c in diff.changes)
+    assert "SuperSecretApiKey999" not in joined
+    assert "tok_prod_abcdefghij" not in joined
+    assert "[REDACTED]" in joined

@@ -5,6 +5,25 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.5.4] - 2026-12-10
+
+### 2026-12-10T22:10:00Z · Antigravity
+
+- **Version:** Patch bump to `0.5.4` (tag + GitHub Release -> PyPI Trusted Publish).
+- **MC-149 (Unified Workflow & Customizable Prompt System, A + B + C):**
+  - Added `src/mirthcraft/core/workflows.py` (`WorkflowStore`, 15 built-in playbooks `1A`..`4D` including Channel/Integration Documentation `1E` and Deep Error Triage `2A`, plus user custom/override persistence in `~/.mirthcraft/workflows.json`, `0600`).
+  - Added read-only **`mirthcraft_menu(code=None)`** MCP tool (Lotus 1-2-3 / T-code menu tree + guided Q&A) to Hub MCP and standalone MCP.
+  - Registered native **MCP Prompts** (`/mirth-connection-map`, `/mirth-debug-errors`, `/mirth-migrate-channel`, etc.) on the Hub MCP server.
+  - Added CSRF-protected `/api/admin/workflows` endpoints and the DOM-only **Prompts & Tasks** workflow builder + custom prompt editor in `src/mirthcraft/data/control_center.html`.
+- **MC-150 (Cursor v0.5.3 Audit Hardening + Optimistic Revision Lock):**
+  - Expanded `_CONFIG_SECRET_SUBSTRINGS` (`sign`, `hmac`, `webhook`, `salt`, `oauth`, `jwt`, `sas`, `pem`, `pfx`, `jks`, `pgp`, `cipher`, `encrypt`, `ssh`, `dsn`) in `src/mirthcraft/core/connections.py`.
+  - Added `_scrub_diff_text()` in `src/mirthcraft/core/revisions.py` to scrub embedded passwords, API keys, Bearer tokens, and inline URL/JDBC credentials from semantic JS/JSON diffs (`compare_channels` / `diff_channel_revisions`).
+  - Added optimistic revision locking to `push_channel` in `src/mirthcraft/tools/authoring.py` (refuses overwriting a channel whose server revision changed since pull unless `override=True`).
+- **MC-151 (Vault-Encrypted Persistent Session Key & Direct Docker MCP Support):**
+  - Persisted the MCP `mc_sess_...` key encrypted inside `~/.mirthcraft/vault.enc` (`src/mirthcraft/core/master_vault.py`, `src/mirthcraft/core/control_center.py`) so VS Code, Cursor, and OpenHands configs survive MirthCraft restarts and upgrades without re-pasting keys (still `423 Locked` when locked; explicit **Rotate** persists a new key).
+  - Allowed `Host: host.docker.internal` strictly on Bearer-gated `/mcp` (Admin UI stays loopback-only) and added OpenHands Docker instructions to Control Center's **Connect AI / IDE** panel.
+  - Synced `docs/STATUS.md`, `README.md`, and `docs/MCP.md` (33 tools); verified with `make check` (**295 passed**).
+
 ## [0.5.3] - 2026-12-09
 
 ### 2026-12-09T18:33:00Z · Antigravity

@@ -49,6 +49,17 @@ def _is_loopback_host(host_header: str | None) -> bool:
 def _is_loopback_origin(origin: str) -> bool:
     return _is_allowed_origin(origin)
 
+
+_MCP_EXTRA_HOSTS = frozenset({"host.docker.internal"})
+
+
+def _is_mcp_allowed_host(host_header: str | None) -> bool:
+    """Allow loopback hosts plus host.docker.internal strictly on Bearer-gated /mcp."""
+    if not host_header:
+        return False
+    host_only = _extract_host_only(host_header)
+    return host_only in _ALLOWED_HOSTS or host_only in _MCP_EXTRA_HOSTS
+
 COOKIE_NAME = "mirthcraft_hub_session"
 CSRF_HEADER = "x-mirthcraft-csrf"
 MAX_PENDING_PAIRINGS = 20
@@ -118,7 +129,19 @@ class ControlCenterState:
         self.hub = HubRuntime(session, control_center_url=self.base_url)
 
     def mint_session_key(self) -> str:
-        self.mcp_session_key = f"mc_sess_{secrets.token_urlsafe(24)}"
+        """Load or create the persistent vault-encrypted MCP session key."""
+        if self.session.is_unlocked():
+            self.mcp_session_key = self.session.get_or_create_session_key()
+        else:
+            self.mcp_session_key = f"mc_sess_{secrets.token_urlsafe(24)}"
+        return self.mcp_session_key
+
+    def rotate_session_key(self) -> str:
+        """Explicitly rotate the MCP session key and persist inside vault.enc."""
+        if self.session.is_unlocked():
+            self.mcp_session_key = self.session.rotate_session_key()
+        else:
+            self.mcp_session_key = f"mc_sess_{secrets.token_urlsafe(24)}"
         return self.mcp_session_key
 
     def revoke_all_mcp_tokens(self) -> None:
@@ -379,11 +402,14 @@ class _McpGatewayWrapper:
             await self.admin_app(scope, receive, send)
             return
 
-        # Enforce loopback Host header on MCP Gateway too.
+        # Enforce loopback (or host.docker.internal for Docker-hosted clients) on /mcp.
         headers = {k.lower(): v.decode("latin1") for k, v in scope.get("headers", [])}
-        if not _is_loopback_host(headers.get(b"host")):
+        if not _is_mcp_allowed_host(headers.get(b"host")):
             resp = JSONResponse(
-                {"ok": False, "detail": "Forbidden Host header (loopback only)."},
+                {
+                    "ok": False,
+                    "detail": "Forbidden Host header (loopback or host.docker.internal).",
+                },
                 status_code=403,
             )
             await resp(scope, receive, send)
@@ -445,6 +471,13 @@ class _McpGatewayWrapper:
         forwarded_scope = dict(scope)
         forwarded_scope["path"] = "/mcp"
         forwarded_scope["raw_path"] = b"/mcp"
+        if not _is_loopback_host(headers.get(b"host")):
+            # Normalize host.docker.internal -> 127.0.0.1:<port> for inner MCP SDK
+            norm_host = f"127.0.0.1:{self.state.port}".encode("latin1")
+            forwarded_scope["headers"] = [
+                (b"host", norm_host) if k.lower() == b"host" else (k, v)
+                for k, v in scope.get("headers", [])
+            ]
         try:
             await self.mcp_app(forwarded_scope, receive, send)
         finally:
@@ -548,7 +581,7 @@ def create_control_center_app(
     async def admin_rotate_key(_request: Request) -> Response:
         if not state.session.is_unlocked():
             return JSONResponse({"ok": False, "detail": "Vault is locked."}, status_code=423)
-        return JSONResponse({"ok": True, "session_key": state.mint_session_key()})
+        return JSONResponse({"ok": True, "session_key": state.rotate_session_key()})
 
     async def admin_upsert_profile(request: Request) -> Response:
         try:
@@ -741,6 +774,26 @@ def create_control_center_app(
         state.hub.clear_activity()
         return JSONResponse({"ok": True})
 
+    async def admin_list_workflows(_request: Request) -> Response:
+        items = [w.model_dump() for w in state.hub.workflows.list_all()]
+        return JSONResponse({"ok": True, "workflows": items})
+
+    async def admin_upsert_workflow(request: Request) -> Response:
+        try:
+            body = await request.json()
+            wf = state.hub.workflows.upsert(body if isinstance(body, dict) else {})
+            return JSONResponse({"ok": True, "workflow": wf.model_dump()})
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "detail": str(exc)}, status_code=400)
+
+    async def admin_delete_workflow(request: Request) -> Response:
+        wid = request.path_params["workflow_id"]
+        try:
+            res = state.hub.workflows.delete_or_reset(wid)
+            return JSONResponse(res)
+        except KeyError as exc:
+            return JSONResponse({"ok": False, "detail": str(exc)}, status_code=404)
+
     # Pairing endpoints (loopback public, short TTL, no secrets leaked until human approves)
     async def pair_request(request: Request) -> Response:
         try:
@@ -782,6 +835,13 @@ def create_control_center_app(
             Route("/api/admin/pair/{request_id}/deny", admin_deny_pair, methods=["POST"]),
             Route("/api/admin/clients/{client_id}", admin_revoke_client, methods=["DELETE"]),
             Route("/api/admin/activity/clear", admin_clear_activity, methods=["POST"]),
+            Route("/api/admin/workflows", admin_list_workflows, methods=["GET"]),
+            Route("/api/admin/workflows", admin_upsert_workflow, methods=["POST"]),
+            Route(
+                "/api/admin/workflows/{workflow_id}",
+                admin_delete_workflow,
+                methods=["DELETE"],
+            ),
             Route("/api/pair/request", pair_request, methods=["POST"]),
             Route("/api/pair/poll/{request_id}", pair_poll, methods=["GET"]),
         ],
