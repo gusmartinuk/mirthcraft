@@ -257,6 +257,57 @@ def _builtin_workflows() -> list[WorkflowDefinition]:
             ),
         ),
         WorkflowDefinition(
+            id="mirth-impact-analysis",
+            code="1F",
+            group="1. Discovery & Inventory",
+            title="Impact & Blast-Radius Analysis",
+            description=(
+                "Find every channel affected before changing a Code Template, ConfigMap key, "
+                "globalMap key, or upstream channel."
+            ),
+            tools=["analyze_impact"],
+            questions=[
+                "Which server profile?",
+                (
+                    "What are you changing? 1) Channel  2) Code Template function  "
+                    "3) ConfigMap key  4) globalMap key"
+                ),
+            ],
+            fields=[
+                WorkflowField(name="target", label="Server", kind="server", default=""),
+                WorkflowField(
+                    name="channel_id",
+                    label="Channel ID or name (optional)",
+                    kind="text",
+                    placeholder="e.g. ADT Inbound",
+                ),
+                WorkflowField(
+                    name="code_template",
+                    label="Code Template function (optional)",
+                    kind="text",
+                    placeholder="e.g. formatNhsNumber",
+                ),
+                WorkflowField(
+                    name="config_map_key",
+                    label="ConfigMap key (optional)",
+                    kind="text",
+                    placeholder="e.g. sftp.archive.host",
+                ),
+                WorkflowField(
+                    name="global_map_key",
+                    label="globalMap key (optional)",
+                    kind="text",
+                    placeholder="e.g. authToken",
+                ),
+            ],
+            prompt_template=(
+                "Run analyze_impact on target '{target}' (channel_id='{channel_id}', "
+                "code_template='{code_template}', config_map_key='{config_map_key}', "
+                "global_map_key='{global_map_key}'). Summarize direct and transitive affected "
+                "channels, writers vs readers (for globalMap), and highlight PROD/STARTED risks."
+            ),
+        ),
+        WorkflowDefinition(
             id="mirth-debug-errors",
             code="2A",
             group="2. Diagnostics & Logs",
@@ -378,6 +429,51 @@ def _builtin_workflows() -> list[WorkflowDefinition]:
                 "Search Server Logs (level={level}, query='{keyword}') and recent Server Events "
                 "on target '{target}' using search_server_logs and search_server_events. Group "
                 "recurring errors, highlight timestamps, and flag any operational risks."
+            ),
+        ),
+        WorkflowDefinition(
+            id="mirth-synthetic-replay",
+            code="2D",
+            group="2. Diagnostics & Logs",
+            title="Synthetic HL7/FHIR Test & DEV Sandbox Replay",
+            description=(
+                "Generate a PHI-free, Mod-11 valid synthetic test payload (from a redacted PROD "
+                "trace or template) and replay it on DEV."
+            ),
+            tools=["get_message_trace", "synthesize_test_message", "run_test_scenario"],
+            questions=[
+                "Generate from a redacted PROD/TEST message or from a built-in template?",
+                "Which DEV target and host/port should we replay the synthetic payload against?",
+            ],
+            fields=[
+                WorkflowField(name="target", label="DEV Server", kind="server", default=""),
+                WorkflowField(
+                    name="template_type",
+                    label="Template (if not from redacted trace)",
+                    kind="select",
+                    options=[
+                        "hl7_adt_a01",
+                        "hl7_adt_a08",
+                        "hl7_oru_r01",
+                        "hl7_orm_o01",
+                        "fhir_patient",
+                        "fhir_observation",
+                    ],
+                    default="hl7_adt_a01",
+                ),
+                WorkflowField(
+                    name="save_filename",
+                    label="Save fixture name (optional)",
+                    kind="text",
+                    placeholder="e.g. syn_adt_a01.hl7",
+                ),
+            ],
+            prompt_template=(
+                "Use synthesize_test_message on target '{target}' "
+                "(template_type='{template_type}', "
+                "save_filename='{save_filename}') to produce a PHI-free synthetic payload with a "
+                "Modulus-11 valid 999-range test NHS number. Show the generated payload and offer "
+                "to replay it on DEV via run_test_scenario."
             ),
         ),
         WorkflowDefinition(
@@ -614,6 +710,38 @@ def _builtin_workflows() -> list[WorkflowDefinition]:
                 "On DEV target '{target}', check current state of channel '{channel}' via "
                 "list_channels, then run {action} with dry_run=true first (deploy_channels or "
                 "control_channel) and ask for my confirmation before applying."
+            ),
+        ),
+        WorkflowDefinition(
+            id="mirth-upgrade-audit",
+            code="4E",
+            group="4. Authoring & Migration",
+            title="Java 17 / OIE 4.7 Upgrade & Migration Audit",
+            description=(
+                "Pull channels and run validate_workspace(profile='java17_migration') to catch "
+                "removed JAXB, sun.*, jTDS, Commons Lang 2, and Rhino traps."
+            ),
+            tools=["pull_channels", "pull_code_templates", "validate_workspace"],
+            questions=[
+                "Which server profile should I audit for Java 17 / OIE 4.7 readiness?",
+                "Audit all channels or specific channel IDs?",
+            ],
+            fields=[
+                WorkflowField(name="target", label="Server", kind="server", default=""),
+                WorkflowField(
+                    name="scope",
+                    label="Scope",
+                    kind="select",
+                    options=["All channels + code templates", "Specific channel IDs"],
+                    default="All channels + code templates",
+                ),
+            ],
+            prompt_template=(
+                "Audit target '{target}' ({scope}) for Mirth 4.x / OIE 4.7 / Java 17 readiness: "
+                "1) pull_channels & pull_code_templates, 2) run "
+                "validate_workspace(profile='java17_migration'), 3) group findings by severity "
+                "(javax.xml.bind, sun.*, jTDS, Commons Lang 2, importPackage) with exact file "
+                "paths, line numbers, and replacement snippets."
             ),
         ),
     ]

@@ -4,10 +4,64 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field
+
+LintProfile = Literal["standard", "java17_migration"]
+
+# Java 17 / OIE 4.7 upgrade migration rules (opt-in via profile="java17_migration").
+_JAVA17_MIGRATION_RULES: tuple[tuple[str, re.Pattern[str], str, str], ...] = (
+    (
+        "java17_jaxb_removed",
+        re.compile(r"\b(?:Packages\.)?javax\.xml\.bind\b"),
+        "error",
+        (
+            "javax.xml.bind (JAXB) was removed in Java 11+. Replace DatatypeConverter "
+            "Base64 calls with java.util.Base64 or Jakarta XML bindings."
+        ),
+    ),
+    (
+        "java17_sun_internal",
+        re.compile(r"\b(?:Packages\.)?(?:sun\.|com\.sun\.)"),
+        "error",
+        (
+            "Internal JDK packages (sun.* / com.sun.*) fail under Java 17 strong "
+            "encapsulation. Replace sun.misc.BASE64Encoder with java.util.Base64."
+        ),
+    ),
+    (
+        "java17_ee_removed",
+        re.compile(r"\b(?:Packages\.)?(?:javax\.activation\.|javax\.xml\.ws\.|javax\.annotation\.)"),
+        "error",
+        (
+            "Removed Java EE module (javax.activation / javax.xml.ws / javax.annotation) "
+            "will fail on Java 17 / OIE 4.7 unless replaced or bundled."
+        ),
+    ),
+    (
+        "rhino_import_package",
+        re.compile(r"\bimportPackage\s*\("),
+        "warning",
+        "Deprecated Rhino importPackage(); prefer explicit Packages.* or JavaImporter.",
+    ),
+    (
+        "jdbc_jtds_legacy",
+        re.compile(r"(?:net\.sourceforge\.jtds|jdbc:jtds:)", re.IGNORECASE),
+        "warning",
+        (
+            "Legacy jTDS driver often fails TLS 1.2+/Java 17 handshakes; migrate to "
+            "com.microsoft.sqlserver.jdbc.SQLServerDriver."
+        ),
+    ),
+    (
+        "commons_lang2_legacy",
+        re.compile(r"\b(?:Packages\.)?org\.apache\.commons\.lang\.(?!3\b)"),
+        "warning",
+        "Apache Commons Lang 2 (org.apache.commons.lang.*) is replaced by lang3 in Mirth 4.x/OIE.",
+    ),
+)
 
 
 class LintFinding(BaseModel):
@@ -72,8 +126,14 @@ _JS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 
 class WorkspaceLinter:
-    def __init__(self, standards: CodingStandards) -> None:
+    def __init__(
+        self,
+        standards: CodingStandards,
+        *,
+        profile: LintProfile = "standard",
+    ) -> None:
         self.standards = standards
+        self.profile: LintProfile = profile
         self._forbidden = [
             (re.compile(item.pattern), item.message) for item in standards.forbidden_patterns
         ]
@@ -86,8 +146,8 @@ class WorkspaceLinter:
         self._url_find_re = re.compile(r"https?://[^\s'\"]+", re.IGNORECASE)
 
     @classmethod
-    def from_yaml(cls, path: Path) -> WorkspaceLinter:
-        return cls(load_coding_standards(path))
+    def from_yaml(cls, path: Path, *, profile: LintProfile = "standard") -> WorkspaceLinter:
+        return cls(load_coding_standards(path), profile=profile)
 
     def lint_workspace(self, workspace: Path) -> LintReport:
         findings: list[LintFinding] = []
@@ -290,6 +350,20 @@ class WorkspaceLinter:
                     severity="warning",
                 )
             )
+        if self.profile == "java17_migration":
+            stripped = _JS_BLOCK_COMMENT_RE.sub("", _JS_LINE_COMMENT_RE.sub("", text))
+            for rule_name, regex, severity, msg in _JAVA17_MIGRATION_RULES:
+                for match in regex.finditer(stripped):
+                    line_no = stripped[: match.start()].count("\n") + 1
+                    findings.append(
+                        LintFinding(
+                            path=rel,
+                            line=line_no,
+                            rule=rule_name,
+                            severity=severity,
+                            message=msg,
+                        )
+                    )
         return findings
 
 

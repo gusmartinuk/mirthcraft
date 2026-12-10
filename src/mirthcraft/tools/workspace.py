@@ -13,7 +13,7 @@ from lxml import etree
 
 from mirthcraft.client.mirth_api import MirthClient
 from mirthcraft.core.global_scripts import parse_global_scripts_map, scripts_meta, slug_for_key
-from mirthcraft.core.linter import WorkspaceLinter
+from mirthcraft.core.linter import LintProfile, WorkspaceLinter
 from mirthcraft.core.revisions import RevisionHistoryStore
 from mirthcraft.core.xml_engine import (
     MAX_CHANNEL_SLUG,
@@ -86,11 +86,14 @@ def validate_workspace(
     workspace: Path,
     *,
     standards_path: Path,
+    profile: LintProfile = "standard",
 ) -> dict[str, Any]:
     """Lint all channel scripts under workspace against coding_standards.yaml."""
-    linter = WorkspaceLinter.from_yaml(standards_path)
+    linter = WorkspaceLinter.from_yaml(standards_path, profile=profile)
     report = linter.lint_workspace(workspace)
-    return report.as_dict()
+    out = report.as_dict()
+    out["profile"] = profile
+    return out
 
 
 def _template_code_text(template_elem: etree._Element) -> str:

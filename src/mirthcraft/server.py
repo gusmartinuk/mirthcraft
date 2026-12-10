@@ -27,8 +27,12 @@ from mirthcraft.config import (
 )
 from mirthcraft.core import revisions as revisions_core
 from mirthcraft.core.audit import AuditLogger
+from mirthcraft.core.impact import analyze_impact as run_impact_analysis
+from mirthcraft.core.linter import LintProfile
 from mirthcraft.core.mcp_allowlist import install_tool_allowlist
 from mirthcraft.core.redactor import Redactor
+from mirthcraft.core.synthetic import TemplateType
+from mirthcraft.core.synthetic import synthesize_test_message as build_synthetic_message
 from mirthcraft.core.workflows import WorkflowStore
 from mirthcraft.prompts import register_prompts
 from mirthcraft.tools import (
@@ -257,6 +261,61 @@ def create_mcp_server(
                     query=query,
                     channel_ids=channel_ids,
                 ),
+            )
+
+    if "analyze_impact" in registered:
+
+        @mcp.tool()
+        async def analyze_impact(
+            channel_id: str | None = None,
+            code_template: str | None = None,
+            config_map_key: str | None = None,
+            global_map_key: str | None = None,
+        ) -> dict[str, Any]:
+            """Compute reverse dependency / blast radius for a channel, template, or map key."""
+            client = await _get_client()
+            return await _run(
+                "analyze_impact",
+                {
+                    "channel_id": channel_id,
+                    "code_template": code_template,
+                    "config_map_key": config_map_key,
+                    "global_map_key": global_map_key,
+                },
+                run_impact_analysis(
+                    client,
+                    redactor,
+                    channel_id=channel_id,
+                    code_template=code_template,
+                    config_map_key=config_map_key,
+                    global_map_key=global_map_key,
+                ),
+            )
+
+    if "synthesize_test_message" in registered:
+
+        @mcp.tool()
+        async def synthesize_test_message(
+            redacted_message: str | None = None,
+            template_type: TemplateType = "hl7_adt_a01",
+            save_filename: str | None = None,
+        ) -> dict[str, Any]:
+            """Generate a PHI-free synthetic HL7v2 or FHIR test message (999-range Mod-11 NHS)."""
+
+            async def _syn() -> dict[str, Any]:
+                return build_synthetic_message(
+                    redacted_message=redacted_message,
+                    template_type=template_type,
+                    workspace=settings.workspace if save_filename else None,
+                    save_filename=save_filename,
+                    redactor=redactor,
+                    allow_save=(profile.policy != PolicyProfile.PROD),
+                )
+
+            return await _run(
+                "synthesize_test_message",
+                {"template_type": template_type, "save_filename": save_filename},
+                _syn(),
             )
 
     if "list_code_templates" in registered:
@@ -595,16 +654,17 @@ def create_mcp_server(
     if "validate_workspace" in registered:
 
         @mcp.tool()
-        async def validate_workspace() -> dict[str, Any]:
-            """Lint workspace channel scripts against coding_standards.yaml (gate before push)."""
+        async def validate_workspace(profile: LintProfile = "standard") -> dict[str, Any]:
+            """Lint workspace scripts (profile='standard' or 'java17_migration')."""
 
             async def _validate() -> dict[str, Any]:
                 return workspace.validate_workspace(
                     settings.workspace,
                     standards_path=settings.coding_standards_path(),
+                    profile=profile,
                 )
 
-            return await _run("validate_workspace", {}, _validate())
+            return await _run("validate_workspace", {"profile": profile}, _validate())
 
     if "scaffold_channel" in registered:
 

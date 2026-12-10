@@ -5,6 +5,20 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-10
+
+### 2026-12-10T22:36:30Z · Antigravity
+
+- **Version:** Minor bump to `0.6.0` (tag + GitHub Release -> PyPI Trusted Publish; **302 passed**, **35 MCP tools**, **18 guided workflows**).
+- **MC-152 (`synthesize_test_message` Synthetic HL7v2 / FHIR Test Generator):**
+  - Added `src/mirthcraft/core/synthetic.py` and read-only MCP tool `synthesize_test_message` generating PHI-free synthetic HL7v2/FHIR test payloads with Modulus-11 valid `999`-range test NHS numbers from redacted PROD/TEST messages (always pre-redacted via `Redactor` so raw PHI can never pass through; preserves Z-segments and field positions) or built-in templates (`hl7_adt_a01`, `hl7_adt_a08`, `hl7_oru_r01`, `hl7_orm_o01`, `fhir_patient`, `fhir_observation`), with optional safe save to `workspace/tests/` (disabled on `PROD`).
+- **MC-153 (`analyze_impact` Reverse Dependency & Blast-Radius Analysis):**
+  - Added `src/mirthcraft/core/impact.py` and read-only MCP tool `analyze_impact` (`DEV`/`TEST`/`PROD`) reporting transitive downstream/upstream channel chains (Channel Writer + JS `routeMessage*`), Code Template call sites, ConfigMap key references (connectors + JS), and `globalMap` / `globalChannelMap` writers vs readers.
+- **MC-154 (Java 17 / OIE 4.7 Migration Linter Profile & 18-Workflow Menu):**
+  - Added opt-in `profile="java17_migration"` to `WorkspaceLinter` and `validate_workspace` detecting removed `javax.xml.bind`, `sun.*`/`com.sun.*`, removed Java EE modules, deprecated `importPackage()`, legacy jTDS drivers, and Commons Lang 2.
+  - Expanded built-in workflow menu to **18 guided playbooks** (added `1F` Impact Analysis, `2D` Synthetic Replay, `4E` Java 17 / OIE Upgrade Audit).
+  - Updated `README.md` and `docs/MCP.md` (**35 MCP tools**); verified with `tests/test_v060_pillars.py` (`make check`: **301 passed**).
+
 ## [0.5.4] - 2026-12-10
 
 ### 2026-12-10T22:10:00Z · Antigravity

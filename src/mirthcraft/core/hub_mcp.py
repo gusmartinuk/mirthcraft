@@ -21,9 +21,13 @@ from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.config import AppDefaults, EnvironmentProfile, PolicyProfile, Settings
 from mirthcraft.core import revisions as revisions_core
 from mirthcraft.core.audit import AuditLogger
+from mirthcraft.core.impact import analyze_impact as run_impact_analysis
+from mirthcraft.core.linter import LintProfile
 from mirthcraft.core.master_vault import MasterVaultSession, ProfileCapabilities
 from mirthcraft.core.mcp_allowlist import install_tool_allowlist
 from mirthcraft.core.redactor import Redactor
+from mirthcraft.core.synthetic import TemplateType
+from mirthcraft.core.synthetic import synthesize_test_message as build_synthetic_message
 from mirthcraft.core.workflows import WorkflowStore
 from mirthcraft.tools import (
     authoring,
@@ -438,6 +442,66 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
         )
 
     @mcp.tool()
+    async def analyze_impact(
+        channel_id: str | None = None,
+        code_template: str | None = None,
+        config_map_key: str | None = None,
+        global_map_key: str | None = None,
+        target: str | None = None,
+    ) -> dict[str, Any]:
+        """Compute reverse dependency / blast radius for a channel, template, or map key."""
+        return await _execute(
+            "analyze_impact",
+            target,
+            {
+                "channel_id": channel_id,
+                "code_template": code_template,
+                "config_map_key": config_map_key,
+                "global_map_key": global_map_key,
+                "target": target,
+            },
+            lambda c, _p, _w: run_impact_analysis(
+                c,
+                hub.redactor,
+                channel_id=channel_id,
+                code_template=code_template,
+                config_map_key=config_map_key,
+                global_map_key=global_map_key,
+            ),
+        )
+
+    @mcp.tool()
+    async def synthesize_test_message(
+        redacted_message: str | None = None,
+        template_type: TemplateType = "hl7_adt_a01",
+        save_filename: str | None = None,
+        target: str | None = None,
+    ) -> dict[str, Any]:
+        """Generate a PHI-free synthetic HL7v2 or FHIR test message (Mod-11 valid 999 NHS range).
+
+        Provide a redacted PROD/TEST message to preserve exact segment/field structure, or pick
+        template_type ('hl7_adt_a01','hl7_adt_a08','hl7_oru_r01','hl7_orm_o01',
+        'fhir_patient','fhir_observation'). Optionally save into workspace/tests/<save_filename>.
+        """
+
+        async def _syn(_c: MirthClient, p: EnvironmentProfile, ws: Path) -> dict[str, Any]:
+            return build_synthetic_message(
+                redacted_message=redacted_message,
+                template_type=template_type,
+                workspace=ws if save_filename else None,
+                save_filename=save_filename,
+                redactor=hub.redactor,
+                allow_save=(p.policy != PolicyProfile.PROD),
+            )
+
+        return await _execute(
+            "synthesize_test_message",
+            target,
+            {"template_type": template_type, "save_filename": save_filename, "target": target},
+            _syn,
+        )
+
+    @mcp.tool()
     async def list_code_templates(target: str | None = None) -> list[dict[str, Any]]:
         """List code template libraries and template summaries."""
         return await _execute(
@@ -661,15 +725,20 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
         )
 
     @mcp.tool()
-    async def validate_workspace(target: str | None = None) -> dict[str, Any]:
-        """Lint workspace scripts against coding_standards.yaml."""
+    async def validate_workspace(
+        profile: LintProfile = "standard",
+        target: str | None = None,
+    ) -> dict[str, Any]:
+        """Lint workspace scripts (profile='standard' or 'java17_migration')."""
 
         async def _val(_c: MirthClient, _p: EnvironmentProfile, ws: Path) -> dict[str, Any]:
             return workspace.validate_workspace(
-                ws, standards_path=hub.settings.coding_standards_path()
+                ws, standards_path=hub.settings.coding_standards_path(), profile=profile
             )
 
-        return await _execute("validate_workspace", target, {"target": target}, _val)
+        return await _execute(
+            "validate_workspace", target, {"profile": profile, "target": target}, _val
+        )
 
     @mcp.tool()
     async def scaffold_channel(

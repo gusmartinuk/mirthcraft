@@ -23,6 +23,8 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "list_channels",
         "get_channel_topology",
         "get_connection_map",
+        "analyze_impact",
+        "synthesize_test_message",
         "list_code_templates",
         "get_config_map_keys",
         "get_channel_stats",
@@ -68,6 +70,12 @@ TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
     ),
     "get_connection_map": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
+    "analyze_impact": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
+    "synthesize_test_message": frozenset(
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
     ),
     "list_code_templates": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
