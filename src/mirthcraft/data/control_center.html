@@ -395,6 +395,13 @@ let currentState = null;
 let keyVisible = false;
 let editingKey = null;
 let testStatusByKey = {};
+let pairingDrafts = {};
+let lastServersSig = "";
+let lastScopeSig = "";
+let lastClientsSig = "";
+let lastActivitySig = "";
+let lastLegacySig = "";
+let lastIdeSig = "";
 
 function makeEl(tag, className, text) {
   const el = document.createElement(tag);
@@ -444,8 +451,11 @@ function renderIdeSnippet() {
   const scope = document.getElementById("ideScopeSelect").value || "__all__";
   const client = document.getElementById("ideClientSelect").value || "cursor";
   const base = currentState.mcp_url;
-  const url = scope === "__all__" ? base : `${base}/${scope}`;
   const token = currentState.session_key || "<SESSION_KEY>";
+  const ideSig = JSON.stringify({ scope, client, base, token });
+  if (ideSig === lastIdeSig) return;
+  lastIdeSig = ideSig;
+  const url = scope === "__all__" ? base : `${base}/${scope}`;
   let text = "";
   if (client === "cursor") {
     text = JSON.stringify({
@@ -517,20 +527,29 @@ function openEditor(profile) {
 }
 
 function renderServers(profiles) {
+  const scopeSel = document.getElementById("ideScopeSelect");
+  const scopeSig = JSON.stringify(profiles.map(p => p.key));
+  if (scopeSig !== lastScopeSig) {
+    lastScopeSig = scopeSig;
+    const prevScope = scopeSel.value;
+    scopeSel.replaceChildren();
+    const allOpt = makeEl("option", "", "All Enabled Servers (/mcp)");
+    allOpt.value = "__all__";
+    scopeSel.appendChild(allOpt);
+    for (const p of profiles) {
+      const opt = makeEl("option", "", `Pinned: ${p.key} (/mcp/${p.key})`);
+      opt.value = p.key;
+      scopeSel.appendChild(opt);
+    }
+    if (prevScope) scopeSel.value = prevScope;
+  }
+
+  const serversSig = JSON.stringify({ profiles, testStatusByKey });
+  if (serversSig === lastServersSig) return;
+  lastServersSig = serversSig;
+
   const tbody = document.getElementById("serversBody");
   tbody.replaceChildren();
-  const scopeSel = document.getElementById("ideScopeSelect");
-  const prevScope = scopeSel.value;
-  scopeSel.replaceChildren();
-  const allOpt = makeEl("option", "", "All Enabled Servers (/mcp)");
-  allOpt.value = "__all__";
-  scopeSel.appendChild(allOpt);
-  for (const p of profiles) {
-    const opt = makeEl("option", "", `Pinned: ${p.key} (/mcp/${p.key})`);
-    opt.value = p.key;
-    scopeSel.appendChild(opt);
-  }
-  if (prevScope) scopeSel.value = prevScope;
 
   if (!profiles.length) {
     const tr = document.createElement("tr");
@@ -638,9 +657,28 @@ function renderServers(profiles) {
 
 function renderPairings(pending) {
   const root = document.getElementById("pairingsContainer");
-  root.replaceChildren();
-  for (const p of pending || []) {
+  const list = pending || [];
+  const incomingIds = new Set(list.map(p => p.request_id));
+  const existingById = {};
+  for (const child of Array.from(root.children)) {
+    const rid = child.dataset && child.dataset.requestId;
+    if (!rid || !incomingIds.has(rid)) {
+      if (rid) delete pairingDrafts[rid];
+      root.removeChild(child);
+    } else {
+      existingById[rid] = child;
+    }
+  }
+  for (const rid of Object.keys(pairingDrafts)) {
+    if (!incomingIds.has(rid)) delete pairingDrafts[rid];
+  }
+  for (const p of list) {
+    if (existingById[p.request_id]) {
+      // Preserve live DOM node so typing/focus/cursor in Confirm code input is never reset.
+      continue;
+    }
     const box = makeEl("div", "pair-banner");
+    box.dataset.requestId = p.request_id;
     const row = makeEl("div", "row between");
     const info = document.createElement("div");
     info.appendChild(makeEl("strong", "", `AI Client Pairing Request: ${p.client_name}`));
@@ -651,6 +689,16 @@ function renderPairings(pending) {
     codeInput.type = "text";
     codeInput.placeholder = "Confirm code";
     codeInput.style.width = "125px";
+    codeInput.value = pairingDrafts[p.request_id] || "";
+    codeInput.addEventListener("input", () => {
+      pairingDrafts[p.request_id] = codeInput.value;
+    });
+    codeInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        approvePair(p.request_id, codeInput.value);
+      }
+    });
     const okBtn = makeEl("button", "primary", "Approve (8h)");
     okBtn.type = "button";
     okBtn.addEventListener("click", () => approvePair(p.request_id, codeInput.value));
@@ -668,6 +716,9 @@ function renderPairings(pending) {
 }
 
 function renderClients(clients) {
+  const clientsSig = JSON.stringify(clients || []);
+  if (clientsSig === lastClientsSig) return;
+  lastClientsSig = clientsSig;
   const card = document.getElementById("clientsCard");
   const root = document.getElementById("clientsList");
   root.replaceChildren();
@@ -693,13 +744,16 @@ function renderClients(clients) {
 }
 
 function renderLegacy(legacy, profiles) {
+  const existingKeys = new Set((profiles || []).map(p => p.key));
+  const newYaml = (legacy && legacy.yaml_profiles || []).filter(k => !existingKeys.has(k));
+  const newV04 = (legacy && legacy.v04_profiles || []).filter(k => !existingKeys.has(k));
+  const legacySig = JSON.stringify({ newYaml, newV04 });
+  if (legacySig === lastLegacySig) return;
+  lastLegacySig = legacySig;
   const banner = document.getElementById("legacyBanner");
   const info = document.getElementById("legacyInfo");
   const actions = document.getElementById("legacyActions");
   actions.replaceChildren();
-  const existingKeys = new Set((profiles || []).map(p => p.key));
-  const newYaml = (legacy && legacy.yaml_profiles || []).filter(k => !existingKeys.has(k));
-  const newV04 = (legacy && legacy.v04_profiles || []).filter(k => !existingKeys.has(k));
   if (!newYaml.length && !newV04.length) {
     banner.classList.add("hidden");
     return;
@@ -724,6 +778,9 @@ function renderLegacy(legacy, profiles) {
 }
 
 function renderActivity(items) {
+  const activitySig = JSON.stringify(items || []);
+  if (activitySig === lastActivitySig) return;
+  lastActivitySig = activitySig;
   const tbody = document.getElementById("activityBody");
   tbody.replaceChildren();
   if (!items || !items.length) {
@@ -891,6 +948,13 @@ async function deleteServer(key) {
 async function lockVault() {
   await api("POST", "/api/admin/lock", {});
   testStatusByKey = {};
+  pairingDrafts = {};
+  lastServersSig = "";
+  lastScopeSig = "";
+  lastClientsSig = "";
+  lastActivitySig = "";
+  lastLegacySig = "";
+  lastIdeSig = "";
   showBanner("Master Vault locked. All MCP tokens and RAM credentials wiped.", true);
   await refresh();
 }
@@ -912,12 +976,14 @@ async function copyText(val, label) {
 
 async function approvePair(rid, code) {
   const r = await api("POST", `/api/admin/pair/${rid}/approve`, { ttl: "8h", code: code || "" });
+  if (r.ok) delete pairingDrafts[rid];
   showBanner(r.ok ? `Approved AI client '${r.client_name}' for 8h.` : (r.detail || "Approve failed"), r.ok);
   await refresh();
 }
 
 async function denyPair(rid) {
-  await api("POST", `/api/admin/pair/${rid}/deny`, {});
+  const r = await api("POST", `/api/admin/pair/${rid}/deny`, {});
+  if (r.ok) delete pairingDrafts[rid];
   showBanner("Pairing request denied.", true);
   await refresh();
 }

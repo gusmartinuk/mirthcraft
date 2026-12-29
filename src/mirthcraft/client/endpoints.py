@@ -28,6 +28,9 @@ class ApiPaths:
     GLOBAL_SCRIPTS = "/api/server/globalScripts"
     EVENTS = "/api/events"
     SERVER_LOG = "/api/extensions/serverlog/"
+    SSL_CERTIFICATES = "/api/extensions/ssl/certificates"
+    SSL_KEYSTORE = "/api/extensions/ssl/keyStore"
+    SSL_TRUSTSTORE = "/api/extensions/ssl/trustStore"
     SYSTEM_INFO = "/api/system/info"
     SYSTEM_STATS = "/api/system/stats"
 

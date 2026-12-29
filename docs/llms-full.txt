@@ -8,7 +8,7 @@ Generated from docs/reference/* and docs/guides/cookbooks.md.
 
 # MirthCraft Documentation & Reference Book
 
-**MirthCraft** (`v0.6.0`) is a zero-trust, Apache-2.0 open-source **Model Context Protocol (MCP) bridge and Control Center Hub** for **Mirth Connect** and **Eclipse Open Integration Engine (OIE)**.
+**MirthCraft** (`v0.7.0`) is a zero-trust, Apache-2.0 open-source **Model Context Protocol (MCP) bridge and Control Center Hub** for **Mirth Connect** and **Eclipse Open Integration Engine (OIE)**.
 
 It turns AI coding assistants (Cursor, VS Code Copilot, OpenHands, Antigravity, Claude Code) into safe, policy-governed healthcare integration engineers without exposing raw credentials, unredacted PHI, or fragile hand-written XStream XML.
 
@@ -18,7 +18,7 @@ It turns AI coding assistants (Cursor, VS Code Copilot, OpenHands, Antigravity, 
 | --- | --- | --- |
 | **Getting Started** | Install, unlock the Master Vault, and connect your IDE or OpenHands in under 5 minutes. | [Quickstart](QUICKSTART.md) · [IDE & OpenHands Wiring](MCP.md) |
 | **How-To Cookbooks** | Step-by-step recipes for real hospital integration workflows (migration, synthetic replay, impact analysis, Java 17 upgrades). | [Integration Cookbooks](guides/cookbooks.md) · [Cross-Server Migration](lab/CROSS_SERVER_MIGRATION.md) |
-| **Reference Book** | Every single one of the **35 MCP tools**, **18 guided workflows**, and **CLI commands** with parameter tables and realistic JSON outputs. | [MCP Tool Reference](reference/index.md) · [18 Guided Workflows](reference/workflows.md) · [CLI Reference](reference/cli.md) |
+| **Reference Book** | Every single one of the **40 MCP tools**, **21 guided workflows**, and **CLI commands** with parameter tables and realistic JSON outputs. | [MCP Tool Reference](reference/index.md) · [21 Guided Workflows](reference/workflows.md) · [CLI Reference](reference/cli.md) |
 | **Architecture & Security** | Zero-trust policy gates, `scrypt` + `AES-256-GCM` Master Vault, PHI redaction, and patch-based `.mirth_base.xml` authoring. | [Technical Spec](SPEC.md) · [ADR-0014 Control Center Hub](adr/0014-control-center-hub-and-revision-history.md) |
 
 ## Quick Launch
@@ -37,14 +37,14 @@ uvx mirthcraft
 
 Machine-readable indexes of this entire reference book are published at the site root:
 
-- [`llms.txt`](llms.txt): Concise index of all reference pages, 35 MCP tools, and 18 workflow codes.
+- [`llms.txt`](llms.txt): Concise index of all reference pages, 40 MCP tools, and 21 workflow codes.
 - [`llms-full.txt`](llms-full.txt): Single concatenated Markdown reference book ready for direct LLM context ingestion.
 
 
 ---
 <!-- source: docs/reference/index.md -->
 
-# MCP Tool Reference Book (35 Tools)
+# MCP Tool Reference Book (40 Tools)
 
 Every MirthCraft MCP tool enforces:
 
@@ -59,13 +59,13 @@ Every MirthCraft MCP tool enforces:
 | Chapter | Tools | Policy |
 | --- | --- | --- |
 | [1. Gateway & Workflow Menu](gateway-and-menu.md) | `list_targets`, `mirthcraft_menu` | All |
-| [2. Discovery & Impact Analysis](discovery-and-impact.md) | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `analyze_impact`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD |
+| [2. Discovery & Impact Analysis](discovery-and-impact.md) | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `analyze_impact`, `list_code_templates`, `get_config_map_keys`, `search_workspace`, `audit_certificates`, `audit_ssl_posture`, `plan_certificate_rotation` | DEV / TEST / PROD |
 | [3. Diagnostics & Synthetic Testing](diagnostics-and-synthetic.md) | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `synthesize_test_message`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* |
 | [4. Comparison & Revision History](comparison-and-history.md) | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD |
 | [5. Workspace & Authoring](workspace-and-authoring.md) | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD |
-| [6. Write & Rollback](write-and-rollback.md) | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision` | DEV only (`Write`) |
+| [6. Write & Rollback](write-and-rollback.md) | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision`, `apply_certificate_rotation` | DEV only (`Write`) |
 | [7. Lifecycle, Test & Release](lifecycle-and-release.md) | `deploy_channels`, `control_channel`, `run_test_scenario`, `export_backup`, `prepare_prod_release` | DEV / DEV+TEST / All |
-| [8. Guided Workflow Menu (18 Playbooks)](workflows.md) | `1A`..`4E` + user custom `5A`.. | All |
+| [8. Guided Workflow Menu (21 Playbooks)](workflows.md) | `1A`..`4G` + user custom `5A`.. | All |
 | [9. CLI Reference](cli.md) | `mirthcraft` subcommands | Local / Policy-gated |
 
 *\*`search_server_logs` on `PROD` requires `Logs` enabled and an explicit `channel_id`; `synthesize_test_message` blocks `save_filename` on `PROD`.*
@@ -134,7 +134,7 @@ None.
 
 ## `mirthcraft_menu`
 
-**Purpose:** Interactive Lotus 1-2-3 / T-code workflow menu. Call with no arguments to display the grouped menu of 18 built-in workflows (`1A`..`4E`) plus any user custom prompts (`5A`..). Pass a short code (e.g. `"1B"`) or workflow slug to receive guided interview questions, tool sequence, and prompt template.
+**Purpose:** Interactive Lotus 1-2-3 / T-code workflow menu. Call with no arguments to display the grouped menu of 21 built-in workflows (`1A`..`4G`) plus any user custom prompts (`5A`..). Pass a short code (e.g. `"1B"`, `"1G"`, `"4F"`, `"4G"`) or workflow slug to receive guided interview questions, tool sequence, and prompt template.
 
 - **Policy:** All (read-only)
 - **Capability:** Always allowed
@@ -143,7 +143,7 @@ None.
 
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `code` | `str \| null` | No | `null` | Short code (e.g. `"1B"`, `"1E"`, `"2D"`, `"4E"`) or workflow ID (e.g. `"mirth-connection-map"`). Omit to list all groups. |
+| `code` | `str \| null` | No | `null` | Short code (e.g. `"1B"`, `"1E"`, `"1G"`, `"2D"`, `"4E"`, `"4F"`, `"4G"`) or workflow ID (e.g. `"mirth-connection-map"`). Omit to list all groups. |
 
 ### Example Chat Prompts
 
@@ -215,7 +215,7 @@ Read-only tools for inspecting engine health, channel catalogs, network/FTP/DB/d
 
 ## `list_channels`
 
-**Purpose:** List all channels with `id`, `name`, `revision` (`null` when absent on summary endpoints), and live dashboard `state` (`STARTED`, `STOPPED`, `PAUSED`, or `null` for undeployed). Uses lightweight `idsAndNames` + `statuses` so one corrupted channel XML never breaks listing.
+**Purpose:** List all channels with `id`, `name`, `revision` (`null` when absent on summary endpoints), and live dashboard `state` (`STARTED`, `STOPPED`, `PAUSED`, or `null` for undeployed). Uses lightweight `idsAndNames` + `statuses` so one corrupted channel XML never breaks listing. Supports filtering and pagination to keep LLM context compact.
 
 - **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
 
@@ -223,6 +223,10 @@ Read-only tools for inspecting engine health, channel catalogs, network/FTP/DB/d
 
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
+| `name_contains` | `str \| null` | No | `null` | Case-insensitive substring filter on channel name. |
+| `state` | `str \| null` | No | `null` | Comma-separated state filter (e.g. `STARTED`, `STOPPED`, `UNDEPLOYED`). |
+| `limit` | `int \| null` | No | `null` | Optional maximum number of rows returned. |
+| `offset` | `int` | No | `0` | Pagination offset (`>= 0`). |
 | `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
 
 ### Example Output
@@ -441,6 +445,169 @@ Read-only tools for inspecting engine health, channel catalogs, network/FTP/DB/d
     "sftp.password": "[REDACTED]",
     "webhook.signing": "[REDACTED]"
   }
+}
+```
+
+---
+
+## `search_workspace`
+
+**Purpose:** Run secret-scrubbed plain-text or regex searches across synced channels, SSL/TLS settings, connectors, JS scripts, Code Templates, global scripts, and masked Configuration Map entries without giving agents raw filesystem access. Supports parallel multi-target sweeps via `targets` on the Control Center Hub.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `query` | `str` | Yes | - | Search literal or regular expression (max 500 chars). |
+| `regex` | `bool` | No | `false` | Interpret `query` as a regular expression. |
+| `case_sensitive` | `bool` | No | `false` | Match case strictly when `true`. |
+| `scopes` | `list[str] \| str \| null` | No | `"all"` | Comma-separated or list of scopes: `all`, `channels`, `ssl`, `connectors`, `scripts`, `code_templates`, `global_scripts`, `config_map`. |
+| `state` | `str \| null` | No | `null` | Filter channels by state (e.g. `STARTED`, `STOPPED`, `UNDEPLOYED`). |
+| `enabled_only` | `bool` | No | `false` | Include only enabled channels and enabled connectors. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `auto_sync` | `bool` | No | `true` | Run revision-aware incremental pull before searching. |
+| `max_matches` | `int` | No | `100` | Result limit (capped at `250`). |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (e.g. `["dev","prod"]` or `["*"]`, Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "query": "TLSv1.1",
+  "regex": false,
+  "scopes": ["ssl"],
+  "channels_scanned": 42,
+  "matched_channels": 1,
+  "total_matches": 1,
+  "truncated": false,
+  "matches": [
+    {
+      "scope": "ssl",
+      "location": "channels/adt-relay/ssl/destination:Partner HTTPS Sender",
+      "line": 12,
+      "snippet": "<string>TLSv1.1</string>",
+      "channel_id": "ch-relay-001",
+      "channel_name": "ADT Relay",
+      "state": "STARTED",
+      "connector_name": "Partner HTTPS Sender",
+      "connector_role": "destination",
+      "connector_enabled": true
+    }
+  ]
+}
+```
+
+---
+
+## `audit_certificates`
+
+**Purpose:** Cross-reference SSL certificate aliases (from channel XML and, when available, the server SSL Manager REST API or `known_aliases`) against every connector and classify blast radius as `CRITICAL` (`STARTED` + channel enabled + connector enabled + SSL enabled), `DORMANT`, or `ORPHAN`, distinguishing `local_certificate` vs `trusted_certificate`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `alias_filter` | `str \| null` | No | `null` | Comma-separated case-insensitive alias substrings. |
+| `usage_type` | `str` | No | `"all"` | `all`, `local`, or `trusted`. |
+| `blast_radius` | `str \| null` | No | `null` | Filter by `CRITICAL`, `DORMANT`, or `ORPHAN`. |
+| `expiring_within_days` | `int \| null` | No | `null` | Keep only certificates expiring within N days (when expiry metadata is available). |
+| `known_aliases` | `list[str] \| null` | No | `null` | Optional manual alias list for detecting `ORPHAN` certs when SSL Manager API is unavailable. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `auto_sync` | `bool` | No | `true` | Run incremental pull before auditing. |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channels_scanned": 42,
+  "total_certificates": 2,
+  "by_blast_radius": { "CRITICAL": 1, "DORMANT": 0, "ORPHAN": 1 },
+  "ssl_manager_api": { "available": false, "source_paths": [], "detail": "SSL Manager REST endpoint unavailable." },
+  "certificates": [
+    { "alias": "partner-live-2026", "blast_radius": "CRITICAL", "usage_roles": ["local_certificate"], "critical_count": 2, "dormant_count": 0, "total_usages": 2 }
+  ]
+}
+```
+
+---
+
+## `audit_ssl_posture`
+
+**Purpose:** Scan TLS configurations, certificate expiry (when exposed by SSL Manager), deprecated protocols (`SSLv2Hello`, `SSLv2`, `SSLv3`, `TLSv1`, `TLSv1.0`, `TLSv1.1`), weak ciphers, `trustAllCertificates`, `allowExpiredCertificates`, disabled hostname verification, and hardcoded secrets in connector XML and JS scripts (never returning raw secret values).
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `severity` | `str \| null` | No | `null` | Comma-separated severity filter (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`). |
+| `include_hardcoded_secrets` | `bool` | No | `true` | Scan connector XML and JS scripts for non-parameterized credentials. |
+| `expiring_within_days` | `int` | No | `30` | Threshold for `EXPIRING_CERTIFICATE` findings. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `auto_sync` | `bool` | No | `true` | Run incremental pull before auditing. |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channels_scanned": 42,
+  "ssl_connectors_scanned": 9,
+  "total_findings": 1,
+  "by_severity": { "HIGH": 1 },
+  "by_rule": { "WEAK_TLS_PROTOCOL": 1 },
+  "findings": [
+    { "rule": "WEAK_TLS_PROTOCOL", "severity": "HIGH", "channel_name": "ADT Relay", "connector_name": "Partner HTTPS Sender", "protocols": ["TLSv1.1"] }
+  ]
+}
+```
+
+---
+
+## `plan_certificate_rotation`
+
+**Purpose:** Read-only dry-run planner that locates every connector referencing `old_alias`, computes blast radius, and returns secret-scrubbed unified XML diff previews before changing anything. Safe on `DEV`, `TEST`, and `PROD`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `old_alias` | `str` | Yes | - | Existing certificate alias to replace. |
+| `new_alias` | `str` | Yes | - | Replacement certificate alias. |
+| `usage_type` | `str` | No | `"both"` | `both`, `local`, or `trusted`. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `include_dormant` | `bool` | No | `true` | Include dormant/stopped/disabled connectors in the plan. |
+| `auto_sync` | `bool` | No | `true` | Run incremental pull before planning. |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "action": "plan",
+  "old_alias": "partner-test-2025",
+  "new_alias": "partner-test-2026",
+  "channels_scanned": 42,
+  "channels_affected": 2,
+  "connectors_affected": 3,
+  "critical_connectors": 2,
+  "dormant_connectors": 1
 }
 ```
 
@@ -856,7 +1023,7 @@ Read-only tools for pulling channels, code templates, and global scripts into a 
 
 ## `pull_channels`
 
-**Purpose:** Decompile server channels into `workspace/channels/<slug>/` with immutable `.mirth_base.xml`, `channel.meta.json`, editable `.js` scripts, and structured `.json` step files. Uses deterministic bounded slugs + Windows extended-length path handling (`MAX_PATH` safe) and captures revision snapshots in `workspace/.history/`.
+**Purpose:** Decompile server channels into `workspace/channels/<slug>/` with immutable `.mirth_base.xml`, `channel.meta.json`, editable `.js` scripts, and structured `.json` step files. Uses revision-aware incremental sync, concurrent fetches, deterministic bounded slugs with Windows extended-length path handling (`MAX_PATH` safe), revision snapshots in `workspace/.history/`, and returns a compact summary by default (full list saved to `manifest.json`).
 
 - **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
 
@@ -865,17 +1032,26 @@ Read-only tools for pulling channels, code templates, and global scripts into a 
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs to pull. |
+| `incremental` | `bool` | No | `true` | Skip channels whose server revision matches local `channel.meta.json` and `.mirth_base.xml`. |
+| `verbose` | `bool` | No | `false` | Return full `channels` path array instead of compact counts. |
 | `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
 
 ### Example Output
 
 ```json
 {
-  "pulled_at": "2026-12-10T10:00:00Z",
+  "pulled_at": "2026-12-29T14:00:00Z",
   "target": "oielab-dev",
-  "channels": [
-    { "id": "ch-adt-001", "name": "ADT Inbound", "path": "/home/operator/.mirthcraft/workspaces/oielab-dev/channels/adt-inbound-ch-adt-0" }
-  ]
+  "incremental": true,
+  "total_channels": 292,
+  "pulled": 0,
+  "updated": 1,
+  "unchanged": 291,
+  "failed": 0,
+  "duration_ms": 1420,
+  "errors": [],
+  "manifest_path": "/home/operator/.mirthcraft/workspaces/oielab-dev/manifest.json",
+  "channels_omitted": 292
 }
 ```
 
@@ -1108,6 +1284,42 @@ Lint-gated, dry-run-by-default write tools. Never registered under `PROD` and re
 }
 ```
 
+---
+
+## `apply_certificate_rotation`
+
+**Purpose:** DEV-only bulk SSL certificate alias rotation that patches existing channel XStream XML in-place (preserving structure and avoiding duplicate `<trustedCertificates>` entries), enforces optimistic revision locking, records `pre_push` and `post_push` snapshots, writes a batch manifest under `.history/rotations/<batch_id>.json`, and supports single-command batch rollback via `rollback_batch_id`.
+
+- **Policy:** `DEV` only · **Capability:** `write`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `old_alias` | `str \| null` | No | `null` | Existing certificate alias to replace (required unless `rollback_batch_id` is set). |
+| `new_alias` | `str \| null` | No | `null` | Replacement certificate alias (required unless `rollback_batch_id` is set). |
+| `usage_type` | `str` | No | `"both"` | `both`, `local`, or `trusted`. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `include_dormant` | `bool` | No | `true` | Include dormant/stopped/disabled connectors. |
+| `dry_run` | `bool` | No | `true` | Preview diffs without modifying the server when `true`. |
+| `override` | `bool` | No | `false` | Bypass optimistic revision lock when explicitly requested. |
+| `rollback_batch_id` | `str \| null` | No | `null` | Restore all channels recorded in a prior rotation batch manifest. |
+| `target` | `str \| null` | No | Active default | Single DEV server profile key (never writes across multiple targets). |
+
+### Example Output (`dry_run=false`)
+
+```json
+{
+  "ok": true,
+  "action": "applied",
+  "dry_run": false,
+  "batch_id": "rot-20261229T140000Z-a1b2c3",
+  "channels_updated": 2,
+  "channels_failed": 0,
+  "affected_channel_ids": ["ch-relay-001", "ch-relay-002"]
+}
+```
+
 
 ---
 <!-- source: docs/reference/lifecycle-and-release.md -->
@@ -1253,11 +1465,11 @@ Channel deployment/state controls, synthetic MLLP/HTTP scenario runner, timestam
 ---
 <!-- source: docs/reference/workflows.md -->
 
-# 8. Guided Workflow Menu (18 Playbooks + Custom Prompts)
+# 8. Guided Workflow Menu (21 Playbooks + Custom Prompts)
 
-MirthCraft exposes all **18 built-in workflows** from a single catalog (`src/mirthcraft/core/workflows.py`) across three interfaces simultaneously:
+MirthCraft exposes all **21 built-in workflows** from a single catalog (`src/mirthcraft/core/workflows.py`) across three interfaces simultaneously:
 
-1. **Lotus 1-2-3 / T-code Chat Menu:** Call `mirthcraft_menu()` in any AI client, then reply with a short code like `1B`, `1E`, `1F`, `2A`, `2D`, or `4E`.
+1. **Lotus 1-2-3 / T-code Chat Menu:** Call `mirthcraft_menu()` in any AI client, then reply with a short code like `1B`, `1E`, `1F`, `1G`, `2A`, `2D`, `4E`, `4F`, or `4G`.
 2. **Native Hub MCP Prompts:** Type `/` in Cursor, VS Code Copilot, or Claude Desktop to pick `/mirth-connection-map`, `/mirth-channel-docs`, `/mirth-impact-analysis`, etc.
 3. **Control Center Prompts & Tasks Builder:** Open **Prompts & Tasks** in the local Web UI (`http://127.0.0.1:8765`), pick a workflow, fill the auto-populated server dropdowns, click **Copy Prompt**, or click **+ New Prompt / Edit / Reset Default** to customize prompts stored in `~/.mirthcraft/workflows.json` (`0600`).
 
@@ -1271,6 +1483,7 @@ MirthCraft exposes all **18 built-in workflows** from a single catalog (`src/mir
 | `1D` | `mirth-config-templates` | 1. Discovery & Inventory | ConfigMap Keys & Code Template Inventory | `get_config_map_keys`, `list_code_templates` |
 | `1E` | `mirth-channel-docs` | 1. Discovery & Inventory | Generate Channel / Integration Documentation | `list_channels`, `get_connection_map`, `get_channel_topology`, `pull_channels` |
 | `1F` | `mirth-impact-analysis` | 1. Discovery & Inventory | Impact & Blast-Radius Analysis | `analyze_impact` |
+| `1G` | `mirth-search-workspace` | 1. Discovery & Inventory | Search Channels, SSL, Connectors & Scripts | `search_workspace` |
 | `2A` | `mirth-debug-errors` | 2. Diagnostics & Logs | Deep Channel Error & Root-Cause Triage | `get_channel_stats`, `search_error_messages`, `get_message_trace`, `search_server_logs`, `search_server_events` |
 | `2B` | `mirth-message-search` | 2. Diagnostics & Logs | Message Search, Counts & Redacted Trace | `count_messages`, `list_messages`, `get_message_trace` |
 | `2C` | `mirth-server-logs-events` | 2. Diagnostics & Logs | Server Logs & Audit Events Scan | `search_server_logs`, `search_server_events` |
@@ -1283,6 +1496,8 @@ MirthCraft exposes all **18 built-in workflows** from a single catalog (`src/mir
 | `4C` | `mirth-backup-export` | 4. Authoring & Migration | Timestamped Backup Export | `export_backup` |
 | `4D` | `mirth-channel-control` | 4. Authoring & Migration | Deploy & Start / Stop / Pause Channel (DEV) | `list_channels`, `deploy_channels`, `control_channel` |
 | `4E` | `mirth-upgrade-audit` | 4. Authoring & Migration | Java 17 / OIE 4.7 Upgrade & Migration Audit | `pull_channels`, `pull_code_templates`, `validate_workspace` |
+| `4F` | `mirth-ssl-cert-audit` | 4. Authoring & Migration | SSL Certificate Matrix & TLS Posture Audit | `audit_certificates`, `audit_ssl_posture` |
+| `4G` | `mirth-cert-rotation` | 4. Authoring & Migration | Bulk SSL Certificate Rotation (Dry-Run + Rollback) | `plan_certificate_rotation`, `apply_certificate_rotation`, `deploy_channels` |
 
 ## Adding Custom Workflows (`5A`, `5B`, ...)
 
@@ -1323,7 +1538,7 @@ MirthCraft ships with a full CLI (`uvx mirthcraft ...` or `mirthcraft ...`) mirr
 
 # Integration Cookbooks (How-To Guides)
 
-Real-world step-by-step recipes using MirthCraft's 35 MCP tools and 18 guided workflows.
+Real-world step-by-step recipes using MirthCraft's 40 MCP tools and 21 guided workflows.
 
 ---
 
@@ -1386,3 +1601,23 @@ Before modifying a shared helper or stopping an inbound channel:
 **Workflow code:** `4B` (`/mirth-migrate-channel`)
 
 See the dedicated [Cross-Server Migration Case Study](../lab/CROSS_SERVER_MIGRATION.md) for the complete version-compatibility matrix and port-remapping walkthrough.
+
+---
+
+## 6. SSL Certificate Inventory, TLS Posture Audit & Safe Bulk Rotation
+
+**Workflow codes:** `1G` (`/mirth-search-workspace`), `4F` (`/mirth-ssl-cert-audit`), `4G` (`/mirth-cert-rotation`)
+
+1. **Search across all servers without raw disk access:**
+   - `search_workspace(query="TLSv1\\.1", regex=true, scopes="ssl", enabled_only=true, targets=["dev","prep","prod"])`
+   - Text is scrubbed **before** matching so hardcoded passwords, PEM keys, and auth headers are never returned or leaked via search.
+2. **Classify certificates by blast radius:**
+   - `audit_certificates(alias_filter="partner", expiring_within_days=30, targets=["*"])`
+   - Groups aliases into `CRITICAL` (`STARTED` + enabled channel + enabled connector + SSL enabled), `DORMANT`, and `ORPHAN` (distinguishing `local_certificate` vs `trusted_certificate`). Pass `known_aliases=[...]` when the server's SSL Manager REST API is absent.
+3. **Check TLS hygiene and hardcoded secrets:**
+   - `audit_ssl_posture(expiring_within_days=30, include_hardcoded_secrets=true, targets=["*"])`
+   - Flags expired/expiring certs, deprecated protocols (`SSLv2Hello`, `SSLv3`, `TLSv1`, `TLSv1.1`), weak ciphers, `trustAllCertificates`, `allowExpiredCertificates`, disabled hostname verification, and non-parameterized credentials (never echoing secret values).
+4. **Plan rotation safely everywhere, apply only on DEV:**
+   - Preview on `DEV`, `TEST`, or `PROD`: `plan_certificate_rotation(old_alias="partner-2025", new_alias="partner-2026", usage_type="both")`
+   - Apply on `DEV` after confirmation: `apply_certificate_rotation(old_alias="partner-2025", new_alias="partner-2026", dry_run=false)` (records `pre_push`/`post_push` snapshots and returns `batch_id`).
+   - One-command rollback if needed: `apply_certificate_rotation(rollback_batch_id="<batch_id>", dry_run=false)`.

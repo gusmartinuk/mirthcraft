@@ -64,6 +64,7 @@ Presets:
 | `standard` | `https://localhost:8443` | Your existing Mirth Connect (or any HTTPS admin URL you pass with `--url`) |
 | `oielab` | `https://127.0.0.1:18443` | Sibling Open Integration Engine lab |
 | `mirth_oss` | `https://127.0.0.1:19443` | Repo lab `labs/mirthoss` (Mirth Connect 4.5.2) |
+| `bridgelink` | `https://127.0.0.1:20443` | Repo lab `labs/bridgelink` (BridgeLink 26.9.0) |
 
 ### Existing Mirth Connect (your own server)
 
@@ -213,6 +214,13 @@ Docker is **not** required for MirthCraft itself. If you need a throwaway Mirth 
 cd labs/mirthoss && docker compose up -d
 uvx mirthcraft init --non-interactive --preset mirth_oss \
   --password-file labs/mirthoss/secrets/admin_password
+
+# Optional BridgeLink OSS sandbox (ports 20443 / 18661 / 6681-6690)
+cd labs/bridgelink
+mkdir -p secrets && printf 'admin' > secrets/admin_password
+docker compose up -d
+uvx mirthcraft init --non-interactive --preset bridgelink \
+  --password-file labs/bridgelink/secrets/admin_password
 ```
 
 See [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md). For HTTP team servers / CI, see Docker Compose `http` profile; not the primary desktop MCP path ([ADR-0010](adr/0010-zero-friction-onboarding.md)).

@@ -1,0 +1,68 @@
+# BridgeLink (Innovar Healthcare) OSS lab (ADR-0015 / MC-156).
+# Usage (from this directory):
+#   mkdir -p secrets && printf 'admin' > secrets/admin_password
+#   docker compose up -d
+# HTTPS: https://127.0.0.1:20443  (self-signed)
+# Optional WebAdmin (BSL 1.1; operator accepts license):
+#   BL_ACCEPT_LICENSE=1 docker compose --profile webadmin up -d
+# Wire MirthCraft: MIRTHCRAFT_TARGET=bridgelink + MIRTHCRAFT_BRIDGELINK_PASSWORD_FILE
+name: bridgelink
+
+services:
+  connect:
+    image: innovarhealthcare/bridgelink:26.9.0
+    container_name: bridgelink-connect
+    restart: unless-stopped
+    environment:
+      # Embedded Derby (Java 21 image; matches mirthoss simplicity).
+      MP_DATABASE: derby
+      MP_VMOPTIONS: 512
+      MP_CONFIGURATIONMAP_LOCATION: database
+      # Keep first-boot admin/admin usable for local lab automation.
+      MP_PASSWORD_RESTRICTGRACESESSIONS: "false"
+    ports:
+      # Host 20443: MirthCraft / browsers (docs + ADR-0015).
+      - "127.0.0.1:20443:8443"
+      # Legacy single MLLP map (seed / e2e later).
+      - "127.0.0.1:18661:6661"
+      # MLLP/test listener range for host + sibling containers (OpenHands, etc.).
+      # Bound on all interfaces so docker-bridge clients can use host-gateway:6681-6690.
+      # Avoids mirthoss 6660-6670 and oielab 6671-6680.
+      - "6681-6690:6681-6690"
+    volumes:
+      - bridgelink_appdata:/opt/bridgelink/appdata
+      # Drop free/OSS extension *.zip here; installed at container start.
+      - ./custom-extensions:/opt/bridgelink/custom-extensions:ro
+    networks:
+      - bridgelink_net
+    security_opt:
+      - no-new-privileges:true
+
+  # Optional browser Admin (BSL 1.1). Not started by default.
+  # Read terms: docker run --rm --entrypoint cat innovarhealthcare/bridgelink-webadmin:26.9.0 /app/LICENSE
+  webadmin:
+    image: innovarhealthcare/bridgelink-webadmin:26.9.0
+    container_name: bridgelink-webadmin
+    profiles: [webadmin]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:20444:8444"
+    environment:
+      BRIDGELINK_SERVER_URL: https://connect:8443
+      PORT: "8444"
+      BL_ACCEPT_LICENSE: ${BL_ACCEPT_LICENSE:-}
+    networks:
+      - bridgelink_net
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      - connect
+
+networks:
+  bridgelink_net:
+    name: bridgelink_net
+    driver: bridge
+
+volumes:
+  bridgelink_appdata:
+    name: bridgelink_appdata

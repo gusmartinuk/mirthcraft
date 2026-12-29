@@ -74,18 +74,18 @@ This is not a 1:1 REST wrapper. Design principles:
 3. **Privacy by design**: message content is redacted before it reaches the model.
 4. **Git-friendly workspace**: develop locally; MCP syncs, validates, and prepares releases.
 
-## MCP Tool Catalog (35 tools)
+## MCP Tool Catalog (40 tools)
 
 All tools enforce strict argument allowlists (`extra=forbid`), mandatory PHI/secret redaction on diagnostics, and live Control Center permissions (`PROD` omits write/deploy/control/test/rollback tools from `list_tools()`).
 
 | Category | Tools | Policy | Description |
 | --- | --- | --- | --- |
-| **Control Center & Menu** | `list_targets`, `mirthcraft_menu` | All | List currently enabled Mirth/OIE servers (no secrets) and launch Lotus 1-2-3 / T-code guided workflows (18 built-in `1A`..`4E` + user custom prompts). |
-| **Discovery & Impact** | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `analyze_impact`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD | Inspect engine version, channel states, routing graphs (including JS `routeMessage*`), filterable connector/port/FTP/SFTP/DB/disk maps, reverse blast-radius impact analysis (Code Templates, ConfigMap, `globalMap`, downstream channels), templates, and masked config map keys. |
+| **Control Center & Menu** | `list_targets`, `mirthcraft_menu` | All | List currently enabled Mirth/OIE servers (no secrets) and launch Lotus 1-2-3 / T-code guided workflows (21 built-in `1A`..`4G` + user custom prompts). |
+| **Discovery & Impact** | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `analyze_impact`, `list_code_templates`, `get_config_map_keys`, `search_workspace`, `audit_certificates`, `audit_ssl_posture`, `plan_certificate_rotation` | DEV / TEST / PROD | Inspect engine version, filtered channel states, routing graphs (including JS `routeMessage*`), connector/port/FTP/SFTP/DB/disk maps, reverse blast-radius impact analysis, templates, masked config map keys, secret-scrubbed workspace search, SSL certificate matrix (`CRITICAL`/`DORMANT`/`ORPHAN`), TLS/secret posture audits, and read-only cert rotation diffs (plus Hub multi-target `targets=[...]` sweeps). |
 | **Diagnostics & Synthetic Test** | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `synthesize_test_message`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* | Fail-closed filtered message counts/summaries/traces, PHI-free synthetic HL7v2/FHIR payload synthesis (Mod-11 valid `999` NHS range), server events, and Server Log lines with mandatory redaction. (*`search_server_logs` requires `Logs` enabled + `channel_id` on PROD.) |
 | **Comparison & Revision History** | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD | Compare two live channels in RAM (same server or cross-server, zero disk pulls), diff workspace vs server, inspect captured revision snapshots, and view readable JS/JSON unified diffs. |
-| **Workspace & Authoring** | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD | Decompile XML into clean `.js`/`.json` files, lint with Rhino E4X-aware tree-sitter gates, and clone channels from verified bases (no invented XStream). |
-| **Write & Rollback** | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision` | DEV only (`Write`) | Lint-gated, dry-run-by-default uploads with post-push read-back verification, automatic `<revision>` sync, and safe forward-bumping revision rollback. |
+| **Workspace & Authoring** | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD | Incremental concurrent channel sync (compact summary by default), XML decompilation into clean `.js`/`.json` files, Rhino E4X-aware tree-sitter gates, and channel scaffolding from verified bases (no invented XStream). |
+| **Write & Rollback** | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision`, `apply_certificate_rotation` | DEV only (`Write`) | Lint-gated, dry-run-by-default uploads with post-push read-back verification, automatic `<revision>` sync, safe forward-bumping revision rollback, and bulk SSL certificate alias rotation with batch rollback. |
 | **Lifecycle & Testing** | `deploy_channels`, `control_channel`, `run_test_scenario` | DEV (`Deploy`) / DEV+TEST (`Test`) | Dry-run-by-default deploy/undeploy and start/stop/pause/resume/halt controls; synthetic MLLP/HTTP test scenario runner with redacted ACK checks. |
 | **Backup & Release Prep** | `export_backup`, `prepare_prod_release` | DEV / TEST / PROD | Export timestamped XML + code template + global script backups and run offline DEV-vs-PROD release diffs. |
 
@@ -97,7 +97,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.6.0
+# pin: pip install mirthcraft==0.7.0
 
 mirthcraft info
 mirthcraft doctor --offline
@@ -154,6 +154,7 @@ docker compose run --rm mirthcraft info --json
 | --- | --- | --- |
 | Sibling **OpenIntegration** (`oielab`) | Primary DEV (`dev`), OIE 4.7.0 | [docs/lab/OIELAB.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/OIELAB.md) |
 | **mirthoss** (`labs/mirthoss`) | Second DEV (`mirth_oss`), Connect 4.5.2 | [docs/lab/MIRTH_OSS.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/MIRTH_OSS.md) |
+| **bridgelink** (`labs/bridgelink`) | Third DEV (`bridgelink`), BridgeLink 26.9.0 | [docs/lab/BRIDGELINK.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/BRIDGELINK.md) |
 
 ```bash
 make smoke-labs                 # skip-friendly if a lab is down
@@ -175,7 +176,7 @@ Project documentation lives under [`docs/`](https://github.com/gusmartinuk/mirth
 
 | Doc | Purpose |
 | --- | --- |
-| **[Reference Book (Web)](https://gusmartinuk.github.io/mirthcraft/)** | Searchable MkDocs Material site: all 35 MCP tools, 18 workflows, cookbooks, and `llms.txt` |
+| **[Reference Book (Web)](https://gusmartinuk.github.io/mirthcraft/)** | Searchable MkDocs Material site: all 40 MCP tools, 21 workflows, cookbooks, and `llms.txt` |
 | [docs/QUICKSTART.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/QUICKSTART.md) | 30s demo + 2min init (start here) |
 | [docs/SPEC.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/SPEC.md) | Normative product/technical specification |
 | [docs/BACKLOG.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/BACKLOG.md) | Prioritized work items |

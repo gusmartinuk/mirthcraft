@@ -30,8 +30,8 @@ def main() -> None:
         "",
         (
             "> Zero-trust MCP bridge and Control Center Hub for Mirth Connect and "
-            "Eclipse Open Integration Engine (OIE). 35 policy-gated MCP tools, "
-            "18 guided workflows, encrypted Master Vault, PHI redaction, and safe XML patching."
+            "Eclipse Open Integration Engine (OIE). 40 policy-gated MCP tools, "
+            "21 guided workflows, encrypted Master Vault, PHI redaction, and safe XML patching."
         ),
         "",
         "## Reference Book",

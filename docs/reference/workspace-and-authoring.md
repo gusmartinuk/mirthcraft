@@ -6,7 +6,7 @@ Read-only tools for pulling channels, code templates, and global scripts into a 
 
 ## `pull_channels`
 
-**Purpose:** Decompile server channels into `workspace/channels/<slug>/` with immutable `.mirth_base.xml`, `channel.meta.json`, editable `.js` scripts, and structured `.json` step files. Uses deterministic bounded slugs + Windows extended-length path handling (`MAX_PATH` safe) and captures revision snapshots in `workspace/.history/`.
+**Purpose:** Decompile server channels into `workspace/channels/<slug>/` with immutable `.mirth_base.xml`, `channel.meta.json`, editable `.js` scripts, and structured `.json` step files. Uses revision-aware incremental sync, concurrent fetches, deterministic bounded slugs with Windows extended-length path handling (`MAX_PATH` safe), revision snapshots in `workspace/.history/`, and returns a compact summary by default (full list saved to `manifest.json`).
 
 - **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
 
@@ -15,17 +15,26 @@ Read-only tools for pulling channels, code templates, and global scripts into a 
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs to pull. |
+| `incremental` | `bool` | No | `true` | Skip channels whose server revision matches local `channel.meta.json` and `.mirth_base.xml`. |
+| `verbose` | `bool` | No | `false` | Return full `channels` path array instead of compact counts. |
 | `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
 
 ### Example Output
 
 ```json
 {
-  "pulled_at": "2026-12-10T10:00:00Z",
+  "pulled_at": "2026-12-29T14:00:00Z",
   "target": "oielab-dev",
-  "channels": [
-    { "id": "ch-adt-001", "name": "ADT Inbound", "path": "/home/operator/.mirthcraft/workspaces/oielab-dev/channels/adt-inbound-ch-adt-0" }
-  ]
+  "incremental": true,
+  "total_channels": 292,
+  "pulled": 0,
+  "updated": 1,
+  "unchanged": 291,
+  "failed": 0,
+  "duration_ms": 1420,
+  "errors": [],
+  "manifest_path": "/home/operator/.mirthcraft/workspaces/oielab-dev/manifest.json",
+  "channels_omitted": 292
 }
 ```
 

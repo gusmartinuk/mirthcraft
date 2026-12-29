@@ -37,6 +37,11 @@ REGISTERED_TOOLS: frozenset[str] = frozenset(
         "pull_channels",
         "pull_code_templates",
         "pull_global_scripts",
+        "search_workspace",
+        "audit_certificates",
+        "audit_ssl_posture",
+        "plan_certificate_rotation",
+        "apply_certificate_rotation",
         "validate_workspace",
         "scaffold_channel",
         "diff_channel",
@@ -101,6 +106,13 @@ TOOL_POLICY: dict[str, frozenset[PolicyProfile]] = {
     "pull_global_scripts": frozenset(
         {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
     ),
+    "search_workspace": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
+    "audit_certificates": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
+    "audit_ssl_posture": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
+    "plan_certificate_rotation": frozenset(
+        {PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}
+    ),
+    "apply_certificate_rotation": frozenset({PolicyProfile.DEV}),
     "validate_workspace": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "scaffold_channel": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
     "diff_channel": frozenset({PolicyProfile.DEV, PolicyProfile.TEST, PolicyProfile.PROD}),
@@ -441,8 +453,9 @@ def resolve_runtime_password(
 ) -> str | None:
     """Resolve password without cross-profile credential bleed.
 
-    Profiles with dedicated env names (e.g. mirth_oss → MIRTHCRAFT_MIRTH_PASSWORD*)
-    only read those vars. Default DEV profiles may also use Settings.password(_file).
+    Profiles with dedicated env names (e.g. mirth_oss → MIRTHCRAFT_MIRTH_PASSWORD*,
+    bridgelink → MIRTHCRAFT_BRIDGELINK_PASSWORD*) only read those vars. Default DEV
+    profiles may also use Settings.password(_file).
     PROD never reads Settings.password / password_file.
     """
     config_dir = settings.config.expanduser().resolve().parent

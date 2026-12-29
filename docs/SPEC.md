@@ -46,6 +46,7 @@ Java is **not** used for the MCP server. Rhino JS syntax checks use **tree-sitte
 | --- | --- | --- |
 | `dev` (default) | Sibling OpenIntegration **oielab** (OIE 4.7.0) | `https://127.0.0.1:18443`, see [lab/OIELAB.md](lab/OIELAB.md) |
 | `mirth_oss` | Open-source Mirth Connect lab (`labs/mirthoss`, Connect 4.5.2) | `https://127.0.0.1:19443`, see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md) |
+| `bridgelink` | BridgeLink OSS lab (`labs/bridgelink`, Innovar 26.9.0) | `https://127.0.0.1:20443`, see [lab/BRIDGELINK.md](lab/BRIDGELINK.md) |
 | `test` / `prod` | Operator-defined instances | `config/environments.yaml` |
 
 Labs are **external** (sibling path + env). No git submodule; no shared compose project required.
@@ -170,6 +171,6 @@ workspace/global_scripts/                  # Server Global Scripts (not per-chan
 Coding agents must follow [`../AGENTS.md`](../AGENTS.md) and [`AI_ORCHESTRATION.md`](AI_ORCHESTRATION.md). After every completed work unit: update docs with timestamp + AI name, run tests, update backlog status.
 
 ---
-Updated: 2026-12-07T20:53:52Z  
-AI: Antigravity  
-Change: Documented encrypted multi-profile vault, hardened local Admin UI, RAM-only unlock, and HTTP Bearer auth (ADR-0013).
+Updated: 2026-12-11T13:40:00Z  
+AI: Composer (Cursor)  
+Change: Added bridgelink profile / lab pin (ADR-0015, MC-156).

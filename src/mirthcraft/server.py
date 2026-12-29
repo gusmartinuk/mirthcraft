@@ -6,7 +6,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
-from typing import Annotated, Any, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -25,6 +25,7 @@ from mirthcraft.config import (
     resolve_active_profile,
     resolve_runtime_password,
 )
+from mirthcraft.core import cert_rotation, ssl_audit, workspace_search
 from mirthcraft.core import revisions as revisions_core
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.impact import analyze_impact as run_impact_analysis
@@ -202,10 +203,30 @@ def create_mcp_server(
     if "list_channels" in registered:
 
         @mcp.tool()
-        async def list_channels() -> list[dict[str, Any]]:
-            """List channels with id, name, revision, and state."""
+        async def list_channels(
+            name_contains: str | None = None,
+            state: str | None = None,
+            limit: int | None = None,
+            offset: int = 0,
+        ) -> list[dict[str, Any]]:
+            """List channels with id, name, revision, and state (optional filters/paging)."""
             client = await _get_client()
-            return await _run("list_channels", {}, discovery.list_channels(client))
+            return await _run(
+                "list_channels",
+                {
+                    "name_contains": name_contains,
+                    "state": state,
+                    "limit": limit,
+                    "offset": offset,
+                },
+                discovery.list_channels(
+                    client,
+                    name_contains=name_contains,
+                    state=state,
+                    limit=limit,
+                    offset=offset,
+                ),
+            )
 
     if "get_channel_topology" in registered:
 
@@ -616,13 +637,220 @@ def create_mcp_server(
     if "pull_channels" in registered:
 
         @mcp.tool()
-        async def pull_channels(channel_ids: list[str] | None = None) -> dict[str, Any]:
-            """Decompile channels into the local workspace (JS/JSON + .mirth_base.xml)."""
+        async def pull_channels(
+            channel_ids: list[str] | None = None,
+            incremental: bool = True,
+            verbose: bool = False,
+        ) -> dict[str, Any]:
+            """Decompile channels into the local workspace (incremental + compact by default)."""
             client = await _get_client()
             return await _run(
                 "pull_channels",
-                {"channel_ids": channel_ids},
-                workspace.pull_channels(client, settings.workspace, channel_ids=channel_ids),
+                {
+                    "channel_ids": channel_ids,
+                    "incremental": incremental,
+                    "verbose": verbose,
+                },
+                workspace.pull_channels(
+                    client,
+                    settings.workspace,
+                    channel_ids=channel_ids,
+                    incremental=incremental,
+                    verbose=verbose,
+                ),
+            )
+
+    if "search_workspace" in registered:
+
+        @mcp.tool()
+        async def search_workspace(
+            query: str,
+            regex: bool = False,
+            case_sensitive: bool = False,
+            scopes: list[str] | str | None = None,
+            state: str | None = None,
+            enabled_only: bool = False,
+            channel_ids: list[str] | None = None,
+            auto_sync: bool = True,
+            max_matches: int = 100,
+        ) -> dict[str, Any]:
+            """Secret-scrubbed search across channels, SSL, connectors, scripts, and ConfigMap."""
+            client = await _get_client()
+            return await _run(
+                "search_workspace",
+                {
+                    "query": query,
+                    "regex": regex,
+                    "scopes": scopes,
+                    "state": state,
+                    "enabled_only": enabled_only,
+                    "channel_ids": channel_ids,
+                    "auto_sync": auto_sync,
+                    "max_matches": max_matches,
+                },
+                workspace_search.search_workspace(
+                    settings.workspace,
+                    redactor,
+                    query,
+                    client=client,
+                    regex=regex,
+                    case_sensitive=case_sensitive,
+                    scopes=scopes,
+                    state=state,
+                    enabled_only=enabled_only,
+                    channel_ids=channel_ids,
+                    auto_sync=auto_sync,
+                    max_matches=max_matches,
+                ),
+            )
+
+    if "audit_certificates" in registered:
+
+        @mcp.tool()
+        async def audit_certificates(
+            alias_filter: str | None = None,
+            usage_type: Literal["all", "local", "trusted"] = "all",
+            blast_radius: str | None = None,
+            expiring_within_days: int | None = None,
+            known_aliases: list[str] | None = None,
+            channel_ids: list[str] | None = None,
+            auto_sync: bool = True,
+        ) -> dict[str, Any]:
+            """Map SSL certificate aliases to connectors with CRITICAL/DORMANT/ORPHAN impact."""
+            client = await _get_client()
+            return await _run(
+                "audit_certificates",
+                {
+                    "alias_filter": alias_filter,
+                    "usage_type": usage_type,
+                    "blast_radius": blast_radius,
+                    "expiring_within_days": expiring_within_days,
+                    "channel_ids": channel_ids,
+                    "auto_sync": auto_sync,
+                },
+                ssl_audit.audit_certificates(
+                    client,
+                    settings.workspace,
+                    alias_filter=alias_filter,
+                    usage_type=usage_type,
+                    blast_radius=blast_radius,
+                    expiring_within_days=expiring_within_days,
+                    known_aliases=known_aliases,
+                    channel_ids=channel_ids,
+                    auto_sync=auto_sync,
+                ),
+            )
+
+    if "audit_ssl_posture" in registered:
+
+        @mcp.tool()
+        async def audit_ssl_posture(
+            severity: str | None = None,
+            include_hardcoded_secrets: bool = True,
+            expiring_within_days: int = 30,
+            channel_ids: list[str] | None = None,
+            auto_sync: bool = True,
+        ) -> dict[str, Any]:
+            """Audit weak TLS protocols/ciphers, trust bypasses, cert expiry, and secret leaks."""
+            client = await _get_client()
+            return await _run(
+                "audit_ssl_posture",
+                {
+                    "severity": severity,
+                    "include_hardcoded_secrets": include_hardcoded_secrets,
+                    "expiring_within_days": expiring_within_days,
+                    "channel_ids": channel_ids,
+                    "auto_sync": auto_sync,
+                },
+                ssl_audit.audit_ssl_posture(
+                    client,
+                    settings.workspace,
+                    redactor,
+                    severity=severity,
+                    include_hardcoded_secrets=include_hardcoded_secrets,
+                    expiring_within_days=expiring_within_days,
+                    channel_ids=channel_ids,
+                    auto_sync=auto_sync,
+                ),
+            )
+
+    if "plan_certificate_rotation" in registered:
+
+        @mcp.tool()
+        async def plan_certificate_rotation(
+            old_alias: str,
+            new_alias: str,
+            usage_type: Literal["both", "local", "trusted"] = "both",
+            channel_ids: list[str] | None = None,
+            include_dormant: bool = True,
+            auto_sync: bool = True,
+        ) -> dict[str, Any]:
+            """Read-only preview of bulk SSL alias rotation with redacted XML diffs."""
+            client = await _get_client()
+            return await _run(
+                "plan_certificate_rotation",
+                {
+                    "old_alias": old_alias,
+                    "new_alias": new_alias,
+                    "usage_type": usage_type,
+                    "channel_ids": channel_ids,
+                    "include_dormant": include_dormant,
+                    "auto_sync": auto_sync,
+                },
+                cert_rotation.plan_certificate_rotation(
+                    client,
+                    settings.workspace,
+                    redactor,
+                    old_alias=old_alias,
+                    new_alias=new_alias,
+                    usage_type=usage_type,
+                    channel_ids=channel_ids,
+                    include_dormant=include_dormant,
+                    auto_sync=auto_sync,
+                ),
+            )
+
+    if "apply_certificate_rotation" in registered:
+
+        @mcp.tool()
+        async def apply_certificate_rotation(
+            old_alias: str | None = None,
+            new_alias: str | None = None,
+            usage_type: Literal["both", "local", "trusted"] = "both",
+            channel_ids: list[str] | None = None,
+            include_dormant: bool = True,
+            dry_run: bool = True,
+            override: bool = False,
+            rollback_batch_id: str | None = None,
+        ) -> dict[str, Any]:
+            """DEV-only bulk SSL alias rotation with snapshots and batch rollback (dry_run=true)."""
+            client = await _get_client()
+            return await _run(
+                "apply_certificate_rotation",
+                {
+                    "old_alias": old_alias,
+                    "new_alias": new_alias,
+                    "usage_type": usage_type,
+                    "channel_ids": channel_ids,
+                    "include_dormant": include_dormant,
+                    "dry_run": dry_run,
+                    "override": override,
+                    "rollback_batch_id": rollback_batch_id,
+                },
+                cert_rotation.apply_certificate_rotation(
+                    client,
+                    settings.workspace,
+                    redactor,
+                    old_alias=old_alias,
+                    new_alias=new_alias,
+                    usage_type=usage_type,
+                    channel_ids=channel_ids,
+                    include_dormant=include_dormant,
+                    dry_run=dry_run,
+                    override=override,
+                    rollback_batch_id=rollback_batch_id,
+                    standards_path=settings.coding_standards_path(),
+                ),
             )
 
     if "pull_code_templates" in registered:

@@ -16,27 +16,16 @@ from pydantic import BaseModel, Field
 
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.core.channel_compat import assess_channel_readback
-from mirthcraft.core.connections import sanitize_endpoint_value
 from mirthcraft.core.linter import WorkspaceLinter
 from mirthcraft.core.redactor import Redactor
+from mirthcraft.core.secrets_scrub import scrub_sensitive_text
 from mirthcraft.core.xml_engine import XmlEngine
 from mirthcraft.core.xml_safe import fromstring_safe, local_name
 
-_DIFF_SECRET_ASSIGN_RE = re.compile(
-    r"""(?i)((?:password|passwd|pwd|secret|api_?key|access_?token|auth_?token"""
-    r"""|private_?key|passphrase|signing_?key)\s*["']?\s*[:=]\s*["'])([^"'\r\n]{3,})(["'])"""
-)
-_DIFF_BEARER_RE = re.compile(r"(?i)(Bearer\s+)([A-Za-z0-9._~+/=-]{8,})")
-
 
 def _scrub_diff_text(text: str, redactor: Redactor | None = None) -> str:
-    """Scrub embedded credentials, tokens, and PHI from unified script/JSON diffs."""
-    cleaned = sanitize_endpoint_value(text)
-    cleaned = _DIFF_SECRET_ASSIGN_RE.sub(r"\1[REDACTED]\3", cleaned)
-    cleaned = _DIFF_BEARER_RE.sub(r"\1[REDACTED]", cleaned)
-    if redactor is not None:
-        cleaned = redactor.redact_text(cleaned)
-    return cleaned
+    """Scrub embedded credentials, PEM keys, XML secret tags, tokens, and PHI from diffs."""
+    return scrub_sensitive_text(text, redactor=redactor)
 
 _SAFE_ID = re.compile(r"[^a-zA-Z0-9._-]+")
 

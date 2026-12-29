@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from mirthcraft import __version__
 from mirthcraft.client.mirth_api import MirthApiError, MirthClient
 from mirthcraft.config import AppDefaults, EnvironmentProfile, PolicyProfile, Settings
+from mirthcraft.core import cert_rotation, ssl_audit, workspace_search
 from mirthcraft.core import revisions as revisions_core
 from mirthcraft.core.audit import AuditLogger
 from mirthcraft.core.impact import analyze_impact as run_impact_analysis
@@ -312,6 +313,69 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
             )
             raise
 
+    async def _execute_multi_target(
+        tool_name: str,
+        targets: list[str],
+        params: dict[str, Any],
+        handler: Callable[[MirthClient, EnvironmentProfile, Path], Awaitable[dict[str, Any]]],
+    ) -> dict[str, Any]:
+        if not hub.session.is_unlocked():
+            raise ToolError(
+                f"MirthCraft Vault is locked. Unlock it at {hub.control_center_url}"
+            )
+        pinned = PINNED_TARGET_VAR.get()
+        cleaned = [str(t).strip() for t in targets if str(t).strip()]
+        if not cleaned:
+            raise ToolError("targets list must not be empty.")
+        if cleaned == ["*"]:
+            resolved_keys = (
+                [pinned] if pinned is not None else hub.session.active_profile_keys()
+            )
+        else:
+            resolved_keys = list(dict.fromkeys(cleaned))
+        if not resolved_keys:
+            raise ToolError(
+                "No servers are currently enabled in MirthCraft Control Center. "
+                f"Toggle a server ON at {hub.control_center_url}"
+            )
+        if pinned is not None:
+            foreign = [k for k in resolved_keys if k != pinned]
+            if foreign:
+                raise ToolError(
+                    f"This MCP endpoint is pinned to profile {pinned!r}; "
+                    f"cannot access {', '.join(foreign)!r}."
+                )
+
+        async def _run_one(key: str) -> tuple[str, dict[str, Any] | None, str | None]:
+            try:
+                res = await _execute(tool_name, key, {**params, "target": key}, handler)
+                return key, res, None
+            except Exception as exc:  # noqa: BLE001 - isolate unreachable/blocked target
+                return key, None, str(exc)
+
+        outcomes = await asyncio.gather(*[_run_one(k) for k in resolved_keys])
+        by_target: dict[str, Any] = {}
+        errors: dict[str, str] = {}
+        succeeded: list[str] = []
+        failed: list[str] = []
+        for key, res, err in outcomes:
+            if err is not None:
+                failed.append(key)
+                errors[key] = err
+            else:
+                succeeded.append(key)
+                by_target[key] = res
+
+        return {
+            "ok": len(succeeded) > 0,
+            "multi_target": True,
+            "targets_requested": resolved_keys,
+            "targets_succeeded": succeeded,
+            "targets_failed": failed,
+            "by_target": by_target,
+            "errors": errors,
+        }
+
     @mcp.tool()
     async def list_targets() -> dict[str, Any]:
         """List currently enabled Mirth/OIE servers and their live permissions (no secrets)."""
@@ -364,13 +428,31 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
         )
 
     @mcp.tool()
-    async def list_channels(target: str | None = None) -> list[dict[str, Any]]:
-        """List channels with IDs, names, revisions, and live dashboard state."""
+    async def list_channels(
+        name_contains: str | None = None,
+        state: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+        target: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List channels with IDs, names, revisions, and live state (optional filters/paging)."""
         return await _execute(
             "list_channels",
             target,
-            {"target": target},
-            lambda c, _p, _w: discovery.list_channels(c),
+            {
+                "name_contains": name_contains,
+                "state": state,
+                "limit": limit,
+                "offset": offset,
+                "target": target,
+            },
+            lambda c, _p, _w: discovery.list_channels(
+                c,
+                name_contains=name_contains,
+                state=state,
+                limit=limit,
+                offset=offset,
+            ),
         )
 
     @mcp.tool()
@@ -691,14 +773,260 @@ def create_hub_mcp_server(hub: HubRuntime) -> MCPServer[Any]:
     @mcp.tool()
     async def pull_channels(
         channel_ids: list[str] | None = None,
+        incremental: bool = True,
+        verbose: bool = False,
         target: str | None = None,
     ) -> dict[str, Any]:
-        """Pull channels into the target's isolated workspace and snapshot revisions."""
+        """Pull channels into target's isolated workspace (incremental + compact by default)."""
         return await _execute(
             "pull_channels",
             target,
-            {"channel_ids": channel_ids, "target": target},
-            lambda c, _p, ws: workspace.pull_channels(c, ws, channel_ids=channel_ids),
+            {
+                "channel_ids": channel_ids,
+                "incremental": incremental,
+                "verbose": verbose,
+                "target": target,
+            },
+            lambda c, _p, ws: workspace.pull_channels(
+                c,
+                ws,
+                channel_ids=channel_ids,
+                incremental=incremental,
+                verbose=verbose,
+            ),
+        )
+
+    @mcp.tool()
+    async def search_workspace(
+        query: str,
+        regex: bool = False,
+        case_sensitive: bool = False,
+        scopes: list[str] | str | None = None,
+        state: str | None = None,
+        enabled_only: bool = False,
+        channel_ids: list[str] | None = None,
+        auto_sync: bool = True,
+        max_matches: int = 100,
+        target: str | None = None,
+        targets: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Secret-scrubbed search across channels, SSL, connectors, scripts, and ConfigMap.
+
+        Supports multi-target parallel sweeps via targets=['dev','prod'] or targets=['*'].
+        """
+        if target is not None and targets is not None:
+            raise ToolError("Pass either target or targets, not both.")
+        params: dict[str, Any] = {
+            "query": query,
+            "regex": regex,
+            "scopes": scopes,
+            "state": state,
+            "enabled_only": enabled_only,
+            "channel_ids": channel_ids,
+            "auto_sync": auto_sync,
+            "max_matches": max_matches,
+        }
+
+        def _handler(
+            c: MirthClient, _p: EnvironmentProfile, ws: Path
+        ) -> Awaitable[dict[str, Any]]:
+            return workspace_search.search_workspace(
+                ws,
+                hub.redactor,
+                query,
+                client=c,
+                regex=regex,
+                case_sensitive=case_sensitive,
+                scopes=scopes,
+                state=state,
+                enabled_only=enabled_only,
+                channel_ids=channel_ids,
+                auto_sync=auto_sync,
+                max_matches=max_matches,
+            )
+
+        if targets is not None:
+            return await _execute_multi_target("search_workspace", targets, params, _handler)
+        return await _execute("search_workspace", target, {**params, "target": target}, _handler)
+
+    @mcp.tool()
+    async def audit_certificates(
+        alias_filter: str | None = None,
+        usage_type: Literal["all", "local", "trusted"] = "all",
+        blast_radius: str | None = None,
+        expiring_within_days: int | None = None,
+        known_aliases: list[str] | None = None,
+        channel_ids: list[str] | None = None,
+        auto_sync: bool = True,
+        target: str | None = None,
+        targets: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Map SSL certificate aliases to connectors with CRITICAL/DORMANT/ORPHAN impact.
+
+        Supports multi-target parallel sweeps via targets=['dev','prod'] or targets=['*'].
+        """
+        if target is not None and targets is not None:
+            raise ToolError("Pass either target or targets, not both.")
+        params: dict[str, Any] = {
+            "alias_filter": alias_filter,
+            "usage_type": usage_type,
+            "blast_radius": blast_radius,
+            "expiring_within_days": expiring_within_days,
+            "channel_ids": channel_ids,
+            "auto_sync": auto_sync,
+        }
+
+        def _handler(
+            c: MirthClient, _p: EnvironmentProfile, ws: Path
+        ) -> Awaitable[dict[str, Any]]:
+            return ssl_audit.audit_certificates(
+                c,
+                ws,
+                alias_filter=alias_filter,
+                usage_type=usage_type,
+                blast_radius=blast_radius,
+                expiring_within_days=expiring_within_days,
+                known_aliases=known_aliases,
+                channel_ids=channel_ids,
+                auto_sync=auto_sync,
+            )
+
+        if targets is not None:
+            return await _execute_multi_target("audit_certificates", targets, params, _handler)
+        return await _execute("audit_certificates", target, {**params, "target": target}, _handler)
+
+    @mcp.tool()
+    async def audit_ssl_posture(
+        severity: str | None = None,
+        include_hardcoded_secrets: bool = True,
+        expiring_within_days: int = 30,
+        channel_ids: list[str] | None = None,
+        auto_sync: bool = True,
+        target: str | None = None,
+        targets: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Audit weak TLS protocols/ciphers, trust bypasses, cert expiry, and secret leaks.
+
+        Supports multi-target parallel sweeps via targets=['dev','prod'] or targets=['*'].
+        """
+        if target is not None and targets is not None:
+            raise ToolError("Pass either target or targets, not both.")
+        params: dict[str, Any] = {
+            "severity": severity,
+            "include_hardcoded_secrets": include_hardcoded_secrets,
+            "expiring_within_days": expiring_within_days,
+            "channel_ids": channel_ids,
+            "auto_sync": auto_sync,
+        }
+
+        def _handler(
+            c: MirthClient, _p: EnvironmentProfile, ws: Path
+        ) -> Awaitable[dict[str, Any]]:
+            return ssl_audit.audit_ssl_posture(
+                c,
+                ws,
+                hub.redactor,
+                severity=severity,
+                include_hardcoded_secrets=include_hardcoded_secrets,
+                expiring_within_days=expiring_within_days,
+                channel_ids=channel_ids,
+                auto_sync=auto_sync,
+            )
+
+        if targets is not None:
+            return await _execute_multi_target("audit_ssl_posture", targets, params, _handler)
+        return await _execute("audit_ssl_posture", target, {**params, "target": target}, _handler)
+
+    @mcp.tool()
+    async def plan_certificate_rotation(
+        old_alias: str,
+        new_alias: str,
+        usage_type: Literal["both", "local", "trusted"] = "both",
+        channel_ids: list[str] | None = None,
+        include_dormant: bool = True,
+        auto_sync: bool = True,
+        target: str | None = None,
+        targets: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Read-only preview of bulk SSL alias rotation with redacted XML diffs.
+
+        Supports multi-target parallel sweeps via targets=['dev','prod'] or targets=['*'].
+        """
+        if target is not None and targets is not None:
+            raise ToolError("Pass either target or targets, not both.")
+        params: dict[str, Any] = {
+            "old_alias": old_alias,
+            "new_alias": new_alias,
+            "usage_type": usage_type,
+            "channel_ids": channel_ids,
+            "include_dormant": include_dormant,
+            "auto_sync": auto_sync,
+        }
+
+        def _handler(
+            c: MirthClient, _p: EnvironmentProfile, ws: Path
+        ) -> Awaitable[dict[str, Any]]:
+            return cert_rotation.plan_certificate_rotation(
+                c,
+                ws,
+                hub.redactor,
+                old_alias=old_alias,
+                new_alias=new_alias,
+                usage_type=usage_type,
+                channel_ids=channel_ids,
+                include_dormant=include_dormant,
+                auto_sync=auto_sync,
+            )
+
+        if targets is not None:
+            return await _execute_multi_target(
+                "plan_certificate_rotation", targets, params, _handler
+            )
+        return await _execute(
+            "plan_certificate_rotation", target, {**params, "target": target}, _handler
+        )
+
+    @mcp.tool()
+    async def apply_certificate_rotation(
+        old_alias: str | None = None,
+        new_alias: str | None = None,
+        usage_type: Literal["both", "local", "trusted"] = "both",
+        channel_ids: list[str] | None = None,
+        include_dormant: bool = True,
+        dry_run: bool = True,
+        override: bool = False,
+        rollback_batch_id: str | None = None,
+        target: str | None = None,
+    ) -> dict[str, Any]:
+        """DEV-only bulk SSL alias rotation with snapshots and batch rollback (dry_run=true)."""
+        return await _execute(
+            "apply_certificate_rotation",
+            target,
+            {
+                "old_alias": old_alias,
+                "new_alias": new_alias,
+                "usage_type": usage_type,
+                "channel_ids": channel_ids,
+                "include_dormant": include_dormant,
+                "dry_run": dry_run,
+                "override": override,
+                "rollback_batch_id": rollback_batch_id,
+                "target": target,
+            },
+            lambda c, _p, ws: cert_rotation.apply_certificate_rotation(
+                c,
+                ws,
+                hub.redactor,
+                old_alias=old_alias,
+                new_alias=new_alias,
+                usage_type=usage_type,
+                channel_ids=channel_ids,
+                include_dormant=include_dormant,
+                dry_run=dry_run,
+                override=override,
+                rollback_batch_id=rollback_batch_id,
+                standards_path=hub.settings.coding_standards_path(),
+            ),
         )
 
     @mcp.tool()

@@ -66,3 +66,22 @@ profiles:
     notes: >
       labs/mirthoss (nextgenhealthcare/connect:4.5.2) on 127.0.0.1:19443.
       Password via MIRTHCRAFT_MIRTH_PASSWORD_FILE (labs/mirthoss/secrets/admin_password).
+
+  # BridgeLink OSS lab (ADR-0015 / MC-156). Enable after `labs/bridgelink` is up.
+  bridgelink:
+    display_name: BridgeLink OSS lab (Innovar Healthcare)
+    base_url: https://127.0.0.1:20443
+    username: admin
+    password_env: MIRTHCRAFT_BRIDGELINK_PASSWORD
+    password_file_env: MIRTHCRAFT_BRIDGELINK_PASSWORD_FILE
+    verify_ssl: false
+    policy: DEV
+    enabled: true
+    allowed_test_hosts:
+      - 127.0.0.1
+      - localhost
+      - "::1"
+    notes: >
+      labs/bridgelink (innovarhealthcare/bridgelink:26.9.0) on 127.0.0.1:20443.
+      Password via MIRTHCRAFT_BRIDGELINK_PASSWORD_FILE
+      (labs/bridgelink/secrets/admin_password).

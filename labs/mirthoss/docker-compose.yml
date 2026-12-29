@@ -24,7 +24,8 @@ services:
       - "127.0.0.1:17661:6661"
       # MLLP/test listener range for host + sibling containers (OpenHands, etc.).
       # Bound on all interfaces so docker-bridge clients can use host-gateway:6660-6670.
-      # Avoids oielab 6671-6680. Channel listeners must bind these ports inside Connect.
+      # Avoids oielab 6671-6680 and bridgelink 6681-6690.
+      # Channel listeners must bind these ports inside Connect.
       - "6660-6670:6660-6670"
     volumes:
       - mirthoss_appdata:/opt/connect/appdata

@@ -24,7 +24,7 @@ from mirthcraft.config import (
 from mirthcraft.core.paths import ensure_under
 from mirthcraft.tools.doctor import DoctorReport, run_doctor
 
-PresetName = Literal["standard", "oielab", "mirth_oss", "custom"]
+PresetName = Literal["standard", "oielab", "mirth_oss", "bridgelink", "custom"]
 PROFILE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
 PRESETS: dict[str, dict[str, Any]] = {
@@ -41,6 +41,11 @@ PRESETS: dict[str, dict[str, Any]] = {
     "mirth_oss": {
         "display_name": "Local Mirth Connect (mirthoss)",
         "base_url": "https://127.0.0.1:19443",
+        "verify_ssl": False,
+    },
+    "bridgelink": {
+        "display_name": "Local BridgeLink (bridgelink)",
+        "base_url": "https://127.0.0.1:20443",
         "verify_ssl": False,
     },
 }
@@ -130,6 +135,8 @@ def _scoped_env_names(profile: str, policy: PolicyProfile) -> tuple[str, str]:
         return "MIRTHCRAFT_PROD_PASSWORD", "MIRTHCRAFT_PROD_PASSWORD_FILE"
     if profile == "mirth_oss":
         return "MIRTHCRAFT_MIRTH_PASSWORD", "MIRTHCRAFT_MIRTH_PASSWORD_FILE"
+    if profile == "bridgelink":
+        return "MIRTHCRAFT_BRIDGELINK_PASSWORD", "MIRTHCRAFT_BRIDGELINK_PASSWORD_FILE"
     if profile == "dev":
         return "MIRTHCRAFT_PASSWORD", "MIRTHCRAFT_PASSWORD_FILE"
     safe = profile.upper().replace("-", "_")
@@ -298,7 +305,7 @@ def run_init(
 
     # Explicit TLS override: only --insecure (non-interactive) or interactive answer.
     # Non-interactive without --insecure leaves tls_answer=None so preset verify_ssl wins
-    # (oielab/mirth_oss stay verify_ssl=false; MC-100).
+    # (oielab/mirth_oss/bridgelink stay verify_ssl=false; MC-100).
     tls_answer: bool | None = True if (non_interactive and insecure) else None
     ask_write_cursor = False
 
@@ -310,12 +317,14 @@ def run_init(
         print("  2) Custom URL")
         print("  3) Local oielab :18443")
         print("  4) Local mirthoss :19443")
+        print("  5) Local bridgelink :20443")
         choice = _prompt("Choose preset", "1")
         preset_map: dict[str, PresetName] = {
             "1": "standard",
             "2": "custom",
             "3": "oielab",
             "4": "mirth_oss",
+            "5": "bridgelink",
         }
         preset = preset_map.get(choice, "custom")
         if preset == "custom":

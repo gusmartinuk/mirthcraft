@@ -27,11 +27,17 @@ python scripts/smoke_oielab.py
 | `MIRTHCRAFT_PASSWORD=$(cat …)` inside `.env` | **No** | Literal `$(cat …)` is sent as password |
 | Falling back to `MIRTHCRAFT_PASSWORD` on `PROD` | **No** | Blocked; use `MIRTHCRAFT_PROD_PASSWORD` / file |
 
-## Smoke script
+## Smoke scripts
 
-`scripts/smoke_oielab.py` auto-tries `../OpenIntegration/secrets/admin_password` when no password is configured. It exits `0` with `SKIP` if oielab is down (so CI remains offline-friendly).
+| Lab | Password file env | Default auto-path |
+| --- | --- | --- |
+| oielab (`dev`) | `MIRTHCRAFT_PASSWORD_FILE` | `../OpenIntegration/secrets/admin_password` |
+| mirthoss | `MIRTHCRAFT_MIRTH_PASSWORD_FILE` | `labs/mirthoss/secrets/admin_password` |
+| bridgelink | `MIRTHCRAFT_BRIDGELINK_PASSWORD_FILE` | `labs/bridgelink/secrets/admin_password` |
+
+Each smoke exits `0` with `SKIP` if the lab is down (CI stays offline-friendly).
 
 ---
-Updated: 2026-12-05T16:10:00Z  
+Updated: 2026-12-11T13:40:00Z  
 AI: Composer (Cursor)  
-Change: Documented password_file wiring for oielab (MC-050).
+Change: Documented mirthoss/bridgelink scoped password files (MC-156).

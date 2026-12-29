@@ -39,7 +39,7 @@ Read-only tools for inspecting engine health, channel catalogs, network/FTP/DB/d
 
 ## `list_channels`
 
-**Purpose:** List all channels with `id`, `name`, `revision` (`null` when absent on summary endpoints), and live dashboard `state` (`STARTED`, `STOPPED`, `PAUSED`, or `null` for undeployed). Uses lightweight `idsAndNames` + `statuses` so one corrupted channel XML never breaks listing.
+**Purpose:** List all channels with `id`, `name`, `revision` (`null` when absent on summary endpoints), and live dashboard `state` (`STARTED`, `STOPPED`, `PAUSED`, or `null` for undeployed). Uses lightweight `idsAndNames` + `statuses` so one corrupted channel XML never breaks listing. Supports filtering and pagination to keep LLM context compact.
 
 - **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
 
@@ -47,6 +47,10 @@ Read-only tools for inspecting engine health, channel catalogs, network/FTP/DB/d
 
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
+| `name_contains` | `str \| null` | No | `null` | Case-insensitive substring filter on channel name. |
+| `state` | `str \| null` | No | `null` | Comma-separated state filter (e.g. `STARTED`, `STOPPED`, `UNDEPLOYED`). |
+| `limit` | `int \| null` | No | `null` | Optional maximum number of rows returned. |
+| `offset` | `int` | No | `0` | Pagination offset (`>= 0`). |
 | `target` | `str \| null` | No | Active default | Server profile key (Hub MCP). |
 
 ### Example Output
@@ -265,5 +269,168 @@ Read-only tools for inspecting engine health, channel catalogs, network/FTP/DB/d
     "sftp.password": "[REDACTED]",
     "webhook.signing": "[REDACTED]"
   }
+}
+```
+
+---
+
+## `search_workspace`
+
+**Purpose:** Run secret-scrubbed plain-text or regex searches across synced channels, SSL/TLS settings, connectors, JS scripts, Code Templates, global scripts, and masked Configuration Map entries without giving agents raw filesystem access. Supports parallel multi-target sweeps via `targets` on the Control Center Hub.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `query` | `str` | Yes | - | Search literal or regular expression (max 500 chars). |
+| `regex` | `bool` | No | `false` | Interpret `query` as a regular expression. |
+| `case_sensitive` | `bool` | No | `false` | Match case strictly when `true`. |
+| `scopes` | `list[str] \| str \| null` | No | `"all"` | Comma-separated or list of scopes: `all`, `channels`, `ssl`, `connectors`, `scripts`, `code_templates`, `global_scripts`, `config_map`. |
+| `state` | `str \| null` | No | `null` | Filter channels by state (e.g. `STARTED`, `STOPPED`, `UNDEPLOYED`). |
+| `enabled_only` | `bool` | No | `false` | Include only enabled channels and enabled connectors. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `auto_sync` | `bool` | No | `true` | Run revision-aware incremental pull before searching. |
+| `max_matches` | `int` | No | `100` | Result limit (capped at `250`). |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (e.g. `["dev","prod"]` or `["*"]`, Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "query": "TLSv1.1",
+  "regex": false,
+  "scopes": ["ssl"],
+  "channels_scanned": 42,
+  "matched_channels": 1,
+  "total_matches": 1,
+  "truncated": false,
+  "matches": [
+    {
+      "scope": "ssl",
+      "location": "channels/adt-relay/ssl/destination:Partner HTTPS Sender",
+      "line": 12,
+      "snippet": "<string>TLSv1.1</string>",
+      "channel_id": "ch-relay-001",
+      "channel_name": "ADT Relay",
+      "state": "STARTED",
+      "connector_name": "Partner HTTPS Sender",
+      "connector_role": "destination",
+      "connector_enabled": true
+    }
+  ]
+}
+```
+
+---
+
+## `audit_certificates`
+
+**Purpose:** Cross-reference SSL certificate aliases (from channel XML and, when available, the server SSL Manager REST API or `known_aliases`) against every connector and classify blast radius as `CRITICAL` (`STARTED` + channel enabled + connector enabled + SSL enabled), `DORMANT`, or `ORPHAN`, distinguishing `local_certificate` vs `trusted_certificate`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `alias_filter` | `str \| null` | No | `null` | Comma-separated case-insensitive alias substrings. |
+| `usage_type` | `str` | No | `"all"` | `all`, `local`, or `trusted`. |
+| `blast_radius` | `str \| null` | No | `null` | Filter by `CRITICAL`, `DORMANT`, or `ORPHAN`. |
+| `expiring_within_days` | `int \| null` | No | `null` | Keep only certificates expiring within N days (when expiry metadata is available). |
+| `known_aliases` | `list[str] \| null` | No | `null` | Optional manual alias list for detecting `ORPHAN` certs when SSL Manager API is unavailable. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `auto_sync` | `bool` | No | `true` | Run incremental pull before auditing. |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channels_scanned": 42,
+  "total_certificates": 2,
+  "by_blast_radius": { "CRITICAL": 1, "DORMANT": 0, "ORPHAN": 1 },
+  "ssl_manager_api": { "available": false, "source_paths": [], "detail": "SSL Manager REST endpoint unavailable." },
+  "certificates": [
+    { "alias": "partner-live-2026", "blast_radius": "CRITICAL", "usage_roles": ["local_certificate"], "critical_count": 2, "dormant_count": 0, "total_usages": 2 }
+  ]
+}
+```
+
+---
+
+## `audit_ssl_posture`
+
+**Purpose:** Scan TLS configurations, certificate expiry (when exposed by SSL Manager), deprecated protocols (`SSLv2Hello`, `SSLv2`, `SSLv3`, `TLSv1`, `TLSv1.0`, `TLSv1.1`), weak ciphers, `trustAllCertificates`, `allowExpiredCertificates`, disabled hostname verification, and hardcoded secrets in connector XML and JS scripts (never returning raw secret values).
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `severity` | `str \| null` | No | `null` | Comma-separated severity filter (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`). |
+| `include_hardcoded_secrets` | `bool` | No | `true` | Scan connector XML and JS scripts for non-parameterized credentials. |
+| `expiring_within_days` | `int` | No | `30` | Threshold for `EXPIRING_CERTIFICATE` findings. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `auto_sync` | `bool` | No | `true` | Run incremental pull before auditing. |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "channels_scanned": 42,
+  "ssl_connectors_scanned": 9,
+  "total_findings": 1,
+  "by_severity": { "HIGH": 1 },
+  "by_rule": { "WEAK_TLS_PROTOCOL": 1 },
+  "findings": [
+    { "rule": "WEAK_TLS_PROTOCOL", "severity": "HIGH", "channel_name": "ADT Relay", "connector_name": "Partner HTTPS Sender", "protocols": ["TLSv1.1"] }
+  ]
+}
+```
+
+---
+
+## `plan_certificate_rotation`
+
+**Purpose:** Read-only dry-run planner that locates every connector referencing `old_alias`, computes blast radius, and returns secret-scrubbed unified XML diff previews before changing anything. Safe on `DEV`, `TEST`, and `PROD`.
+
+- **Policy:** `DEV`, `TEST`, `PROD` · **Capability:** `read`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `old_alias` | `str` | Yes | - | Existing certificate alias to replace. |
+| `new_alias` | `str` | Yes | - | Replacement certificate alias. |
+| `usage_type` | `str` | No | `"both"` | `both`, `local`, or `trusted`. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `include_dormant` | `bool` | No | `true` | Include dormant/stopped/disabled connectors in the plan. |
+| `auto_sync` | `bool` | No | `true` | Run incremental pull before planning. |
+| `target` | `str \| null` | No | Active default | Single server profile key (Hub MCP). |
+| `targets` | `list[str] \| null` | No | `null` | Parallel multi-target sweep (Hub MCP only). |
+
+### Example Output
+
+```json
+{
+  "ok": true,
+  "action": "plan",
+  "old_alias": "partner-test-2025",
+  "new_alias": "partner-test-2026",
+  "channels_scanned": 42,
+  "channels_affected": 2,
+  "connectors_affected": 3,
+  "critical_connectors": 2,
+  "dormant_connectors": 1
 }
 ```

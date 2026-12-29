@@ -1,6 +1,6 @@
 # MirthCraft Documentation & Reference Book
 
-**MirthCraft** (`v0.6.0`) is a zero-trust, Apache-2.0 open-source **Model Context Protocol (MCP) bridge and Control Center Hub** for **Mirth Connect** and **Eclipse Open Integration Engine (OIE)**.
+**MirthCraft** (`v0.7.0`) is a zero-trust, Apache-2.0 open-source **Model Context Protocol (MCP) bridge and Control Center Hub** for **Mirth Connect** and **Eclipse Open Integration Engine (OIE)**.
 
 It turns AI coding assistants (Cursor, VS Code Copilot, OpenHands, Antigravity, Claude Code) into safe, policy-governed healthcare integration engineers without exposing raw credentials, unredacted PHI, or fragile hand-written XStream XML.
 
@@ -10,7 +10,7 @@ It turns AI coding assistants (Cursor, VS Code Copilot, OpenHands, Antigravity, 
 | --- | --- | --- |
 | **Getting Started** | Install, unlock the Master Vault, and connect your IDE or OpenHands in under 5 minutes. | [Quickstart](QUICKSTART.md) · [IDE & OpenHands Wiring](MCP.md) |
 | **How-To Cookbooks** | Step-by-step recipes for real hospital integration workflows (migration, synthetic replay, impact analysis, Java 17 upgrades). | [Integration Cookbooks](guides/cookbooks.md) · [Cross-Server Migration](lab/CROSS_SERVER_MIGRATION.md) |
-| **Reference Book** | Every single one of the **35 MCP tools**, **18 guided workflows**, and **CLI commands** with parameter tables and realistic JSON outputs. | [MCP Tool Reference](reference/index.md) · [18 Guided Workflows](reference/workflows.md) · [CLI Reference](reference/cli.md) |
+| **Reference Book** | Every single one of the **40 MCP tools**, **21 guided workflows**, and **CLI commands** with parameter tables and realistic JSON outputs. | [MCP Tool Reference](reference/index.md) · [21 Guided Workflows](reference/workflows.md) · [CLI Reference](reference/cli.md) |
 | **Architecture & Security** | Zero-trust policy gates, `scrypt` + `AES-256-GCM` Master Vault, PHI redaction, and patch-based `.mirth_base.xml` authoring. | [Technical Spec](SPEC.md) · [ADR-0014 Control Center Hub](adr/0014-control-center-hub-and-revision-history.md) |
 
 ## Quick Launch
@@ -29,5 +29,5 @@ uvx mirthcraft
 
 Machine-readable indexes of this entire reference book are published at the site root:
 
-- [`llms.txt`](llms.txt): Concise index of all reference pages, 35 MCP tools, and 18 workflow codes.
+- [`llms.txt`](llms.txt): Concise index of all reference pages, 40 MCP tools, and 21 workflow codes.
 - [`llms-full.txt`](llms-full.txt): Single concatenated Markdown reference book ready for direct LLM context ingestion.

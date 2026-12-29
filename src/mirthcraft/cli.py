@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     init_cmd.add_argument(
         "--preset",
         default="standard",
-        choices=("standard", "oielab", "mirth_oss", "custom"),
+        choices=("standard", "oielab", "mirth_oss", "bridgelink", "custom"),
     )
     init_cmd.add_argument("--url", default=None, help="Override base URL")
     init_cmd.add_argument("--username", default="admin")

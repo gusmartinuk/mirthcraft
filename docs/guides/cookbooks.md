@@ -1,6 +1,6 @@
 # Integration Cookbooks (How-To Guides)
 
-Real-world step-by-step recipes using MirthCraft's 35 MCP tools and 18 guided workflows.
+Real-world step-by-step recipes using MirthCraft's 40 MCP tools and 21 guided workflows.
 
 ---
 
@@ -63,3 +63,23 @@ Before modifying a shared helper or stopping an inbound channel:
 **Workflow code:** `4B` (`/mirth-migrate-channel`)
 
 See the dedicated [Cross-Server Migration Case Study](../lab/CROSS_SERVER_MIGRATION.md) for the complete version-compatibility matrix and port-remapping walkthrough.
+
+---
+
+## 6. SSL Certificate Inventory, TLS Posture Audit & Safe Bulk Rotation
+
+**Workflow codes:** `1G` (`/mirth-search-workspace`), `4F` (`/mirth-ssl-cert-audit`), `4G` (`/mirth-cert-rotation`)
+
+1. **Search across all servers without raw disk access:**
+   - `search_workspace(query="TLSv1\\.1", regex=true, scopes="ssl", enabled_only=true, targets=["dev","prep","prod"])`
+   - Text is scrubbed **before** matching so hardcoded passwords, PEM keys, and auth headers are never returned or leaked via search.
+2. **Classify certificates by blast radius:**
+   - `audit_certificates(alias_filter="partner", expiring_within_days=30, targets=["*"])`
+   - Groups aliases into `CRITICAL` (`STARTED` + enabled channel + enabled connector + SSL enabled), `DORMANT`, and `ORPHAN` (distinguishing `local_certificate` vs `trusted_certificate`). Pass `known_aliases=[...]` when the server's SSL Manager REST API is absent.
+3. **Check TLS hygiene and hardcoded secrets:**
+   - `audit_ssl_posture(expiring_within_days=30, include_hardcoded_secrets=true, targets=["*"])`
+   - Flags expired/expiring certs, deprecated protocols (`SSLv2Hello`, `SSLv3`, `TLSv1`, `TLSv1.1`), weak ciphers, `trustAllCertificates`, `allowExpiredCertificates`, disabled hostname verification, and non-parameterized credentials (never echoing secret values).
+4. **Plan rotation safely everywhere, apply only on DEV:**
+   - Preview on `DEV`, `TEST`, or `PROD`: `plan_certificate_rotation(old_alias="partner-2025", new_alias="partner-2026", usage_type="both")`
+   - Apply on `DEV` after confirmation: `apply_certificate_rotation(old_alias="partner-2025", new_alias="partner-2026", dry_run=false)` (records `pre_push`/`post_push` snapshots and returns `batch_id`).
+   - One-command rollback if needed: `apply_certificate_rotation(rollback_batch_id="<batch_id>", dry_run=false)`.

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+from cryptography import x509
 from lxml import etree
 
 from mirthcraft.client.endpoints import (
@@ -692,6 +694,189 @@ class MirthClient:
             params={"returnErrors": "true" if return_errors else "false"},
             accept="application/json, application/xml, */*",
         )
+
+    async def get_ssl_certificates(self) -> dict[str, Any]:
+        """Best-effort probe for Mirth SSL Manager certificate inventory.
+
+        Returns ``{"available": False, "certificates": [], "detail": ...}`` without
+        raising when the SSL extension is absent or restricted (HTTP 403/404/405).
+        """
+        certs: list[dict[str, Any]] = []
+        source_paths: list[str] = []
+        errors: list[str] = []
+
+        try:
+            resp = await self.request(
+                "GET",
+                ApiPaths.SSL_CERTIFICATES,
+                accept="application/json, application/xml, */*",
+            )
+            data = _as_json(resp)
+            certs.extend(_parse_ssl_cert_payload(data, default_store="unknown"))
+            source_paths.append(ApiPaths.SSL_CERTIFICATES)
+            return {
+                "available": True,
+                "source_paths": source_paths,
+                "certificates": certs,
+                "detail": None,
+            }
+        except MirthApiError as exc:
+            if exc.status_code not in {403, 404, 405, 501}:
+                return {
+                    "available": False,
+                    "source_paths": [],
+                    "certificates": [],
+                    "detail": exc.format_summary(),
+                }
+            errors.append(exc.format_summary())
+
+        for path, store_label in (
+            (ApiPaths.SSL_KEYSTORE, "local"),
+            (ApiPaths.SSL_TRUSTSTORE, "trusted"),
+        ):
+            try:
+                resp = await self.request(
+                    "GET",
+                    path,
+                    accept="application/json, application/xml, */*",
+                )
+                data = _as_json(resp)
+                certs.extend(_parse_ssl_cert_payload(data, default_store=store_label))
+                source_paths.append(path)
+            except MirthApiError as exc:
+                errors.append(exc.format_summary())
+
+        if source_paths:
+            return {
+                "available": True,
+                "source_paths": source_paths,
+                "certificates": certs,
+                "detail": "; ".join(errors) if errors else None,
+            }
+        return {
+            "available": False,
+            "source_paths": [],
+            "certificates": [],
+            "detail": (
+                "SSL Manager REST endpoint unavailable on this server "
+                f"({'; '.join(errors) if errors else 'no response'})."
+            ),
+        }
+
+
+def _parse_cert_expiry(raw_val: Any) -> str | None:
+    if raw_val is None or raw_val == "":
+        return None
+    if isinstance(raw_val, (int, float)):
+        secs = raw_val / 1000.0 if raw_val > 1e12 else float(raw_val)
+        return datetime.fromtimestamp(secs, tz=UTC).isoformat().replace("+00:00", "Z")
+    text = str(raw_val).strip()
+    if not text:
+        return None
+    if text.isdigit():
+        num = int(text)
+        secs = num / 1000.0 if num > 1e12 else float(num)
+        return datetime.fromtimestamp(secs, tz=UTC).isoformat().replace("+00:00", "Z")
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=UTC)
+        return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
+    except ValueError:
+        return text
+
+
+def _extract_pem_expiry(pem_text: str) -> str | None:
+    if "BEGIN CERTIFICATE" not in pem_text:
+        return None
+    try:
+        cert = x509.load_pem_x509_certificate(pem_text.encode("utf-8"))
+        return cert.not_valid_after_utc.isoformat().replace("+00:00", "Z")
+    except Exception:  # noqa: BLE001 - malformed PEM ignored gracefully
+        return None
+
+
+def _parse_ssl_cert_payload(data: Any, *, default_store: str) -> list[dict[str, Any]]:
+    """Extract normalized {alias, store, not_after, subject, issuer} rows from SSL API payloads."""
+    if not data:
+        return []
+    rows: list[dict[str, Any]] = []
+
+    def _handle_entry(alias_hint: str, obj: Any) -> None:
+        if isinstance(obj, str):
+            pem_exp = _extract_pem_expiry(obj)
+            if alias_hint:
+                rows.append(
+                    {
+                        "alias": alias_hint,
+                        "store": default_store,
+                        "not_after": pem_exp,
+                        "subject": None,
+                        "issuer": None,
+                    }
+                )
+            return
+        if not isinstance(obj, dict):
+            return
+        alias = str(obj.get("alias") or obj.get("name") or alias_hint or "").strip()
+        if not alias:
+            return
+        raw_store = str(obj.get("store") or obj.get("type") or default_store).strip().lower()
+        if any(tok in raw_store for tok in ("key", "local", "private", "client", "identity")):
+            store = "local"
+        elif any(tok in raw_store for tok in ("trust", "public", "ca", "server")):
+            store = "trusted"
+        else:
+            store = default_store
+        not_after = _parse_cert_expiry(
+            obj.get("notAfter")
+            or obj.get("not_after")
+            or obj.get("validTo")
+            or obj.get("expirationDate")
+            or obj.get("expiresAt")
+            or obj.get("expiry")
+        )
+        pem_val = obj.get("pem") or obj.get("certificate") or obj.get("encoded")
+        if not_after is None and isinstance(pem_val, str):
+            not_after = _extract_pem_expiry(pem_val)
+        rows.append(
+            {
+                "alias": alias,
+                "store": store,
+                "not_after": not_after,
+                "subject": str(obj["subject"]) if obj.get("subject") else None,
+                "issuer": str(obj["issuer"]) if obj.get("issuer") else None,
+            }
+        )
+
+    if isinstance(data, list):
+        for item in data:
+            _handle_entry("", item)
+        return rows
+
+    if isinstance(data, dict):
+        # XStream <map><entry><string>alias</string>...</entry></map>
+        if "map" in data and isinstance(data["map"], dict):
+            normalized = _normalize_map(data)
+            for k, v in normalized.items():
+                _handle_entry(str(k), v)
+            return rows
+        for list_key in ("certificates", "list", "entries", "items"):
+            val = data.get(list_key)
+            if isinstance(val, list):
+                for item in val:
+                    _handle_entry("", item)
+                return rows
+            if isinstance(val, dict):
+                return _parse_ssl_cert_payload(val, default_store=default_store)
+        if any(k in data for k in ("alias", "name")):
+            _handle_entry("", data)
+            return rows
+        # Dict keyed by alias -> cert metadata or PEM string
+        for k, v in data.items():
+            if isinstance(v, (dict, str)):
+                _handle_entry(str(k), v)
+    return rows
 
 
 def _guid_set_xml(ids: list[str]) -> bytes:

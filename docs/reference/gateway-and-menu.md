@@ -58,7 +58,7 @@ None.
 
 ## `mirthcraft_menu`
 
-**Purpose:** Interactive Lotus 1-2-3 / T-code workflow menu. Call with no arguments to display the grouped menu of 18 built-in workflows (`1A`..`4E`) plus any user custom prompts (`5A`..). Pass a short code (e.g. `"1B"`) or workflow slug to receive guided interview questions, tool sequence, and prompt template.
+**Purpose:** Interactive Lotus 1-2-3 / T-code workflow menu. Call with no arguments to display the grouped menu of 21 built-in workflows (`1A`..`4G`) plus any user custom prompts (`5A`..). Pass a short code (e.g. `"1B"`, `"1G"`, `"4F"`, `"4G"`) or workflow slug to receive guided interview questions, tool sequence, and prompt template.
 
 - **Policy:** All (read-only)
 - **Capability:** Always allowed
@@ -67,7 +67,7 @@ None.
 
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `code` | `str \| null` | No | `null` | Short code (e.g. `"1B"`, `"1E"`, `"2D"`, `"4E"`) or workflow ID (e.g. `"mirth-connection-map"`). Omit to list all groups. |
+| `code` | `str \| null` | No | `null` | Short code (e.g. `"1B"`, `"1E"`, `"1G"`, `"2D"`, `"4E"`, `"4F"`, `"4G"`) or workflow ID (e.g. `"mirth-connection-map"`). Omit to list all groups. |
 
 ### Example Chat Prompts
 

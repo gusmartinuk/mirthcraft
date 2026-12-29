@@ -77,7 +77,19 @@ async def get_server_info(client: MirthClient) -> dict[str, Any]:
     }
 
 
-async def list_channels(client: MirthClient) -> list[dict[str, Any]]:
+async def list_channels(
+    client: MirthClient,
+    *,
+    name_contains: str | None = None,
+    state: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[dict[str, Any]]:
+    if offset < 0:
+        raise ValueError("offset must be >= 0")
+    if limit is not None and limit <= 0:
+        raise ValueError("limit must be > 0")
+
     summaries = await client.list_channel_summaries()
     status_rows = await client.get_channel_statuses()
     statuses: dict[str, dict[str, Any]] = {}
@@ -90,20 +102,38 @@ async def list_channels(client: MirthClient) -> list[dict[str, Any]]:
         )
         if channel_id:
             statuses[str(channel_id)] = item
+
+    name_needle = name_contains.strip().lower() if name_contains and name_contains.strip() else None
+    wanted_states = (
+        {tok.strip().upper() for tok in state.split(",") if tok.strip()}
+        if state and state.strip()
+        else None
+    )
+
     result: list[dict[str, Any]] = []
     for channel in summaries:
         channel_id = str(channel.get("id") or "")
+        cname = channel.get("name")
         status = statuses.get(channel_id) or {}
+        ch_state = status.get("state") or status.get("status") or status.get("channelState")
+        if name_needle is not None and name_needle not in str(cname or "").lower():
+            continue
+        if wanted_states is not None:
+            eff_state = str(ch_state or "UNDEPLOYED").upper()
+            if eff_state not in wanted_states:
+                continue
         result.append(
             {
                 "id": channel_id,
-                "name": channel.get("name"),
+                "name": cname,
                 "description": None,
                 "revision": status.get("revision"),
-                "state": status.get("state") or status.get("status") or status.get("channelState"),
+                "state": ch_state,
             }
         )
-    return result
+    if limit is not None:
+        return result[offset : offset + limit]
+    return result[offset:]
 
 
 async def get_channel_topology(

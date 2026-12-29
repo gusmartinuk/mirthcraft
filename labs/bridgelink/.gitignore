@@ -1,0 +1,10 @@
+# Local lab secrets: never commit
+secrets/
+*.password
+.env
+
+# Operator-dropped extension ZIPs (keep README + .gitkeep)
+custom-extensions/*.zip
+custom-extensions/**/*.zip
+!custom-extensions/README.md
+!custom-extensions/.gitkeep

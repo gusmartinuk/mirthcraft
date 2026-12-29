@@ -30,6 +30,20 @@ def test_control_center_html_has_no_dom_xss_sinks() -> None:
     assert "onsubmit=" not in html
 
 
+def test_control_center_html_reconciles_pairings_without_wiping_input() -> None:
+    html = resources.files("mirthcraft.data").joinpath("control_center.html").read_text(
+        encoding="utf-8"
+    )
+    assert "dataset.requestId" in html
+    assert "pairingDrafts" in html
+    assert "lastServersSig" in html
+    assert "lastIdeSig" in html
+    start = html.index("function renderPairings(")
+    end = html.index("function renderClients(", start)
+    render_pairings_src = html[start:end]
+    assert "root.replaceChildren()" not in render_pairings_src
+
+
 def test_control_center_refuses_non_loopback_bind(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="loopback"):
         create_control_center_app(home_dir=tmp_path, host="0.0.0.0")

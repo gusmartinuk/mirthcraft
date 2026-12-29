@@ -109,3 +109,39 @@ Lint-gated, dry-run-by-default write tools. Never registered under `PROD` and re
   "new_revision": 9
 }
 ```
+
+---
+
+## `apply_certificate_rotation`
+
+**Purpose:** DEV-only bulk SSL certificate alias rotation that patches existing channel XStream XML in-place (preserving structure and avoiding duplicate `<trustedCertificates>` entries), enforces optimistic revision locking, records `pre_push` and `post_push` snapshots, writes a batch manifest under `.history/rotations/<batch_id>.json`, and supports single-command batch rollback via `rollback_batch_id`.
+
+- **Policy:** `DEV` only · **Capability:** `write`
+
+### Parameters
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `old_alias` | `str \| null` | No | `null` | Existing certificate alias to replace (required unless `rollback_batch_id` is set). |
+| `new_alias` | `str \| null` | No | `null` | Replacement certificate alias (required unless `rollback_batch_id` is set). |
+| `usage_type` | `str` | No | `"both"` | `both`, `local`, or `trusted`. |
+| `channel_ids` | `list[str] \| null` | No | `null` | Optional subset of channel UUIDs. |
+| `include_dormant` | `bool` | No | `true` | Include dormant/stopped/disabled connectors. |
+| `dry_run` | `bool` | No | `true` | Preview diffs without modifying the server when `true`. |
+| `override` | `bool` | No | `false` | Bypass optimistic revision lock when explicitly requested. |
+| `rollback_batch_id` | `str \| null` | No | `null` | Restore all channels recorded in a prior rotation batch manifest. |
+| `target` | `str \| null` | No | Active default | Single DEV server profile key (never writes across multiple targets). |
+
+### Example Output (`dry_run=false`)
+
+```json
+{
+  "ok": true,
+  "action": "applied",
+  "dry_run": false,
+  "batch_id": "rot-20261229T140000Z-a1b2c3",
+  "channels_updated": 2,
+  "channels_failed": 0,
+  "affected_channel_ids": ["ch-relay-001", "ch-relay-002"]
+}
+```

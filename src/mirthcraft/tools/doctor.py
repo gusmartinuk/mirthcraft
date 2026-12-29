@@ -144,7 +144,7 @@ async def _live_probe(
     )
     port_hint = (
         "Standard Mirth/OIE HTTPS is often :8443; local oielab uses :18443; "
-        "mirthoss uses :19443."
+        "mirthoss uses :19443; bridgelink uses :20443."
     )
     try:
         async with MirthClient(profile, defaults, password=password) as client:

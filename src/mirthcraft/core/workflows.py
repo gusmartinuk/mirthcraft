@@ -744,6 +744,130 @@ def _builtin_workflows() -> list[WorkflowDefinition]:
                 "paths, line numbers, and replacement snippets."
             ),
         ),
+        WorkflowDefinition(
+            id="mirth-search-workspace",
+            code="1G",
+            group="1. Discovery & Inventory",
+            title="Search Channels, SSL, Connectors & Scripts",
+            description=(
+                "Secret-scrubbed full-text or regex search across channels, SSL config, "
+                "connectors, scripts, code templates, global scripts, and masked ConfigMap."
+            ),
+            tools=["search_workspace"],
+            questions=[
+                "Which server profile (or targets=['*'] across enabled servers)?",
+                "What text or regex should I search for (cert alias, host, URL, ${ConfigMap})?",
+                "Should I restrict to specific scopes (ssl, connectors, scripts) or state=STARTED?",
+            ],
+            fields=[
+                WorkflowField(name="target", label="Server", kind="server", default=""),
+                WorkflowField(
+                    name="query",
+                    label="Query / Regex",
+                    kind="text",
+                    placeholder="e.g. TLSv1.1 or my-cert-alias",
+                    required=True,
+                ),
+                WorkflowField(
+                    name="scopes",
+                    label="Scopes",
+                    kind="select",
+                    options=["all", "ssl", "connectors", "scripts", "code_templates", "config_map"],
+                    default="all",
+                ),
+            ],
+            prompt_template=(
+                "Search target '{target}' using search_workspace(query='{query}', "
+                "scopes='{scopes}'). Summarize matching channels, connector names, "
+                "enabled status, and scrubbed snippets without reading raw workspace files."
+            ),
+        ),
+        WorkflowDefinition(
+            id="mirth-ssl-cert-audit",
+            code="4F",
+            group="4. Authoring & Migration",
+            title="SSL Certificate Matrix & TLS Posture Audit",
+            description=(
+                "Classify certificates as CRITICAL/DORMANT/ORPHAN and flag weak TLS protocols, "
+                "trustAllCertificates, allowExpiredCertificates, disabled hostname verification, "
+                "and hardcoded secrets."
+            ),
+            tools=["audit_certificates", "audit_ssl_posture"],
+            questions=[
+                "Which server profile (or multi-target list like ['dev','prod'])?",
+                "Filter by specific certificate aliases or expiring_within_days?",
+                "Include hardcoded secret checks in connector XML and JS scripts?",
+            ],
+            fields=[
+                WorkflowField(name="target", label="Server", kind="server", default=""),
+                WorkflowField(
+                    name="alias_filter",
+                    label="Alias filter (optional)",
+                    kind="text",
+                    placeholder="comma-separated substrings",
+                ),
+                WorkflowField(
+                    name="expiring_within_days",
+                    label="Expiring within days",
+                    kind="text",
+                    default="30",
+                ),
+            ],
+            prompt_template=(
+                "Run audit_certificates(alias_filter='{alias_filter}', "
+                "expiring_within_days={expiring_within_days}) and audit_ssl_posture("
+                "expiring_within_days={expiring_within_days}) on target '{target}'. "
+                "Present CRITICAL vs DORMANT vs ORPHAN certs (local vs trusted) and "
+                "rank TLS/secret posture findings by severity."
+            ),
+        ),
+        WorkflowDefinition(
+            id="mirth-cert-rotation",
+            code="4G",
+            group="4. Authoring & Migration",
+            title="Bulk SSL Certificate Rotation (Dry-Run + Rollback)",
+            description=(
+                "Preview XML diffs with plan_certificate_rotation on any environment, then "
+                "apply on DEV with pre/post snapshots and single-command batch rollback."
+            ),
+            tools=["plan_certificate_rotation", "apply_certificate_rotation", "deploy_channels"],
+            questions=[
+                "Which server profile?",
+                "What are the old_alias and new_alias values?",
+                "Rotate local certificates, trusted certificates, or both?",
+            ],
+            fields=[
+                WorkflowField(name="target", label="Server", kind="server", default=""),
+                WorkflowField(
+                    name="old_alias",
+                    label="Old alias",
+                    kind="text",
+                    placeholder="old-cert-2025",
+                    required=True,
+                ),
+                WorkflowField(
+                    name="new_alias",
+                    label="New alias",
+                    kind="text",
+                    placeholder="new-cert-2026",
+                    required=True,
+                ),
+                WorkflowField(
+                    name="usage_type",
+                    label="Usage type",
+                    kind="select",
+                    options=["both", "local", "trusted"],
+                    default="both",
+                ),
+            ],
+            prompt_template=(
+                "Plan certificate rotation on target '{target}' using "
+                "plan_certificate_rotation(old_alias='{old_alias}', new_alias='{new_alias}', "
+                "usage_type='{usage_type}'). Review blast radius and XML diffs first; only "
+                "if target is DEV and I confirm, run apply_certificate_rotation with "
+                "dry_run=false and record the rollback batch_id."
+            ),
+        ),
     ]
 
 

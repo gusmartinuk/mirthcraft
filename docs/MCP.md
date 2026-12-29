@@ -91,11 +91,11 @@ uvx mirthcraft connect --name "Cursor"
 - **Authentication:** `Authorization: Bearer <session_key>` (copied from the Control Center top bar, or minted via 1-click browser pairing). When the Master Vault is locked, `/mcp` fails closed with `HTTP 423 Locked` and returns the Control Center unlock URL.
 - **Legacy / headless HTTP mode:** `mirthcraft unlock <profile>` (per-profile RAM process) and `mirthcraft serve --transport http` with `MIRTHCRAFT_MCP_BEARER_TOKEN[_FILE]` remain supported ([lab/ISOLATED_HTTP_MCP.md](lab/ISOLATED_HTTP_MCP.md), [adr/0013-encrypted-profile-vault-and-local-ui.md](adr/0013-encrypted-profile-vault-and-local-ui.md)).
 
-## Dual-lab (oielab + mirthoss)
+## Multi-lab (oielab + mirthoss + bridgelink)
 
-Use **two MCP entries** (separate `MIRTHCRAFT_HOME` workspaces or `--target`). Combined recipe: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Cross-server channel migration guide & case study (Mirth 4.5.2 -> OIE 4.7.0): [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md). Labs: [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/OIELAB.md](lab/OIELAB.md).
+Use **separate MCP entries** (separate `MIRTHCRAFT_HOME` workspaces or `--target`). Combined recipe: [lab/DUAL_LAB_MCP.md](lab/DUAL_LAB_MCP.md). Cross-server channel migration guide & case study (Mirth 4.5.2 -> OIE 4.7.0): [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md). Labs: [lab/OIELAB.md](lab/OIELAB.md), [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md), [lab/BRIDGELINK.md](lab/BRIDGELINK.md).
 
-Single-process multi-profile `serve` is intentionally unsupported; two MCP entries keep policy and credentials isolated.
+Single-process multi-profile `serve` is intentionally unsupported; separate MCP entries keep policy and credentials isolated.
 
 ## Antigravity / OpenHands
 
@@ -111,18 +111,18 @@ pip install -e ".[dev]"
 # mcp.json command → absolute path to .venv/bin/mirthcraft  OR use uvx against a published build
 ```
 
-## MCP Tool Catalog (35 tools)
+## MCP Tool Catalog (40 tools)
 
 Every tool enforces strict argument allowlists (`extra=forbid`) and live policy/capability checks. Under `PROD`, write/deploy/control/test/rollback tools are omitted from `list_tools()`.
 
 | Category | Tools | Policy | Purpose |
 | --- | --- | --- | --- |
-| **Gateway & Menu** | `list_targets`, `mirthcraft_menu` | All | List currently enabled Mirth/OIE servers and launch 18 guided workflows by short code (`1A`..`4E` + custom prompts). |
-| **Discovery & Impact** | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `analyze_impact`, `list_code_templates`, `get_config_map_keys` | DEV / TEST / PROD | Inspect engine version, channel states, routing topology (including JS `routeMessage*`), filterable connector/port/FTP/SFTP/DB/disk inventory, reverse blast-radius impact analysis (Code Templates, ConfigMap, `globalMap`, downstream channels), templates, and masked config map keys. |
+| **Gateway & Menu** | `list_targets`, `mirthcraft_menu` | All | List currently enabled Mirth/OIE servers and launch 21 guided workflows by short code (`1A`..`4G` + custom prompts). |
+| **Discovery & Impact** | `get_server_info`, `list_channels`, `get_channel_topology`, `get_connection_map`, `analyze_impact`, `list_code_templates`, `get_config_map_keys`, `search_workspace`, `audit_certificates`, `audit_ssl_posture`, `plan_certificate_rotation` | DEV / TEST / PROD | Inspect engine version, filtered channel lists, routing topology (including JS `routeMessage*`), connector inventory, reverse impact analysis, templates, masked config map keys, secret-scrubbed workspace search, SSL certificate blast-radius matrix, TLS/secret posture audit, and dry-run cert rotation plans (with Hub multi-target `targets=[...]` sweeps). |
 | **Diagnostics & Synthetic** | `get_channel_stats`, `count_messages`, `list_messages`, `search_error_messages`, `get_message_trace`, `synthesize_test_message`, `search_server_events`, `search_server_logs` | DEV / TEST / PROD* | Fail-closed filtered message queries, traces, PHI-free Mod-11 synthetic HL7v2/FHIR payload synthesis, events, and server logs with mandatory redaction. |
 | **Diff & History** | `compare_channels`, `diff_channel`, `list_channel_revisions`, `diff_channel_revisions` | DEV / TEST / PROD | Live in-RAM cross-server or same-server channel comparison, workspace diff, and readable JS/JSON revision history diffs. |
-| **Workspace** | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD | Decompile XML to `.js`/`.json`, lint with Rhino E4X-aware checks, and scaffold from verified bases. |
-| **Write & Rollback** | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision` | DEV only | Lint-gated dry-run-by-default uploads with read-back verification, revision auto-sync, and safe rollback. |
+| **Workspace** | `pull_channels`, `pull_code_templates`, `pull_global_scripts`, `validate_workspace`, `scaffold_channel` | DEV / TEST / PROD | Incremental concurrent channel sync (compact summary by default), XML decompilation to `.js`/`.json`, Rhino E4X-aware linting, and scaffolding from verified bases. |
+| **Write & Rollback** | `push_channel`, `push_code_template`, `push_global_scripts`, `rollback_channel_revision`, `apply_certificate_rotation` | DEV only | Lint-gated dry-run-by-default uploads with read-back verification, revision auto-sync, safe rollback, and bulk SSL alias rotation with batch rollback. |
 | **Lifecycle & Test** | `deploy_channels`, `control_channel`, `run_test_scenario` | DEV / DEV+TEST | Deploy/undeploy, start/stop/pause/resume/halt, and synthetic MLLP/HTTP test runner. |
 | **Release & Backup** | `export_backup`, `prepare_prod_release` | DEV / TEST / PROD | Timestamped XML/template/global-script backups and offline DEV-vs-PROD release comparison. |
 

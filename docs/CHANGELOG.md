@@ -5,6 +5,25 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.7.0] - 2026-12-29
+
+### 2026-12-29T14:12:40Z · Antigravity
+
+- **Version:** Minor bump to `0.7.0` (**40 MCP tools**, **21 guided workflows**, **317 passed**).
+- **MC-156 (BridgeLink OSS lab, by Composer/Cursor):** Added `labs/bridgelink` Compose pin
+  (`innovarhealthcare/bridgelink:26.9.0`, Derby), host HTTPS `127.0.0.1:20443`,
+  sample MLLP `18661`, open MLLP range `6681-6690` (avoids oielab/mirthoss),
+  `custom-extensions/` for free ZIPs (Lookup Manager + Version History ship in
+  core; commercial plugins not vendored), optional WebAdmin profile on `:20444`,
+  profile `bridgelink` + `MIRTHCRAFT_BRIDGELINK_PASSWORD*`, init preset,
+  `scripts/smoke_bridgelink.py`, ADR-0015, [docs/lab/BRIDGELINK.md](lab/BRIDGELINK.md).
+- **MC-157 (Control Center Pairing & Polling DOM Refresh Fix):** Reconciled `#pairingsContainer` in place by `request_id` (`pairingDrafts` + Enter-to-approve) so the 3-second poll never wipes typing or focus in `Confirm code`; added JSON diff guards for `renderServers`, `renderClients`, `renderLegacy`, `renderActivity`, and `renderIdeSnippet`, resetting caches on lock (`src/mirthcraft/data/control_center.html`, `tests/test_control_center.py`).
+- **MC-158 (Incremental Sync, Concurrency, Compact `pull_channels` & Filtered `list_channels`):** Made `pull_channels` revision-aware and concurrent (per-channel failure isolation, compact summary default with full list in `manifest.json`, `verbose=true` opt-in) and added `name_contains`, `state`, `limit`, `offset` filtering/pagination to `list_channels`.
+- **MC-159 (Shared Secret Scrubber & `search_workspace`):** Added `src/mirthcraft/core/secrets_scrub.py` scrubbing PEM private keys, XML credential tags (preserving pure `${ConfigMap}` placeholders), `Authorization` headers, Bearer tokens, JS secret literals, inline URL/JDBC creds, and PHI across `search_workspace` and semantic diffs; added read-only `search_workspace` (`src/mirthcraft/core/workspace_search.py`) with scopes (`all`, `channels`, `ssl`, `connectors`, `scripts`, `code_templates`, `global_scripts`, `config_map`), regex, `state`, and `enabled_only`.
+- **MC-160 (SSL Certificate Inventory & TLS/Secret Posture Audit):** Added best-effort `MirthClient.get_ssl_certificates()` probing SSL Manager paths (graceful fallback on 403/404/405), `audit_certificates` (`CRITICAL`/`DORMANT`/`ORPHAN`, `local_certificate` vs `trusted_certificate`, `known_aliases`), and `audit_ssl_posture` (expired/expiring certs, deprecated TLS/SSL protocols, weak ciphers, `trustAllCertificates`, `allowExpiredCertificates`, hostname verification disabled, and hardcoded secrets without echoing secret values).
+- **MC-161 (Multi-Target Parallel Sweeps & Safe Bulk Certificate Rotation):** Added Hub MCP `_execute_multi_target` (`targets=[...]` / `targets=["*"]`, pin-isolated) on `search_workspace`, `audit_certificates`, `audit_ssl_posture`, and `plan_certificate_rotation`; added DEV-only `apply_certificate_rotation` with in-place XML patching, duplicate-free `<trustedCertificates>` updates, optimistic revision locks, pre/post snapshots, batch manifest under `.history/rotations/`, and `rollback_batch_id` rollback (`src/mirthcraft/core/cert_rotation.py`).
+- **MC-162 (Docs, Workflows & Tests):** Added workflows `1G`, `4F`, `4G` (21 total), updated reference book pages (40 tools), regenerated `docs/llms.txt` and `docs/llms-full.txt`, extended policy-gate tests, and added `tests/test_v070_ssl_search_sync.py`.
+
 ### 2026-12-10T22:50:00Z · Antigravity
 
 - **MC-155 (Diataxis Reference Book, MkDocs Material Site & `llms.txt`):**

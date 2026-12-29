@@ -20,7 +20,7 @@ Second DEV/TEST target using **standard open-source Mirth Connect**, separate fr
 | MLLP test range (host) | `6660–6670` → container `6660–6670` (all interfaces; for host + OpenHands via host-gateway) |
 | DB | Embedded Derby (lab default) |
 
-HTTPS stays loopback-only. MLLP `6660–6670` is published on all interfaces so sibling containers can reach the host gateway. Avoids oielab HTTPS/`16661+` and oielab extra MLLP `6671–6680`.
+HTTPS stays loopback-only. MLLP `6660–6670` is published on all interfaces so sibling containers can reach the host gateway. Avoids oielab HTTPS/`16661+`, oielab extra MLLP `6671–6680`, and bridgelink `6681–6690` / `:20443`.
 
 ## Start / stop
 
@@ -113,6 +113,6 @@ CI stays offline-friendly: smokes skip when labs are down. Operators run them lo
 - Keep passwords out of git (`labs/mirthoss/secrets/` is ignored).
 
 ---
-Updated: 2026-12-06T08:50:00Z  
+Updated: 2026-12-11T13:40:00Z  
 AI: Composer (Cursor)  
-Change: Clarified HTTPS loopback vs MLLP all-interfaces exception; Antigravity pre-commit review fixes.
+Change: Note bridgelink ports in avoidance list (MC-156).

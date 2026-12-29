@@ -28,12 +28,17 @@ def test_prod_server_omits_write_tools(
     assert "scaffold_channel" in names
     assert "diff_channel" in names
     assert "prepare_prod_release" in names
+    assert "search_workspace" in names
+    assert "audit_certificates" in names
+    assert "audit_ssl_posture" in names
+    assert "plan_certificate_rotation" in names
     assert "push_channel" not in names
     assert "push_code_template" not in names
     assert "push_global_scripts" not in names
     assert "deploy_channels" not in names
     assert "control_channel" not in names
     assert "run_test_scenario" not in names
+    assert "apply_certificate_rotation" not in names
 
 
 def test_dev_server_registers_discovery(
@@ -62,6 +67,11 @@ def test_dev_server_registers_discovery(
     assert "pull_code_templates" in names
     assert "pull_global_scripts" in names
     assert "prepare_prod_release" in names
+    assert "search_workspace" in names
+    assert "audit_certificates" in names
+    assert "audit_ssl_posture" in names
+    assert "plan_certificate_rotation" in names
+    assert "apply_certificate_rotation" in names
 
 
 def test_test_profile_omits_push(
@@ -80,4 +90,9 @@ def test_test_profile_omits_push(
     assert "push_code_template" not in names
     assert "deploy_channels" not in names
     assert "control_channel" not in names
+    assert "apply_certificate_rotation" not in names
     assert "run_test_scenario" in names
+    assert "search_workspace" in names
+    assert "audit_certificates" in names
+    assert "audit_ssl_posture" in names
+    assert "plan_certificate_rotation" in names

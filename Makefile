@@ -1,4 +1,4 @@
-.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates seed-demo record-demo check verify-onboarding mirthoss-admin
+.PHONY: install test lint info docker-build smoke-oielab smoke-oielab-db smoke-mirthoss smoke-bridgelink smoke-labs e2e-phase2 e2e-mirthoss e2e-mirthoss-mllp e2e-code-templates seed-mirthoss seed-mirthoss-mllp seed-code-templates seed-demo record-demo check verify-onboarding mirthoss-admin
 
 install:
 	python3 -m venv .venv
@@ -27,7 +27,10 @@ smoke-oielab-db:
 smoke-mirthoss:
 	.venv/bin/python scripts/smoke_mirth_oss.py
 
-smoke-labs: smoke-oielab smoke-oielab-db smoke-mirthoss
+smoke-bridgelink:
+	.venv/bin/python scripts/smoke_bridgelink.py
+
+smoke-labs: smoke-oielab smoke-oielab-db smoke-mirthoss smoke-bridgelink
 
 e2e-phase2:
 	.venv/bin/python scripts/e2e_phase2_oielab.py --strict

@@ -357,6 +357,22 @@ def test_noninteractive_mirth_oss_keeps_verify_ssl_false(
     assert raw["profiles"]["mirth_oss"]["verify_ssl"] is False
 
 
+def test_noninteractive_bridgelink_keeps_verify_ssl_false(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    result = run_init(
+        non_interactive=True,
+        profile="bridgelink",
+        preset="bridgelink",
+        password_value="pw",
+        no_test=True,
+    )
+    raw = yaml.safe_load(result.config_path.read_text(encoding="utf-8"))
+    assert raw["profiles"]["bridgelink"]["verify_ssl"] is False
+    assert raw["profiles"]["bridgelink"]["base_url"] == "https://127.0.0.1:20443"
+
+
 def test_build_mcp_snippet_falls_back_without_uvx(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
