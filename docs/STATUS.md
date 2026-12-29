@@ -1,10 +1,10 @@
 # Project status snapshot
 
-Captured: 2026-12-29T14:12:40Z · AI: Antigravity
+Captured: 2026-12-29T14:19:29Z · AI: Antigravity
 
 ## Code / backlog
 
-- Latest release: **`v0.7.0`** on GitHub + PyPI (`MC-140`..`MC-162` done, **317 passed**, **40 MCP tools**, **21 guided workflows**):
+- Latest release: **`v0.7.1`** on GitHub + PyPI (`MC-140`..`MC-163` done, **317 passed**, **40 MCP tools**, **21 guided workflows**):
   - **Control Center Pairing & Polling Fix (`MC-157`):** In-place pairing banner reconciliation by `request_id` with `pairingDrafts` and Enter-to-approve plus JSON diff guards so the 3-second poll never wipes inputs or selections.
   - **Incremental Sync & Filtered Listing (`MC-158`):** Revision-aware concurrent `pull_channels` (compact summary default, full list in `manifest.json`, `verbose=true` opt-in) and `name_contains`/`state`/`limit`/`offset` filters on `list_channels`.
   - **Secret-Scrubbed Workspace Search (`MC-159`):** Shared `secrets_scrub.py` scrubber (PEM keys, XML secret tags preserving `${ConfigMap}`, auth headers, inline URL/JDBC creds, JS literals) reused by semantic diffs and `search_workspace` (scrubbed before matching to prevent secret oracles).
@@ -16,14 +16,14 @@ Captured: 2026-12-29T14:12:40Z · AI: Antigravity
 
 ## Links
 
-- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.7.0
-- PyPI: https://pypi.org/project/mirthcraft/0.7.0/
+- Release: https://github.com/gusmartinuk/mirthcraft/releases/tag/v0.7.1
+- PyPI: https://pypi.org/project/mirthcraft/0.7.1/
 - Reference Book: https://gusmartinuk.github.io/mirthcraft/
 - Product & case studies: https://gusmartin.co.uk/mirthcraft/
 - Architecture post: https://gusmartin.co.uk/blog/mirthcraft-zero-trust-mcp/
 - Design: [adr/0014-control-center-hub-and-revision-history.md](adr/0014-control-center-hub-and-revision-history.md) · [adr/0015-bridgelink-lab.md](adr/0015-bridgelink-lab.md) · [lab/CROSS_SERVER_MIGRATION.md](lab/CROSS_SERVER_MIGRATION.md)
 
 ---
-Updated: 2026-12-29T14:12:40Z  
+Updated: 2026-12-29T14:19:29Z  
 AI: Antigravity  
-Change: Synced status snapshot to v0.7.0 (MC-156..MC-162, 40 MCP tools, 21 workflows, 317 passed).
+Change: Synced status snapshot to v0.7.1 (PyPI README, metadata, docs/PYPI.md, docs/ROADMAP.md refresh).

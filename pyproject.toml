@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mirthcraft"
-version = "0.7.0"
-description = "MCP bridge for Mirth Connect and Open Integration Engine with safe XML authoring, PHI redaction, and environment policy gates."
+version = "0.7.1"
+description = "Zero-trust MCP bridge and Control Center Hub for Mirth Connect, OIE, and BridgeLink with SSL/cert governance, PHI redaction, and safe XML patching."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
@@ -61,7 +61,9 @@ mirthcraft = "mirthcraft.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/gusmartinuk/mirthcraft"
-Documentation = "https://github.com/gusmartinuk/mirthcraft/tree/main/docs"
+Documentation = "https://gusmartinuk.github.io/mirthcraft/"
+Showcase = "https://gusmartin.co.uk/mirthcraft/"
+Changelog = "https://github.com/gusmartinuk/mirthcraft/blob/main/docs/CHANGELOG.md"
 Issues = "https://github.com/gusmartinuk/mirthcraft/issues"
 
 [tool.hatch.build.targets.wheel]

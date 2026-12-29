@@ -8,7 +8,7 @@ Generated from docs/reference/* and docs/guides/cookbooks.md.
 
 # MirthCraft Documentation & Reference Book
 
-**MirthCraft** (`v0.7.0`) is a zero-trust, Apache-2.0 open-source **Model Context Protocol (MCP) bridge and Control Center Hub** for **Mirth Connect** and **Eclipse Open Integration Engine (OIE)**.
+**MirthCraft** (`v0.7.1`) is a zero-trust, Apache-2.0 open-source **Model Context Protocol (MCP) bridge and Control Center Hub** for **Mirth Connect**, **Eclipse Open Integration Engine (OIE)**, and **BridgeLink**.
 
 It turns AI coding assistants (Cursor, VS Code Copilot, OpenHands, Antigravity, Claude Code) into safe, policy-governed healthcare integration engineers without exposing raw credentials, unredacted PHI, or fragile hand-written XStream XML.
 

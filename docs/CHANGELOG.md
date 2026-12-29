@@ -5,6 +5,16 @@ Format: UTC timestamp · actor · summary.
 
 ## Unreleased
 
+## [0.7.1] - 2026-12-29
+
+### 2026-12-29T14:19:29Z · Antigravity
+
+- **Version:** Patch bump to `0.7.1` so the live PyPI project page reflects current status and links.
+- **MC-163 (PyPI README, Package Metadata & Docs Refresh):**
+  - Updated `README.md` (replaced stale `mirthcraft==0.5.1` status line with `0.7.1`, added top quick links to Reference Book / Showcase / PyPI / Changelog, added BridgeLink + v0.7.x SSL governance / search / incremental sync highlights, bumped install pin to `0.7.1`).
+  - Updated `pyproject.toml` description and `[project.urls]` (`Documentation` -> GitHub Pages Reference Book, plus `Showcase` and `Changelog`).
+  - Updated `docs/PYPI.md` (replaced stale `0.3.11` with `0.7.1`), `docs/ROADMAP.md` (completed Phase 9, added Phase 10 `v0.6.0` and Phase 11 `v0.7.x`, added BridgeLink lab), `docs/STATUS.md`, `docs/index.md`, and `docker-compose.yml`.
+
 ## [0.7.0] - 2026-12-29
 
 ### 2026-12-29T14:12:40Z · Antigravity

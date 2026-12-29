@@ -1,10 +1,11 @@
 # MirthCraft
 
-MCP bridge for **Mirth Connect** and **Open Integration Engine (OIE)**. Safe discovery, diagnostics, workspace sync, and authoring, with environment policy gates and PHI/PII redaction.
+Zero-trust MCP bridge and Control Center Hub for **Mirth Connect**, **Open Integration Engine (OIE)**, and **BridgeLink**. SSL/certificate governance, secret-scrubbed workspace search, incremental sync, safe XML patching, environment policy gates, and fail-closed PHI/PII redaction.
 
 **License:** Apache-2.0  
-**Status:** Alpha, Phases 1–9 complete; **`mirthcraft==0.5.1`** on PyPI  
-**Python:** 3.12+
+**Status:** Active (`mirthcraft==0.7.1` on PyPI · 40 MCP tools · 21 guided workflows · 317+ tests)  
+**Python:** 3.12+  
+**Links:** [Reference Book (Docs)](https://gusmartinuk.github.io/mirthcraft/) · [Product Showcase](https://gusmartin.co.uk/mirthcraft/) · [PyPI](https://pypi.org/project/mirthcraft/) · [Changelog](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/CHANGELOG.md)
 
 ![MirthCraft offline CLI demo](https://raw.githubusercontent.com/gusmartinuk/mirthcraft/main/docs/assets/mirthcraft-demo.gif)
 
@@ -62,6 +63,7 @@ uvx mirthcraft connect --name "VS Code"
 - **Live Grid & Governance:** Toggle servers **ON/OFF** and flip **Read / Write / Deploy / Test / Logs** permissions live without restarting your IDE (`PROD` stays immutably read-only).
 - **One IDE setup, multi-server ready:** Connect once to `http://127.0.0.1:8765/mcp` (all enabled servers) or `/mcp/<profile>` (pinned) using the top-bar Session Key or 1-click browser pairing. Watch every AI tool call in the **Live MCP Activity** feed.
 - **Channel Revision History & Semantic Diff:** Every `push_channel` preserves Mirth/OIE's revision increment, auto-syncs local `.mirth_base.xml`, captures snapshots, and unlocks readable JS/JSON `diff_channel_revisions` and dry-run `rollback_channel_revision`.
+- **SSL Governance, Search & Incremental Sync (v0.7.x):** `search_workspace` scrubs secrets before matching (no raw disk access or secret oracles), `audit_certificates` classifies aliases as `CRITICAL`/`DORMANT`/`ORPHAN`, `audit_ssl_posture` flags weak TLS protocols/ciphers, trust bypasses, and hardcoded secrets, `targets=[...]` runs parallel multi-target sweeps across enabled servers, `plan_certificate_rotation` / DEV-only `apply_certificate_rotation` patch XML safely with batch rollback, `pull_channels` performs revision-aware concurrent incremental sync (compact summary by default), and `list_channels` supports filtering/pagination.
 
 Cross-server migration guide: [docs/lab/CROSS_SERVER_MIGRATION.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/CROSS_SERVER_MIGRATION.md) · Isolated HTTP MCP guide: [docs/lab/ISOLATED_HTTP_MCP.md](https://github.com/gusmartinuk/mirthcraft/blob/main/docs/lab/ISOLATED_HTTP_MCP.md).
 
@@ -97,7 +99,7 @@ uvx mirthcraft --version
 
 # Classic
 pip install mirthcraft
-# pin: pip install mirthcraft==0.7.0
+# pin: pip install mirthcraft==0.7.1
 
 mirthcraft info
 mirthcraft doctor --offline

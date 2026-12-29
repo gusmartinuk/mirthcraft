@@ -54,7 +54,7 @@ Sector-facing launch through Gus's personal site, YouTube, and LinkedIn:
 
 - Encrypted per-profile vault (`scrypt` + `AES-256-GCM`), hardened local Admin UI (`mirthcraft ui`), RAM-only `mirthcraft unlock`, HTTP `BearerAuthMiddleware`, and `doctor` `credential_isolation` warning ([ADR-0013](adr/0013-encrypted-profile-vault-and-local-ui.md), `MC-131a`–`MC-131e` done, **`v0.4.0`** / **`v0.4.1`** published).
 
-## Phase 9 / v0.5.0: Unified Control Center Hub & Semantic Revision History (planned -> active)
+## Phase 9 / v0.5.x: Unified Control Center Hub & Semantic Revision History (complete)
 
 Replace split terminal UX with one frictionless local Control Center while adding revision integrity and readable JS/JSON revision diffs ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):
 
@@ -62,7 +62,21 @@ Replace split terminal UX with one frictionless local Control Center while addin
 2. **Unified Master Vault (`MC-140`):** Single Master Passphrase (`~/.mirthcraft/vault.enc`), non-destructive partial profile edit (password stays write-only), auto-isolated per-profile workspaces, and 1-click import from legacy `environments.yaml` / `v0.4.x` vaults.
 3. **Unified Control Center Hub (`MC-141`):** Single `uvx mirthcraft` (`127.0.0.1:8765`) serving Grid/Table Web UI + unified `/mcp` and pinned `/mcp/<profile>` gateways, live ON/OFF toggles, live per-server capability switches (`Read`/`Write`/`Deploy`/`Test`/`Logs`, with `PROD` immutably read-only), and live MCP Activity Feed.
 4. **Dual-Mode AI Auth & Zero Black-Screen Bridge (`MC-142`):** Top-bar Session Key (1-click copy/rotate) + 1-Click Browser Pairing (`Approve`/`Deny` with 6-char code) + non-hanging `mirthcraft connect` / smart `serve`.
-5. **Optional Desktop Tray (`MC-144`) & Public Showcase (`OPS-027`):** Optional `mirthcraft[tray]` companion, full GitHub/PyPI docs overhaul, and dedicated MirthCraft Product & Case-Study section on `gusmartin.co.uk`.
+5. **Optional Desktop Tray (`MC-144`), Connection Map (`MC-148`), Workflows (`MC-149`), Hardening (`MC-150`–`MC-151`) & Public Showcase (`OPS-027`).**
+
+## Phase 10 / v0.6.0: Synthetic Testing, Impact Analysis, Java 17 Linter & Reference Book (complete)
+
+- Synthetic HL7v2 / FHIR test generator (`synthesize_test_message`, `MC-152`), reverse dependency & blast-radius impact analysis (`analyze_impact`, `MC-153`), Java 17 / OIE 4.7 migration linter profile (`validate_workspace(profile="java17_migration")`, `MC-154`), and Diataxis MkDocs Material Reference Book with `llms.txt` (`MC-155`).
+
+## Phase 11 / v0.7.x: SSL Governance, Workspace Search, Incremental Sync & BridgeLink Lab (complete)
+
+- BridgeLink OSS compatibility lab (`labs/bridgelink`, `smoke_bridgelink.py`, [ADR-0015](adr/0015-bridgelink-lab.md), `MC-156`).
+- Control Center pairing banner in-place DOM reconciliation & polling diff guards (`MC-157`).
+- Revision-aware concurrent incremental `pull_channels` (compact summary default) & filtered/paginated `list_channels` (`MC-158`).
+- Shared secret scrubber (`secrets_scrub.py`) & secret-scrubbed `search_workspace` (scrubbed before matching, `MC-159`).
+- SSL certificate matrix (`audit_certificates`: `CRITICAL`/`DORMANT`/`ORPHAN`) & TLS/secret posture audit (`audit_ssl_posture`, `MC-160`).
+- Parallel multi-target sweeps (`targets=[...]`, pin-isolated) & DEV-only bulk cert rotation with batch rollback (`plan_certificate_rotation`, `apply_certificate_rotation`, `MC-161`).
+- Docs/workflows (`1G`, `4F`, `4G`, 40 MCP tools, 21 playbooks, `MC-162`) and PyPI README/metadata refresh (`v0.7.1`, `MC-163`).
 
 ## Cross-cutting (all phases)
 
@@ -70,9 +84,9 @@ Replace split terminal UX with one frictionless local Control Center while addin
 - Apache-2.0 compliance (LICENSE, notices)
 - No real PHI in repo
 - No em dash characters (U+2014) in committed files or user-facing output ([ADR-0011](adr/0011-no-em-dash-writing-style.md))
-- Second lab: open-source Mirth Connect Docker (see [lab/MIRTH_OSS.md](lab/MIRTH_OSS.md))
+- Labs: sibling oielab (OIE 4.7), `labs/mirthoss` (Connect 4.5.2), and `labs/bridgelink` (BridgeLink 26.9.0)
 
 ---
-Updated: 2026-12-08T17:17:37Z  
+Updated: 2026-12-29T14:19:29Z  
 AI: Antigravity  
-Change: Added Phase 8 (v0.4.x complete) and Phase 9 (v0.5.0 Control Center Hub & Semantic Revision History, ADR-0014).
+Change: Marked Phase 9 complete and added Phase 10 (v0.6.0) and Phase 11 (v0.7.x, including BridgeLink lab and PyPI README refresh).

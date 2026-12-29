@@ -212,6 +212,7 @@ All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em 
 | MC-160 | P1 | done | **SSL Certificate Matrix & TLS/Secret Posture Audit (`v0.7.0`):** Added best-effort `MirthClient.get_ssl_certificates()` probe (graceful fallback on 403/404/405), `audit_certificates` (`CRITICAL`/`DORMANT`/`ORPHAN` blast radius, `local` vs `trusted`, `known_aliases`), and `audit_ssl_posture` (weak protocols/ciphers, `trustAllCertificates`, `allowExpiredCertificates`, hostname verification disabled, expiry, hardcoded secrets). |
 | MC-161 | P1 | done | **Multi-Target Parallel Sweeps & Safe Bulk Certificate Rotation (`v0.7.0`):** Hub MCP `targets=[...]` / `targets=["*"]` parallel sweeps (pin-isolated) on `search_workspace`, `audit_certificates`, `audit_ssl_posture`, and `plan_certificate_rotation`; added DEV-only `apply_certificate_rotation` with in-place XML patching, dedup, optimistic revision lock, pre/post snapshots, batch manifest, and `rollback_batch_id` rollback (`src/mirthcraft/core/cert_rotation.py`). |
 | MC-162 | P1 | done | **v0.7.0 Release Prep, Docs & Tests:** Bumped version to `0.7.0`, added workflows `1G`, `4F`, `4G` (21 total), updated reference book (40 tools) and regenerated `llms.txt`/`llms-full.txt`, extended policy-gate tests, and added `tests/test_v070_ssl_search_sync.py`. |
+| MC-163 | P1 | done | **v0.7.1 PyPI README, Package Metadata & Docs Refresh:** Updated `README.md` (removed stale `0.5.1`, added v0.7.x highlights and top links), `pyproject.toml` (description + Reference Book / Showcase / Changelog URLs), `docs/PYPI.md` (from `0.3.11` to `0.7.1`), `docs/ROADMAP.md` (Phases 9-11), `docs/STATUS.md`, and `docs/index.md`. |
 
 ## Human / ops follow-ups (not blocking agents)
 
@@ -246,6 +247,6 @@ All public copy follows [ADR-0011](adr/0011-no-em-dash-writing-style.md) (no em 
 | OPS-027 | P1 | done | **`v0.5.0` Release, Docs & Product Showcase ([ADR-0014](adr/0014-control-center-hub-and-revision-history.md)):** Cursor security re-audit approved, `v0.5.0` GitHub/PyPI Trusted Publish live, README/QUICKSTART/MCP refreshed, blog updated, and dedicated MirthCraft Product & Case-Study showcase live at https://gusmartin.co.uk/mirthcraft/. |
 
 ---
-Updated: 2026-12-29T14:05:05Z  
+Updated: 2026-12-29T14:19:29Z  
 AI: Antigravity  
-Change: Closed MC-157 through MC-162 for MirthCraft v0.7.0 (UI refresh bug fix, incremental sync, secret-scrubbed search_workspace, SSL cert matrix/posture audits, multi-target sweeps, safe bulk cert rotation).
+Change: Closed MC-163 (v0.7.1 PyPI README, package metadata, docs/PYPI.md, and docs/ROADMAP.md refresh).
